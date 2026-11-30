@@ -1,5 +1,13 @@
 # Auditoria dos dados e fotos
 
+## Atualização de fotos — 30/11/2026
+
+- Reprocessadas as fotos atuais de `assets/img/Fotos dos Kits/`: 1.093 imagens WebP no catálogo, com 149 dos 437 produtos ativos fotografados. Nenhum produto perdeu todas as fotos.
+- Onze produtos passaram a ter fotos: `KIT10003`, `KIT10065`, `KIT10087`, `KIT10139`, `KIT10188`, `KIT10224`, `KIT10227`, `KIT10351`, `KIT10358`, `KIT10426` e `KIT10638`.
+- Atualizados os vínculos de 101 galerias conforme os nomes atuais das pastas. Cadastros públicos e composições dos 786 kits internos foram comparados com a versão anterior e preservados integralmente.
+- Regeneradas as páginas de modelos, kits relacionados do blog e sitemap. A consulta interna e seu pacote local também receberam as imagens atualizadas.
+- Pastas sem cadastro correspondente continuam preservadas, sem criar produtos automaticamente. Pastas específicas continuam prevalecendo sobre compartilhadas.
+
 ## Ajuste do kit 361 — 26/11/2026
 
 - `KIT10361` passou de 13 para 3 fotos, conforme os arquivos atuais de `KIT361`. O catálogo e a consulta interna foram atualizados, removendo somente as imagens derivadas excedentes.

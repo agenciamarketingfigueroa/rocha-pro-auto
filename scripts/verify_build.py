@@ -40,7 +40,8 @@ assert lookup["KIT10006"]["composicao"].lower() == "9015: 02 pc"
 assert lookup["KIT10006"]["imagens"]
 assert lookup["KIT10972"]["imagens"]
 assert not lookup["KIT10972"]["composicao"] and lookup["KIT10972"]["linha"] is None
-assert lookup["KIT10972"]["pastas_fotos"] == ["KIT 972"]
+assert len(lookup["KIT10972"]["pastas_fotos"]) == 1
+assert folder_codes(lookup["KIT10972"]["pastas_fotos"][0]) == ["KIT10972"]
 assert len(lookup["KIT10021"]["pastas_fotos"]) == 1
 assert folder_codes(lookup["KIT10021"]["pastas_fotos"][0]) == ["KIT10021"]
 print(f"OK: {len(catalog)} produtos ativos, {len(kit_data)} kits, imagens vinculadas e campos públicos verificados")
