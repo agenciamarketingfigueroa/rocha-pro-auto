@@ -95,7 +95,7 @@ VEHICLES = [
     ('Chevrolet', 'S10', 'assets/site/s10-hero.webp'),
     ('Chevrolet', 'D20 / D40', 'assets/site/d20-hero.webp'),
     ('Mitsubishi', 'L200', 'assets/site/l200-hero.webp'),
-    ('Mitsubishi', 'Pajero TR4', 'tr4/assets/tr4-hero.webp'),
+    ('Mitsubishi', 'Pajero TR4', 'tr4-revisao/assets/tr4-hero.webp'),
     ('Nissan', 'Frontier', 'assets/site/frontier-hero.webp'),
     ('Toyota', 'Hilux', 'assets/site/hilux-hero.webp'),
     ('Troller', 'Troller', 'assets/site/troller-hero.webp'),
@@ -157,7 +157,7 @@ def init_fonts():
     for name, weight in [('M', 500), ('MS', 650), ('MB', 800), ('MX', 900)]:
         dest = TMP / f'Montserrat-{weight}.ttf'
         if not dest.exists():
-            f = FontFile(str(ROOT / 'tr4/assets/Montserrat.ttf'))
+            f = FontFile(str(ROOT / 'tr4-revisao/assets/Montserrat.ttf'))
             f = instantiateVariableFont(f, {'wght': weight}, inplace=True)
         else:
             f = FontFile(str(dest))

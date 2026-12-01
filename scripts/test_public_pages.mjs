@@ -35,7 +35,7 @@ for(const model of models){
   assert.deepEqual([...ui.products.map(p=>p.codigo)].sort(),[...selectProducts(model,catalogScope.window.ROCHAPRO_CATALOG).map(p=>p.codigo)].sort());
   ui.buttons[0].click();ui.buttons[1].click();
   const link=new URL(ui.ids['#quote-link'].href);
-  assert.equal(link.hostname,'wa.me');assert.equal(link.pathname,'/5531973589165');
+  assert.equal(link.hostname,'wa.me');assert.equal(link.pathname,'/5531991983462');
   assert.ok(link.searchParams.get('text').includes(ui.products[0].codigo));
   assert.ok(link.searchParams.get('text').includes(ui.products[1].codigo));
   assert.equal(ui.ids['#selected-count'].textContent,'2 kits selecionados');

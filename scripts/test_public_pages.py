@@ -76,9 +76,9 @@ class PublicPagesTest(unittest.TestCase):
         cls.pages = {url: Page(local_path(url).read_text(encoding="utf-8")) for url in cls.urls}
 
     def test_all_routes_have_unique_indexable_metadata(self):
-        self.assertEqual(len(self.urls), 42)
-        self.assertEqual(len({p.title for p in self.pages.values()}), 42)
-        self.assertEqual(len({p.meta["description"] for p in self.pages.values()}), 42)
+        self.assertEqual(len(self.urls), 43)
+        self.assertEqual(len({p.title for p in self.pages.values()}), 43)
+        self.assertEqual(len({p.meta["description"] for p in self.pages.values()}), 43)
         for url, page in self.pages.items():
             with self.subTest(url=url):
                 self.assertEqual(page.canonical, [url])
@@ -130,10 +130,10 @@ class PublicPagesTest(unittest.TestCase):
             self.assertNotIn('"aggregateRating"', text)
 
     def test_catalog_lists_match_visible_products(self):
-        for slug, count in [("troller", 7), ("hilux", 21), ("frontier", 22), ("tr4", 13)]:
+        for slug, count in [("troller", 7), ("hilux", 21), ("frontier", 22), ("TR4", 13), ("tr4-revisao", 13)]:
             page = self.pages[f"https://{HOST}/{slug}/"]
             graph = page.jsonld[0]["@graph"]
-            itemlist = next(x for x in graph if x["@type"] == "ItemList")
+            itemlist = next(x for x in graph if x["@type"] == "ItemList" and "kits" in x.get("@id", ""))
             self.assertEqual(itemlist["numberOfItems"], count)
             self.assertEqual(len(itemlist["itemListElement"]), count)
             for entry in itemlist["itemListElement"]:
@@ -161,9 +161,9 @@ class PublicPagesTest(unittest.TestCase):
         for image in ET.parse(ROOT / "sitemap.xml").findall(".//{http://www.google.com/schemas/sitemap-image/1.1}loc"):
             self.assertTrue(local_path(image.text).is_file())
         home = self.pages[f"https://{HOST}/"]
-        for route in ("/tr4/", "/troller/", "/hilux/", "/frontier/", "/blog/"):
+        for route in ("/TR4/", "/troller/", "/hilux/", "/frontier/", "/blog/"):
             self.assertIn(route, home.refs)
-        for css in (ROOT / "assets/site/site.css", ROOT / "tr4/style.css"):
+        for css in (ROOT / "assets/site/site.css", ROOT / "tr4-revisao/style.css"):
             for resource in re.findall(r"url\(['\"]?([^)'\"]+)", css.read_text(encoding="utf-8")):
                 self.assertTrue(local_path(resource).is_file(), resource)
 

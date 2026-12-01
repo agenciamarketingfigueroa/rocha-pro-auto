@@ -79,7 +79,7 @@ export const posts = [
     slug:'pajero-tr4-buchas-e-revisao',title:'Pajero TR4: o que as buchas têm a ver com a sua revisão',
     description:'Entenda o papel das buchas na suspensão e organize a revisão da Pajero TR4 com informações sobre sintomas, aplicação e kits do catálogo RochaPro.',
     excerpt:'Uma peça pequena pode participar de um conjunto importante. O primeiro passo é descobrir o que precisa de manutenção.',
-    category:'Pajero TR4',topics:['tr4'],image:'/tr4/assets/tr4-road.webp',imageAlt:'Imagem ilustrativa de uma Pajero TR4 junto a uma estrada de montanha',
+    category:'Pajero TR4',topics:['tr4'],image:'/tr4-revisao/assets/tr4-road.webp',imageAlt:'Imagem ilustrativa de uma Pajero TR4 junto a uma estrada de montanha',
     intro:'A revisão da TR4 costuma começar com uma pergunta simples: de onde vem aquele barulho? A resposta pede mais do que escolher uma peça conhecida. Buchas, amortecedores e outros componentes trabalham em conjunto, e o diagnóstico deve orientar a compra.',
     sections:[
       {id:'funcao',title:'A função vai além do tamanho da peça',html:`<p>As buchas ajudam a lidar com vibrações e permitem movimentos controlados entre componentes da suspensão. São elementos de ligação; não substituem a função das molas ou dos amortecedores. ${cite('bushings','Entenda a função na explicação da Nakata')}.</p><p>Por isso, dizer apenas “quero as buchas da TR4” pode significar reparos bastante diferentes. É preciso localizar o conjunto e identificar quais peças a oficina recomendou.</p>`},

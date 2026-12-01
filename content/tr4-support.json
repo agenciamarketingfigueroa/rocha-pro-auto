@@ -1,0 +1,221 @@
+[
+  {
+    "id": "tracao-modos",
+    "question": "Onde entender os modos 2H, 4H, 4HLc e 4LLc?",
+    "answer": "A seção Super Select explica modos e regras de engate. Confirme a versão do veículo antes de operar a transferência.",
+    "exact_pdf_page": 90,
+    "printed_page": "5-15",
+    "chapter": "Partida e condução do veículo",
+    "title": "Super select 4WD-i (SS4-i)",
+    "keywords": [
+      "tracao",
+      "2h",
+      "4h",
+      "4hlc",
+      "4llc",
+      "reduzida",
+      "4x4",
+      "alavanca",
+      "transferencia"
+    ],
+    "resourceIds": [
+      "manual-do-proprietario-2014"
+    ],
+    "applicableYears": [
+      2014
+    ],
+    "sourceTitle": "Manual do proprietário Pajero TR4 2014",
+    "sourceUrl": "https://padlet-uploads.storage.googleapis.com/1362261517/b5b41d2d5da8772bffc8550cf6591cb7/Manual_do_propriet_rio_2014.pdf#page=90",
+    "reviewedAt": "2026-12-01"
+  },
+  {
+    "id": "tracao-pavimento",
+    "question": "Posso usar 4HLc ou 4LLc no asfalto seco?",
+    "answer": "Na edição 2014, o manual restringe 4HLc e 4LLc em pavimento seco. Leia as condições completas antes do uso.",
+    "exact_pdf_page": 93,
+    "printed_page": "5-18",
+    "chapter": "Partida e condução do veículo",
+    "title": "Condução do veículo em rodovias pavimentadas secas e auto-estrada",
+    "keywords": [
+      "asfalto",
+      "seco",
+      "pavimento",
+      "4hlc",
+      "4llc",
+      "diferencial",
+      "bloqueio",
+      "tracao"
+    ],
+    "resourceIds": [
+      "manual-do-proprietario-2014"
+    ],
+    "applicableYears": [
+      2014
+    ],
+    "sourceTitle": "Manual do proprietário Pajero TR4 2014",
+    "sourceUrl": "https://padlet-uploads.storage.googleapis.com/1362261517/b5b41d2d5da8772bffc8550cf6591cb7/Manual_do_propriet_rio_2014.pdf#page=93",
+    "reviewedAt": "2026-12-01"
+  },
+  {
+    "id": "tracao-indicadores",
+    "question": "Onde consultar as luzes indicadoras de 2WD e 4WD?",
+    "answer": "O manual relaciona os indicadores à posição da transferência. Uma luz piscando, isoladamente, não permite concluir a causa do problema.",
+    "exact_pdf_page": 92,
+    "printed_page": "5-17",
+    "chapter": "Partida e condução do veículo",
+    "title": "Luz indicadora de funcionamento 2WD/4WD",
+    "keywords": [
+      "luz",
+      "piscando",
+      "painel",
+      "2wd",
+      "4wd",
+      "tracao",
+      "indicador",
+      "indicadores"
+    ],
+    "resourceIds": [
+      "manual-do-proprietario-2014"
+    ],
+    "applicableYears": [
+      2014
+    ],
+    "sourceTitle": "Manual do proprietário Pajero TR4 2014",
+    "sourceUrl": "https://padlet-uploads.storage.googleapis.com/1362261517/b5b41d2d5da8772bffc8550cf6591cb7/Manual_do_propriet_rio_2014.pdf#page=92",
+    "reviewedAt": "2026-12-01"
+  },
+  {
+    "id": "oleo-consulta",
+    "question": "Onde consultar o óleo e a verificação do nível?",
+    "answer": "A seção Óleo do motor explica a leitura da vareta e as especificações. Use a edição compatível com seu veículo.",
+    "exact_pdf_page": 156,
+    "printed_page": "9-3",
+    "chapter": "Manutenção",
+    "title": "Óleo do motor / Escolha do óleo do motor",
+    "keywords": [
+      "oleo",
+      "motor",
+      "vareta",
+      "nivel",
+      "lubrificacao",
+      "viscosidade",
+      "lubrificante"
+    ],
+    "resourceIds": [
+      "manual-do-proprietario-2014"
+    ],
+    "applicableYears": [
+      2014
+    ],
+    "sourceTitle": "Manual do proprietário Pajero TR4 2014",
+    "sourceUrl": "https://padlet-uploads.storage.googleapis.com/1362261517/b5b41d2d5da8772bffc8550cf6591cb7/Manual_do_propriet_rio_2014.pdf#page=156",
+    "reviewedAt": "2026-12-01"
+  },
+  {
+    "id": "manutencao-consulta",
+    "question": "Onde começar a consulta sobre manutenção?",
+    "answer": "O capítulo Manutenção distingue verificações do proprietário e inspeções profissionais. Leia as advertências antes de seguir qualquer procedimento.",
+    "exact_pdf_page": 155,
+    "printed_page": "9-2",
+    "chapter": "Manutenção",
+    "title": "Manutenção e inspeção pelo proprietário",
+    "keywords": [
+      "manutencao",
+      "revisao",
+      "inspecao",
+      "seguranca",
+      "verificar",
+      "cuidados",
+      "motor frio"
+    ],
+    "resourceIds": [
+      "manual-do-proprietario-2014"
+    ],
+    "applicableYears": [
+      2014
+    ],
+    "sourceTitle": "Manual do proprietário Pajero TR4 2014",
+    "sourceUrl": "https://padlet-uploads.storage.googleapis.com/1362261517/b5b41d2d5da8772bffc8550cf6591cb7/Manual_do_propriet_rio_2014.pdf#page=155",
+    "reviewedAt": "2026-12-01"
+  },
+  {
+    "id": "pneus-pressao",
+    "question": "Onde encontro a pressão de referência dos pneus?",
+    "answer": "Consulte a etiqueta no pilar B esquerdo e a seção Pressão dos pneus. Confirme medidas e configuração do veículo.",
+    "exact_pdf_page": 139,
+    "printed_page": "8-14",
+    "chapter": "Em situação de emergência / Manutenção",
+    "title": "Troca de pneu / Pressão dos pneus",
+    "keywords": [
+      "pneu",
+      "pneus",
+      "calibragem",
+      "pressao",
+      "etiqueta",
+      "pilar",
+      "roda"
+    ],
+    "resourceIds": [
+      "manual-do-proprietario-2014"
+    ],
+    "applicableYears": [
+      2014
+    ],
+    "sourceTitle": "Manual do proprietário Pajero TR4 2014",
+    "sourceUrl": "https://padlet-uploads.storage.googleapis.com/1362261517/b5b41d2d5da8772bffc8550cf6591cb7/Manual_do_propriet_rio_2014.pdf#page=139",
+    "reviewedAt": "2026-12-01"
+  },
+  {
+    "id": "luz-oleo",
+    "question": "A luz de pressão do óleo indica o nível?",
+    "answer": "Essa luz não mede nível. Se acender com o motor funcionando, o manual orienta desligar a ignição e solicitar inspeção.",
+    "exact_pdf_page": 65,
+    "printed_page": "4-6",
+    "chapter": "Instrumentos",
+    "title": "Luz de advertência da pressão do óleo",
+    "keywords": [
+      "luz oleo",
+      "pressao oleo",
+      "luz vermelha",
+      "oleo acesa",
+      "painel oleo",
+      "alerta oleo"
+    ],
+    "resourceIds": [
+      "manual-do-proprietario-2014"
+    ],
+    "applicableYears": [
+      2014
+    ],
+    "sourceTitle": "Manual do proprietário Pajero TR4 2014",
+    "sourceUrl": "https://padlet-uploads.storage.googleapis.com/1362261517/b5b41d2d5da8772bffc8550cf6591cb7/Manual_do_propriet_rio_2014.pdf#page=65",
+    "reviewedAt": "2026-12-01"
+  },
+  {
+    "id": "superaquecimento",
+    "question": "Onde consultar cuidados com superaquecimento?",
+    "answer": "Pare em local seguro e consulte a seção de emergência. Não remova a tampa do radiador com o motor quente.",
+    "exact_pdf_page": 140,
+    "printed_page": "8-15",
+    "chapter": "Em situação de emergência",
+    "title": "Superaquecimento do motor",
+    "keywords": [
+      "superaquecimento",
+      "esquentando",
+      "quente",
+      "radiador",
+      "temperatura",
+      "arrefecimento",
+      "fervendo"
+    ],
+    "resourceIds": [
+      "manual-do-proprietario-2014"
+    ],
+    "applicableYears": [
+      2014
+    ],
+    "sourceTitle": "Manual do proprietário Pajero TR4 2014",
+    "sourceUrl": "https://padlet-uploads.storage.googleapis.com/1362261517/b5b41d2d5da8772bffc8550cf6591cb7/Manual_do_propriet_rio_2014.pdf#page=140",
+    "reviewedAt": "2026-12-01"
+  }
+]

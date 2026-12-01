@@ -73,7 +73,7 @@ def table(rows,widths):
 
 page('Pesquisa e plano editorial | 20 novembro 2026','Comunidades que viram\nconversa. Conteúdo que\nabre relacionamento.'.replace('\n','<br/>'))
 add('ROCHAPRO AUTO PEÇAS · CONTAGEM / MG','label')
-im=Image(str(ROOT/'tr4/assets/tr4-road.webp'),width=507,height=253.5)
+im=Image(str(ROOT/'tr4-revisao/assets/tr4-road.webp'),width=507,height=253.5)
 story.append(im);story.append(Spacer(1,15))
 add('<b>30 novos artigos de blog</b>, conectados a kits cadastrados. Pesquisa qualitativa para escolher testes de conteúdo, com fontes, datas e limites explícitos.')
 add('A recomendação é começar por <b>TR4 e Ranger</b> para histórias de comunidade; trabalhar Troller, L200, Hilux e Frontier com afinidade e utilidade; explorar os demais em escala menor. É uma prioridade editorial proposta, não um ranking nacional de engajamento.')

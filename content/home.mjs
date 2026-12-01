@@ -5,7 +5,7 @@ export const homeBrands = [
   ['Troller','troller'],['Iveco','iveco'],['Peugeot','peugeot'],['Citroën','citroen'],
 ].map(([name,slug])=>({name,slug}));
 export const homeModels = [
-  ['Pajero TR4','Mitsubishi','SUVs','TR4','/tr4/','/tr4/assets/tr4-hero.webp'],
+  ['Pajero TR4','Mitsubishi','SUVs','TR4','/TR4/','/tr4-revisao/assets/tr4-hero.webp'],
   ['Troller','Troller','SUVs','Troller','/troller/','/assets/site/troller-hero.webp'],
   ['Hilux','Toyota','Picapes','Hilux','/hilux/','/assets/site/hilux-hero.webp'],
   ['Frontier','Nissan','Picapes','Frontier','/frontier/','/assets/site/frontier-hero.webp'],

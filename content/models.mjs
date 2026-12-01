@@ -46,7 +46,7 @@ export const models = [
 ];
 
 export const vehicleLinks = [
-  {slug:'tr4', name:'Pajero TR4', hero:'/tr4/assets/tr4-hero.webp'},
+  {slug:'TR4', name:'Pajero TR4', hero:'/tr4-revisao/assets/tr4-hero.webp'},
   ...models.map(({slug,name,hero}) => ({slug,name,hero})),
 ];
 

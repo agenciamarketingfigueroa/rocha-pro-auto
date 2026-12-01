@@ -2,20 +2,14 @@
   'use strict';
   const products = window.TR4_PRODUCTS || [];
   const selected = new Set();
-  const activeCampaign = Date.now() < Date.parse('2026-12-01T03:00:00Z');
   const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const wa = message => 'https://wa.me/5531973589165?text=' + encodeURIComponent(message);
-  const greeting = activeCampaign ? 'Olá! Vim da campanha de fim de ano da Pajero TR4 e quero consultar as condições.' : 'Olá! Quero consultar os kits para minha Pajero TR4.';
+  const wa = message => 'https://wa.me/5531991983462?text=' + encodeURIComponent(message);
+  const greeting = 'Olá! Quero consultar os kits para minha Pajero TR4.';
   const cards = Array.from(document.querySelectorAll('.product-card'));
   const buttons = Array.from(document.querySelectorAll('[data-select]'));
   const search = document.querySelector('#product-search');
   const filters = Array.from(document.querySelectorAll('[data-filter]'));
   let category = 'all';
-  if (!activeCampaign) {
-    document.querySelectorAll('[data-campaign-text]').forEach(el => { el.textContent = el.dataset.campaignText; });
-    document.querySelector('.hero-actions [data-contact]').textContent = 'Consultar valores';
-    document.querySelector('.campaign-box [data-contact]').textContent = 'Consultar os kits';
-  }
   document.querySelectorAll('[data-contact]').forEach(link => { link.href = wa(greeting); });
   try {
     const saved = JSON.parse(sessionStorage.getItem('rochapro-tr4-selection') || '[]');

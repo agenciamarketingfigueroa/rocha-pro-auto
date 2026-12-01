@@ -4,7 +4,7 @@
   const selected = new Set();
   const key = `rochapro-${slug}-selection`;
   const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-  const wa = message => 'https://wa.me/5531973589165?text=' + encodeURIComponent(message);
+  const wa = message => 'https://wa.me/5531991983462?text=' + encodeURIComponent(message);
   const greeting = `Olá! Quero consultar os kits para ${name}.`;
   const cards = Array.from(document.querySelectorAll('.product-card'));
   const buttons = Array.from(document.querySelectorAll('[data-select]'));
