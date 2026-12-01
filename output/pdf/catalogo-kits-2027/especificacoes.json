@@ -1,0 +1,620 @@
+{
+  "edition": 2027,
+  "source_date": "2026-12-01",
+  "whatsapp": "+5531991983462",
+  "instagram": "@rochaproauto",
+  "active_products_in_source": 437,
+  "unique_photographed_codes": 149,
+  "excluded_without_photos": 288,
+  "model_groups": 33,
+  "product_appearances": 158,
+  "builds": [
+    {
+      "file": "RochaPro-Catalogo-Kits-2027-Digital.pdf",
+      "pages": 17,
+      "product_pages": 14,
+      "entry_count": 158,
+      "destinations": {
+        "cover": 1,
+        "index-visual": 2,
+        "index-all": 3,
+        "make-chevrolet": 4,
+        "model-0": 4,
+        "model-1": 5,
+        "model-2": 5,
+        "model-3": 6,
+        "model-4": 6,
+        "model-5": 6,
+        "model-6": 6,
+        "make-effa": 6,
+        "model-7": 6,
+        "make-fiat": 6,
+        "model-8": 6,
+        "model-9": 6,
+        "model-10": 7,
+        "make-ford": 7,
+        "model-11": 7,
+        "model-12": 8,
+        "model-13": 8,
+        "model-14": 9,
+        "model-15": 9,
+        "model-16": 9,
+        "make-hyundai": 9,
+        "model-17": 9,
+        "make-mercedes-benz": 9,
+        "model-18": 9,
+        "model-19": 10,
+        "make-mitsubishi": 10,
+        "model-20": 10,
+        "model-21": 12,
+        "model-22": 13,
+        "model-23": 13,
+        "make-nissan": 13,
+        "model-24": 13,
+        "make-peugeot": 14,
+        "model-25": 14,
+        "make-suzuki": 14,
+        "model-26": 14,
+        "make-toyota": 14,
+        "model-27": 14,
+        "model-28": 15,
+        "make-troller": 15,
+        "model-29": 15,
+        "make-volkswagen": 15,
+        "model-30": 15,
+        "model-31": 15,
+        "model-32": 16,
+        "notes": 17
+      },
+      "minimum_photo_dpi": null
+    },
+    {
+      "file": "RochaPro-Catalogo-Kits-2027-Grafica-A4.pdf",
+      "pages": 16,
+      "product_pages": 14,
+      "entry_count": 158,
+      "destinations": {
+        "cover": 1,
+        "index-all": 2,
+        "make-chevrolet": 3,
+        "model-0": 3,
+        "model-1": 4,
+        "model-2": 4,
+        "model-3": 5,
+        "model-4": 5,
+        "model-5": 5,
+        "model-6": 5,
+        "make-effa": 5,
+        "model-7": 5,
+        "make-fiat": 5,
+        "model-8": 5,
+        "model-9": 5,
+        "model-10": 6,
+        "make-ford": 6,
+        "model-11": 6,
+        "model-12": 7,
+        "model-13": 7,
+        "model-14": 8,
+        "model-15": 8,
+        "model-16": 8,
+        "make-hyundai": 8,
+        "model-17": 8,
+        "make-mercedes-benz": 8,
+        "model-18": 8,
+        "model-19": 9,
+        "make-mitsubishi": 9,
+        "model-20": 9,
+        "model-21": 11,
+        "model-22": 12,
+        "model-23": 12,
+        "make-nissan": 12,
+        "model-24": 12,
+        "make-peugeot": 13,
+        "model-25": 13,
+        "make-suzuki": 13,
+        "model-26": 13,
+        "make-toyota": 13,
+        "model-27": 13,
+        "model-28": 14,
+        "make-troller": 14,
+        "model-29": 14,
+        "make-volkswagen": 14,
+        "model-30": 14,
+        "model-31": 14,
+        "model-32": 15,
+        "notes": 16
+      },
+      "minimum_photo_dpi": 226
+    }
+  ],
+  "models": [
+    {
+      "make": "Chevrolet",
+      "model": "S10",
+      "pages": {
+        "digital": 4,
+        "print": 3
+      },
+      "codes": [
+        "KIT10004",
+        "KIT10005",
+        "KIT10006",
+        "KIT10008",
+        "KIT10052",
+        "KIT10065",
+        "KIT10080",
+        "KIT10123",
+        "KIT10152",
+        "KIT10192",
+        "KIT10196",
+        "KIT10304",
+        "KIT10313",
+        "KIT10321",
+        "KIT10356",
+        "KIT10365",
+        "KIT10461",
+        "KIT10472",
+        "KIT10848",
+        "KIT10909"
+      ]
+    },
+    {
+      "make": "Chevrolet",
+      "model": "Blazer",
+      "pages": {
+        "digital": 5,
+        "print": 4
+      },
+      "codes": [
+        "KIT10006",
+        "KIT10071",
+        "KIT10192"
+      ]
+    },
+    {
+      "make": "Chevrolet",
+      "model": "D20 / D40",
+      "pages": {
+        "digital": 5,
+        "print": 4
+      },
+      "codes": [
+        "KIT10011",
+        "KIT10012",
+        "KIT10289"
+      ]
+    },
+    {
+      "make": "Chevrolet",
+      "model": "D10",
+      "pages": {
+        "digital": 6,
+        "print": 5
+      },
+      "codes": [
+        "KIT10099"
+      ]
+    },
+    {
+      "make": "Chevrolet",
+      "model": "Silverado",
+      "pages": {
+        "digital": 6,
+        "print": 5
+      },
+      "codes": [
+        "KIT10009"
+      ]
+    },
+    {
+      "make": "Chevrolet",
+      "model": "Opala / Caravan",
+      "pages": {
+        "digital": 6,
+        "print": 5
+      },
+      "codes": [
+        "KIT10114"
+      ]
+    },
+    {
+      "make": "Chevrolet",
+      "model": "Tracker",
+      "pages": {
+        "digital": 6,
+        "print": 5
+      },
+      "codes": [
+        "KIT10437",
+        "KIT10438"
+      ]
+    },
+    {
+      "make": "Effa",
+      "model": "Towner Junior",
+      "pages": {
+        "digital": 6,
+        "print": 5
+      },
+      "codes": [
+        "KIT10035"
+      ]
+    },
+    {
+      "make": "Fiat",
+      "model": "Doblô",
+      "pages": {
+        "digital": 6,
+        "print": 5
+      },
+      "codes": [
+        "KIT10132",
+        "KIT10184",
+        "KIT10209"
+      ]
+    },
+    {
+      "make": "Fiat",
+      "model": "Palio Weekend",
+      "pages": {
+        "digital": 6,
+        "print": 5
+      },
+      "codes": [
+        "KIT10154"
+      ]
+    },
+    {
+      "make": "Fiat",
+      "model": "Strada",
+      "pages": {
+        "digital": 7,
+        "print": 6
+      },
+      "codes": [
+        "KIT10155",
+        "KIT10191"
+      ]
+    },
+    {
+      "make": "Ford",
+      "model": "Ranger",
+      "pages": {
+        "digital": 7,
+        "print": 6
+      },
+      "codes": [
+        "KIT10018",
+        "KIT10020",
+        "KIT10021",
+        "KIT10022",
+        "KIT10023",
+        "KIT10024",
+        "KIT10083",
+        "KIT10088",
+        "KIT10096",
+        "KIT10097",
+        "KIT10208",
+        "KIT10239",
+        "KIT10287",
+        "KIT10312",
+        "KIT10371"
+      ]
+    },
+    {
+      "make": "Ford",
+      "model": "F100 / F1000 / F4000",
+      "pages": {
+        "digital": 8,
+        "print": 7
+      },
+      "codes": [
+        "KIT10018",
+        "KIT10020",
+        "KIT10025",
+        "KIT10199",
+        "KIT10206",
+        "KIT10271"
+      ]
+    },
+    {
+      "make": "Ford",
+      "model": "F250",
+      "pages": {
+        "digital": 8,
+        "print": 7
+      },
+      "codes": [
+        "KIT10098",
+        "KIT10166"
+      ]
+    },
+    {
+      "make": "Ford",
+      "model": "Pampa",
+      "pages": {
+        "digital": 9,
+        "print": 8
+      },
+      "codes": [
+        "KIT10110",
+        "KIT10972"
+      ]
+    },
+    {
+      "make": "Ford",
+      "model": "Corcel II",
+      "pages": {
+        "digital": 9,
+        "print": 8
+      },
+      "codes": [
+        "KIT10111"
+      ]
+    },
+    {
+      "make": "Ford",
+      "model": "Cargo",
+      "pages": {
+        "digital": 9,
+        "print": 8
+      },
+      "codes": [
+        "KIT10215",
+        "KIT10228",
+        "KIT10638"
+      ]
+    },
+    {
+      "make": "Hyundai",
+      "model": "HR",
+      "pages": {
+        "digital": 9,
+        "print": 8
+      },
+      "codes": [
+        "KIT10320"
+      ]
+    },
+    {
+      "make": "Mercedes-Benz",
+      "model": "Sprinter",
+      "pages": {
+        "digital": 9,
+        "print": 8
+      },
+      "codes": [
+        "KIT10043",
+        "KIT10047",
+        "KIT10139",
+        "KIT10145",
+        "KIT10168",
+        "KIT10169",
+        "KIT10179",
+        "KIT10187",
+        "KIT10211",
+        "KIT10212",
+        "KIT10306",
+        "KIT10324",
+        "KIT10351"
+      ]
+    },
+    {
+      "make": "Mercedes-Benz",
+      "model": "Caminhões MB",
+      "pages": {
+        "digital": 10,
+        "print": 9
+      },
+      "codes": [
+        "KIT10829"
+      ]
+    },
+    {
+      "make": "Mitsubishi",
+      "model": "L200",
+      "pages": {
+        "digital": 10,
+        "print": 9
+      },
+      "codes": [
+        "KIT10002",
+        "KIT10003",
+        "KIT10050",
+        "KIT10051",
+        "KIT10059",
+        "KIT10060",
+        "KIT10080",
+        "KIT10087",
+        "KIT10095",
+        "KIT10143",
+        "KIT10173",
+        "KIT10188",
+        "KIT10195",
+        "KIT10204",
+        "KIT10234",
+        "KIT10288",
+        "KIT10310",
+        "KIT10361",
+        "KIT10376",
+        "KIT10543",
+        "KIT10911"
+      ]
+    },
+    {
+      "make": "Mitsubishi",
+      "model": "Pajero TR4",
+      "pages": {
+        "digital": 12,
+        "print": 11
+      },
+      "codes": [
+        "KIT10055",
+        "KIT10082",
+        "KIT10170",
+        "KIT10190",
+        "KIT10273",
+        "KIT10358",
+        "KIT10426",
+        "KIT10427"
+      ]
+    },
+    {
+      "make": "Mitsubishi",
+      "model": "Pajero Full / GLS",
+      "pages": {
+        "digital": 13,
+        "print": 12
+      },
+      "codes": [
+        "KIT10054",
+        "KIT10188"
+      ]
+    },
+    {
+      "make": "Mitsubishi",
+      "model": "Outlander",
+      "pages": {
+        "digital": 13,
+        "print": 12
+      },
+      "codes": [
+        "KIT10607"
+      ]
+    },
+    {
+      "make": "Nissan",
+      "model": "Frontier",
+      "pages": {
+        "digital": 13,
+        "print": 12
+      },
+      "codes": [
+        "KIT10034",
+        "KIT10097",
+        "KIT10102",
+        "KIT10116",
+        "KIT10117",
+        "KIT10138",
+        "KIT10140",
+        "KIT10144",
+        "KIT10207",
+        "KIT10238",
+        "KIT10242",
+        "KIT10554",
+        "KIT10555",
+        "KIT10606"
+      ]
+    },
+    {
+      "make": "Peugeot",
+      "model": "206",
+      "pages": {
+        "digital": 14,
+        "print": 13
+      },
+      "codes": [
+        "KIT10379"
+      ]
+    },
+    {
+      "make": "Suzuki",
+      "model": "Vitara / Sidekick / Grand Vitara",
+      "pages": {
+        "digital": 14,
+        "print": 13
+      },
+      "codes": [
+        "KIT10438"
+      ]
+    },
+    {
+      "make": "Toyota",
+      "model": "Hilux",
+      "pages": {
+        "digital": 14,
+        "print": 13
+      },
+      "codes": [
+        "KIT10001",
+        "KIT10061",
+        "KIT10062",
+        "KIT10070",
+        "KIT10115",
+        "KIT10119",
+        "KIT10124",
+        "KIT10141"
+      ]
+    },
+    {
+      "make": "Toyota",
+      "model": "SW4",
+      "pages": {
+        "digital": 15,
+        "print": 14
+      },
+      "codes": [
+        "KIT10269",
+        "KIT10270"
+      ]
+    },
+    {
+      "make": "Troller",
+      "model": "Troller",
+      "pages": {
+        "digital": 15,
+        "print": 14
+      },
+      "codes": [
+        "KIT10363"
+      ]
+    },
+    {
+      "make": "Volkswagen",
+      "model": "Constellation",
+      "pages": {
+        "digital": 15,
+        "print": 14
+      },
+      "codes": [
+        "KIT10200"
+      ]
+    },
+    {
+      "make": "Volkswagen",
+      "model": "Delivery",
+      "pages": {
+        "digital": 15,
+        "print": 14
+      },
+      "codes": [
+        "KIT10485",
+        "KIT10918"
+      ]
+    },
+    {
+      "make": "Volkswagen",
+      "model": "Caminhões VW",
+      "pages": {
+        "digital": 16,
+        "print": 15
+      },
+      "codes": [
+        "KIT10214",
+        "KIT10215",
+        "KIT10216",
+        "KIT10218",
+        "KIT10219",
+        "KIT10221",
+        "KIT10222",
+        "KIT10223",
+        "KIT10224",
+        "KIT10225",
+        "KIT10226",
+        "KIT10227",
+        "KIT10230",
+        "KIT10544"
+      ]
+    }
+  ]
+}

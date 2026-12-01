@@ -1,0 +1,20 @@
+[
+  {
+    "mode": "digital",
+    "pages": 17,
+    "unique_kits": 149,
+    "valid_internal_links": 71,
+    "external_links": 165,
+    "embedded_fonts": 4,
+    "file_bytes": 9846488
+  },
+  {
+    "mode": "print",
+    "pages": 16,
+    "unique_kits": 149,
+    "valid_internal_links": 0,
+    "external_links": 0,
+    "embedded_fonts": 4,
+    "file_bytes": 9824344
+  }
+]
