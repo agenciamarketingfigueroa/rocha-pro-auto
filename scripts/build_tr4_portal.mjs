@@ -2,12 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
 import {posts} from '../content/posts.mjs';
 import {librarySections,club,portalFaq} from '../content/tr4-library.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const base='https://rochaproauto.com.br', route='/TR4/';
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+const cssVersion=createHash('sha256').update(read('assets/tr4-portal.css')).digest('hex').slice(0,12);
 const write=(file,text)=>{fs.mkdirSync(path.dirname(path.join(root,file)),{recursive:true});fs.writeFileSync(path.join(root,file),text+'\n');};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const json=value=>JSON.stringify(value).replaceAll('<','\\u003c');
@@ -59,7 +61,7 @@ const html=`<!doctype html>
 <meta property="og:locale" content="pt_BR"><meta property="og:type" content="website"><meta property="og:site_name" content="RochaPro Auto Peças"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:url" content="${base+route}"><meta property="og:image" content="${base+hero}"><meta property="og:image:alt" content="Pajero TR4 prata em cenário industrial escuro, imagem ilustrativa">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${description}"><meta name="twitter:image" content="${base+hero}">
 <link rel="icon" href="/assets/identidade-visual/01-marca/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/identidade-visual/01-marca/apple-touch-icon-180.png"><link rel="alternate" type="application/rss+xml" title="Blog RochaPro" href="/blog/feed.xml">
-<link rel="preload" as="image" href="${hero}" fetchpriority="high"><link rel="stylesheet" href="/assets/tr4-portal.css"><script type="application/ld+json">${json(seo)}</script>
+<link rel="preload" as="image" href="${hero}" fetchpriority="high"><link rel="stylesheet" href="/assets/tr4-portal.css?v=${cssVersion}"><script type="application/ld+json">${json(seo)}</script>
 <script src="/TR4/products.js" defer></script><script src="/assets/site/models.js" defer></script><script src="/assets/tr4-portal.js" type="module"></script></head>
 <body class="tr4-hub"><a class="skip" href="#conteudo">Ir para o conteúdo</a>
 <header class="hub-header"><div class="hub-shell hub-header-top"><a href="/" aria-label="RochaPro — início"><img class="hub-logo" src="${logo}" width="210" height="53" alt="RochaPro Auto Peças"></a><a class="hub-contact" href="${quote}" target="_blank" rel="noopener noreferrer">Falar com a RochaPro</a></div><nav class="hub-shell hub-nav" aria-label="Navegação da biblioteca"><a href="#biblioteca">Biblioteca</a><a href="#suporte">Suporte interativo</a><a href="#kits">Kits TR4</a><a href="#blog-tr4">Blog</a><a href="#tr4-club">TR4 Club</a><a href="/tr4-revisao/">Planejar a revisão</a></nav></header>
