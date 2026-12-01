@@ -4,7 +4,7 @@
 
 - `/TR4/`: biblioteca, consulta guiada, kits, artigos, RochaPro e créditos ao TR4 Club.
 - `/tr4-revisao/`: página anterior de kits e revisão, com conteúdo permanente e telefone comercial confirmado.
-- `/tr4/`: redirecionamento estático para a página de revisão. `tr4-redirect.html` usa permalink do Jekyll, canonical, atualização imediata e preservação de query/hash pelo navegador. GitHub Pages não oferece configuração de HTTP 301 por rota; não se declara um 301 que o servidor não entrega.
+- `/tr4/`: alias em minúsculas da nova central `/TR4/`. `tr4-redirect.html` usa permalink do Jekyll, canonical, atualização imediata e preservação de query/hash pelo navegador. A versão sem barra `/tr4` recebe primeiro a barra final pelo servidor. A página de revisão fica em seu endereço próprio `/tr4-revisao/`. GitHub Pages não oferece configuração de HTTP 301 por rota; não se declara um 301 que o servidor não entrega.
 
 A caixa `TR4` deve ser mantida no Git e nos links: o servidor de produção diferencia maiúsculas de minúsculas. Os assets anteriores acompanham `/tr4-revisao/assets/`; os geradores e links de artigos foram atualizados.
 

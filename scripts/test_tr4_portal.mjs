@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {rankResources,findGuide,manualForYear,supportResult} from '../assets/tr4-support.mjs';
@@ -41,7 +42,14 @@ assert.ok(graph.find(x=>x['@type']==='CollectionPage').url.endsWith('/TR4/'));
 const sitemap=read('sitemap.xml');assert.ok(sitemap.includes('/TR4/'));assert.ok(sitemap.includes('/tr4-revisao/'));assert.ok(!sitemap.includes('https://rochaproauto.com.br/tr4/'));
 assert.ok(fs.readdirSync(root).includes('TR4'),'A caixa da pasta deve corresponder à URL pública no Linux.');
 assert.ok(read('tr4-redirect.html').includes('permalink: /tr4/'));
-assert.ok(read('tr4-redirect.html').includes('content="0; url=https://rochaproauto.com.br/tr4-revisao/"'));
+const redirect=read('tr4-redirect.html');
+assert.ok(redirect.includes('content="0; url=https://rochaproauto.com.br/TR4/"'));
+assert.ok(!redirect.includes('/tr4-revisao/'));
+for(const [search,hash] of [['',''],['?origem=teste','#suporte'],['?kit=KIT10055','#kits']]){
+  let target;
+  vm.runInNewContext(redirect.match(/<script>(.*?)<\/script>/s)[1],{location:{search,hash,replace:url=>{target=url;}}});
+  assert.equal(target,'/TR4/'+search+hash,'O alias em minúsculas abre a central e preserva os parâmetros e a seção.');
+}
 assert.ok(!read('tr4-revisao/index.html').includes('30/11/2026'));
 assert.ok(read('assets/site/site.css').includes('/tr4-revisao/style.css'));
 for(const link of ['https://www.instagram.com/tr4club','https://shre.ink/pajerotr4','https://www.pajeroio.com/'])assert.ok(html.includes(link));
