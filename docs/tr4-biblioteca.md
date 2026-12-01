@@ -14,15 +14,23 @@ O acervo público foi obtido do Padlet [Pajero TR4 — Ajuda](https://padlet.com
 
 Dos 84 posts, 66 materiais técnicos foram selecionados: 48 PDFs, cinco imagens, dois documentos de referências de peças, dez vídeos e um site técnico. Contatos comerciais e parceiros ficaram fora da biblioteca, incluindo o concorrente indicado pelo usuário. Os 55 arquivos diretos responderam HTTP 200 em 01/12/2026. Vídeos e o site técnico mantêm os endereços indicados na coletânea.
 
-Não há cópias dos manuais hospedadas no repositório. Cada cartão aponta ao arquivo original e ao post de origem como alternativa. As URLs públicas dos arquivos foram obtidas dos metadados e verificadas sem tokens temporários.
+As 66 referências da coletânea original continuam vinculadas aos arquivos e posts de origem, sem tokens temporários. O pacote de manuais técnicos fornecido à RochaPro em 01/12/2026 acrescenta 70 PDFs locais, em `assets/tr4-manuais/`. São 93 arquivos de origem, dos quais 23 são cópias idênticas entre as identificações de ano. A deduplicação usa SHA-256 e conserva os nomes e as identificações de todas as origens no manifesto.
+
+A biblioteca agora tem **136 materiais**, sendo 118 PDFs. Os 70 PDFs locais somam **2.404 páginas**; **2.370 páginas com texto extraível** entram na busca. As demais folhas permanecem integralmente nos PDFs e podem ser consultadas ao abrir o documento.
 
 - `content/tr4-resources.json`: referências, títulos, formatos, seções e URLs.
 - `content/tr4-library.mjs`: organização editorial, textos de seção, créditos e FAQ sobre a biblioteca.
 - `content/tr4-support.json`: oito orientações documentais curtas, com fonte, edição, página impressa e página física do PDF.
+- `content/tr4-technical.json`: títulos, sistemas, identificações do acervo, contagens, nomes originais e SHA-256 dos PDFs locais.
+- `content/tr4-technical-summary.json`: contagens da importação.
+- `data/tr4-page-index.json`: texto por folha, documento, página física e numeração impressa quando identificada no cabeçalho/rodapé. Carregado apenas ao pesquisar.
+- `scripts/import_tr4_manuals.py`: importação reproduzível com `pypdfium2`; preserva os bytes dos PDFs e rejeita nomes/formatos inesperados no pacote.
 
 ## Consulta guiada
 
-A busca funciona no navegador e não envia perguntas a um serviço externo. Não há IA generativa, API de diagnóstico nem promessa de responder qualquer dúvida. Ela localiza materiais por assunto e, quando existe correspondência de edição, apresenta uma orientação já revisada.
+A busca funciona no navegador e não envia perguntas a um serviço externo. Localiza materiais por título e procura o assunto no texto das páginas dos manuais técnicos. Os resultados mostram um trecho extraído, nome do PDF, identificação do acervo, página física e, quando encontrada no documento, página impressa. Os links usam `#page=N`; o navegador/visualizador de PDF é responsável por respeitar esse destino. As orientações resumidas continuam sendo as oito já revisadas.
+
+Há filtros de seção, sistema e ano do acervo. Os anos 2003–2005, 2008–2009 e 2010 seguem os nomes do pacote; não foram tratados como homologação de aplicação. Um PDF idêntico encontrado em duas identificações aparece uma vez, com ambas. O capítulo de torque identificado como 2010 informa treinamento de março de 2004, e o arquivo elétrico identificado como 2008–2009 tem capa de 2007; essas diferenças aparecem nos cartões.
 
 As oito orientações técnicas foram conferidas no **manual edição 2014.02**. Só são exibidas como orientação aplicável quando o ano informado é 2014. Para outros anos, a consulta indica os arquivos disponíveis e a necessidade de confirmar a aplicação. Um ano mencionado na pergunta que diverge do campo selecionado pede correção antes de mostrar a orientação.
 
@@ -32,7 +40,7 @@ As fotografias, códigos e nomes dos 13 kits vêm exclusivamente do catálogo p�
 
 ## SEO
 
-O conteúdo principal e os links dos 66 materiais são HTML estático. Seções expansíveis funcionam sem JavaScript. Há uma H1, títulos próprios, descrição, URL canônica com caixa correta, Open Graph, Twitter Card, breadcrumbs, dados estruturados de coleção e listas, sitemap com ambas as URLs e ligações por home, modelos e artigos.
+O conteúdo principal e os links dos 136 materiais são HTML estático. Seções expansíveis funcionam sem JavaScript. Há uma H1, títulos próprios, descrição, URL canônica com caixa correta, Open Graph, Twitter Card, breadcrumbs, dados estruturados de coleção e listas, sitemap com ambas as URLs e ligações por home, modelos e artigos.
 
 O texto distingue a consulta documental, a oferta de kits e a autoria do acervo. Não foram criados preços, ofertas, avaliações, autoria de manuais ou marcação de produto fictícios. A página de revisão mantém intenção comercial distinta do portal. O conteúdo sobre cada referência foi resumido editorialmente, sem reproduzir os manuais.
 
@@ -41,11 +49,13 @@ Referências de implementação: [conteúdo útil](https://developers.google.com
 ## Gerar e verificar
 
 ```text
+python scripts/import_tr4_manuals.py "caminho/do/pacote.zip"
 node scripts/build_tr4.mjs
 node scripts/build_tr4_portal.mjs
 node scripts/build_public_pages.mjs
 node scripts/build_home.mjs
 node scripts/test_tr4_portal.mjs
+node scripts/test_tr4_manuals.mjs
 node scripts/test_tr4.mjs
 node scripts/test_public_pages.mjs
 node scripts/test_community_posts.mjs
@@ -54,4 +64,4 @@ python -m unittest discover -s scripts -p test_public_pages.py
 
 Para testar a interface, servir a raiz em `http://127.0.0.1:4173` e executar `node scripts/test_tr4_portal_browser.cjs`. Usa Playwright e o Chrome local. `NODE_PATH` pode apontar aos módulos já instalados no runtime do Codex.
 
-Verificados: 1440, 390 e 320 px; busca e filtros de 66 materiais; fontes e páginas das respostas; divergência de ano; ano sem manual; ausência de resultado; entradas escapadas; cotação, persistência e telefone; imagens; leitura sem JavaScript; 43 URLs no sitemap e âncoras locais. A prévia integrada estava indisponível; a inspeção visual foi feita nas capturas do Chrome local. Os relatórios e arquivos temporários de pesquisa ficam em `.tmp/tr4-research/`, excluídos do Git.
+Verificados: 1440, 390 e 320 px; busca e filtros de 136 materiais; integridade dos 70 PDFs; 2.370 registros de páginas; códigos de falha, pesquisa por componentes e distinção entre página física e impressa; filtros de sistema e identificação do ano; recuperação após falha no carregamento do índice; fontes e páginas das oito orientações; divergência de ano; ausência de resultado; entradas escapadas; cotação, persistência e telefone; imagens e leitura sem JavaScript. A inspeção visual foi feita nas capturas do Chrome local e em páginas renderizadas dos PDFs. Os relatórios e arquivos temporários ficam em `.tmp/tr4-research/` e `.tmp/tr4-technical/`, excluídos do Git.

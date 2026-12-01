@@ -1,6 +1,8 @@
 import {rankResources,supportResult,manualForYear,terms} from './tr4-support.mjs';
+import {searchManualPages,pageResultMarkup,createManualIndexLoader,matchesArchiveYear} from './tr4-page-search.mjs';
 
-const {resources,guides}=JSON.parse(document.querySelector('#tr4-library-data').textContent);
+const {resources,guides,pageIndexUrl}=JSON.parse(document.querySelector('#tr4-library-data').textContent);
+const loadManualIndex=createManualIndexLoader(pageIndexUrl);
 const $=selector=>document.querySelector(selector);
 const quoteBar=$('.quote-bar');
 function syncQuoteBar(){
@@ -12,16 +14,17 @@ syncQuoteBar();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cards=[...document.querySelectorAll('[data-resource]')];
 const sections=[...document.querySelectorAll('[data-section]')];
-const search=$('#resource-search'),category=$('#resource-category'),year=$('#resource-year');
-function refreshLibrary(){
-  const found=new Set(rankResources(search.value,resources).map(x=>x.resource.id));
+const search=$('#resource-search'),category=$('#resource-category'),year=$('#resource-year'),system=$('#resource-system');
+const resourceMap=new Map(resources.map(r=>[r.id,r]));
+let librarySequence=0,pageHits=[],shownPages=12,searchTimer;
+function applyLibrary(found){
   let count=0;
   for(const card of cards){
-    const resource=resources.find(r=>r.id===card.dataset.resource);
-    const visible=found.has(resource.id)&&(category.value==='all'||category.value===resource.category)&&(!year.value||String(resource.year)===year.value);
+    const resource=resourceMap.get(card.dataset.resource);
+    const visible=found.has(resource.id)&&(category.value==='all'||category.value===resource.category)&&matchesArchiveYear(resource,year.value)&&(system.value==='all'||resource.system===system.value);
     card.hidden=!visible;if(visible)count++;
   }
-  const filtered=search.value.trim()||category.value!=='all'||year.value;
+  const filtered=search.value.trim()||category.value!=='all'||year.value||system.value!=='all';
   for(const section of sections){
     const visible=[...section.querySelectorAll('[data-resource]')].filter(c=>!c.hidden).length;
     section.hidden=visible===0;
@@ -32,15 +35,46 @@ function refreshLibrary(){
   $('#resource-count').textContent=`${count} ${count===1?'material encontrado':'materiais encontrados'}`;
   $('#resource-empty').hidden=count!==0;
 }
-function clearLibrary(){search.value='';category.value='all';year.value='';refreshLibrary();}
-search.addEventListener('input',refreshLibrary);
-category.addEventListener('change',refreshLibrary);year.addEventListener('change',refreshLibrary);
+function renderPages(){
+  $('#manual-page-results').hidden=pageHits.length===0;
+  $('#manual-page-list').innerHTML=pageHits.slice(0,shownPages).map(pageResultMarkup).join('');
+  $('#manual-page-count').textContent=`${pageHits.length} ${pageHits.length===1?'página encontrada':'páginas encontradas'} · mostrando ${Math.min(shownPages,pageHits.length)}`;
+  $('#manual-page-more').hidden=shownPages>=pageHits.length;
+}
+async function refreshLibrary(){
+  const request=++librarySequence;
+  const query=search.value.trim(),filters={category:category.value,year:year.value,system:system.value};
+  const found=new Set(rankResources(query,resources).map(x=>x.resource.id));
+  pageHits=[];shownPages=12;renderPages();applyLibrary(found);
+  const status=$('#manual-search-status');
+  if(!terms(query).length||!['all','tecnico'].includes(category.value)){status.hidden=true;return;}
+  status.hidden=false;status.textContent='Buscando o assunto nas páginas dos manuais…';
+  $('#resource-empty').hidden=true;
+  try{
+    const index=await loadManualIndex();if(request!==librarySequence)return;
+    pageHits=searchManualPages(query,index,resources,filters);
+    for(const hit of pageHits)found.add(hit.resource.id);
+    applyLibrary(found);renderPages();
+    status.hidden=pageHits.length>0;
+    status.textContent='Nenhuma página encontrada com esses termos e filtros. Confira os materiais por título abaixo ou tente o nome do componente.';
+  }catch(error){
+    if(request!==librarySequence)return;
+    applyLibrary(found);status.hidden=false;
+    status.textContent='Não foi possível carregar a busca nas páginas. Os materiais continuam disponíveis por título; tente pesquisar novamente.';
+  }
+}
+function clearLibrary(){clearTimeout(searchTimer);search.value='';category.value='all';year.value='';system.value='all';refreshLibrary();}
+search.addEventListener('input',()=>{librarySequence++;clearTimeout(searchTimer);searchTimer=setTimeout(refreshLibrary,180);});
+category.addEventListener('change',refreshLibrary);year.addEventListener('change',refreshLibrary);system.addEventListener('change',refreshLibrary);
+$('#manual-page-more').addEventListener('click',()=>{shownPages+=12;renderPages();});
 $('#resource-clear').addEventListener('click',clearLibrary);
 $('#resource-empty-clear').addEventListener('click',()=>{clearLibrary();search.focus();});
 $('#expand-sections').addEventListener('click',()=>sections.filter(s=>!s.hidden).forEach(s=>s.open=true));
 $('#collapse-sections').addEventListener('click',()=>sections.forEach(s=>s.open=false));
 const form=$('#support-form'),supportYear=$('#support-year'),question=$('#support-question'),result=$('#support-result');
-function showSupport(){
+let supportSequence=0;
+async function showSupport(){
+  const request=++supportSequence;
   const query=question.value.trim();
   if(!terms(query).length){question.setCustomValidity('Digite o assunto que você deseja consultar.');question.reportValidity();return;}
   question.setCustomValidity('');
@@ -59,14 +93,23 @@ function showSupport(){
     if(response.editionMismatch)html+='<p>Há uma orientação conferida sobre esse assunto no manual de 2014. Para o ano indicado, consulte a edição correspondente antes de aplicar informações técnicas.</p>';
     else html+='<p>Estes são os materiais mais próximos do assunto informado. Confira o ano, a edição e a versão abrangida no documento.</p>';
     if(response.manual)html+=`<p><a class="support-source" href="${esc(response.manual.url)}" target="_blank" rel="noopener noreferrer">Abrir o manual identificado no acervo como ${response.manual.year}</a></p>`;
-    else if(supportYear.value&&supportYear.value!=='unknown')html+=`<p class="support-alert">O acervo não tem um manual identificado como ${esc(supportYear.value)}. Consulte a identificação dos documentos com sua oficina ou com a comunidade TR4 Club.</p>`;
+    else if(supportYear.value&&supportYear.value!=='unknown')html+=`<p class="support-alert">O acervo não tem um manual do proprietário identificado como ${esc(supportYear.value)}. Confira as referências técnicas abaixo e a edição de cada documento.</p>`;
     else html+='<p>Selecione o ano da sua TR4 para conferir se há um manual identificado no acervo.</p>';
   }
+  html+='<div id="support-manual-pages"><p role="status">Buscando páginas do manual técnico…</p></div>';
   if(response.related.length){
     html+='<h4>Outras referências da biblioteca</h4><ul class="support-related">'+response.related.map(r=>`<li><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a><span>${esc(r.format)}${r.year?' · Acervo: '+r.year:' · Conferir aplicação'}</span></li>`).join('')+'</ul>';
   }else html+='<p>Experimente pesquisar o nome do componente, como tração, motor, elétrica ou suspensão.</p>';
   html+='<a class="library-jump" href="#biblioteca">Continuar na biblioteca por seções</a>';
   result.innerHTML=html;result.hidden=false;result.focus();
+  try{
+    const index=await loadManualIndex();if(request!==supportSequence)return;
+    const hits=searchManualPages(query,index,resources,{year:supportYear.value});
+    $('#support-manual-pages').innerHTML=hits.length?`<h4>Páginas do manual técnico</h4><p>Trechos dos PDFs identificados no acervo. Confira a edição, o motor e a versão.</p><div class="page-results-grid">${hits.slice(0,6).map(pageResultMarkup).join('')}</div>`:'<p>Nenhuma página do manual técnico foi encontrada com esse assunto e ano. Você pode continuar pela busca da biblioteca.</p>';
+  }catch(error){
+    if(request!==supportSequence)return;
+    $('#support-manual-pages').innerHTML='<p>Não foi possível carregar a busca por páginas. Tente novamente ou abra os documentos da biblioteca.</p>';
+  }
 }
 form.addEventListener('submit',event=>{event.preventDefault();showSupport();});
 question.addEventListener('input',()=>question.setCustomValidity(''));

@@ -1,0 +1,2936 @@
+[
+  {
+    "id": "tecnico-03-05-00",
+    "title": "Informações gerais · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-00.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Informações gerais · capítulo 00. Identificações do pacote: 2003–2005.",
+    "system": "geral",
+    "systemLabel": "Informações gerais",
+    "chapter": "00",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 34,
+    "fileSize": 959543,
+    "filename": "pajero-tr4-03-05-00.pdf",
+    "sha256": "408c51a47fc315e9e11902d5869e2ea5491d437e085ae3d1dbeaf247a367b9cf",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-00.pdf",
+        "folder": "geral",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 33
+  },
+  {
+    "id": "tecnico-03-05-00e",
+    "title": "Introdução aos diagramas elétricos · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-00e.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Informações gerais · capítulo 00E. Identificações do pacote: 2003–2005.",
+    "system": "geral",
+    "systemLabel": "Informações gerais",
+    "chapter": "00E",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 17,
+    "fileSize": 633150,
+    "filename": "pajero-tr4-03-05-00e.pdf",
+    "sha256": "9c71eda85b8a986930ad7dae0c7d828aa39415612b61d26a819f6305d7de8c12",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-00e.pdf",
+        "folder": "geral",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 17
+  },
+  {
+    "id": "tecnico-03-05-12",
+    "title": "Lubrificação do motor · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-12.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Motor · capítulo 12. Identificações do pacote: 2003–2005.",
+    "system": "motor",
+    "systemLabel": "Motor",
+    "chapter": "12",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 6,
+    "fileSize": 495988,
+    "filename": "pajero-tr4-03-05-12.pdf",
+    "sha256": "b149115e1938d26ed138c14fc6f1e46ce5ad3647b4535a315a1be5edac37d5ee",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-12.pdf",
+        "folder": "motor",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 6
+  },
+  {
+    "id": "tecnico-03-05-13",
+    "title": "Injeção multiponto MPI 4G9 · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-13.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Motor · capítulo 13. Identificações do pacote: 2003–2005.",
+    "system": "motor",
+    "systemLabel": "Motor",
+    "chapter": "13",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 82,
+    "fileSize": 1495619,
+    "filename": "pajero-tr4-03-05-13.pdf",
+    "sha256": "5b9d41731a74ff25115220bc24a9598aea9239347cc103510b19730b0c0221b8",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-13.pdf",
+        "folder": "motor",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 81
+  },
+  {
+    "id": "tecnico-03-05-13d",
+    "title": "Alimentação de combustível · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-13d.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Motor · capítulo 13D. Identificações do pacote: 2003–2005.",
+    "system": "motor",
+    "systemLabel": "Motor",
+    "chapter": "13D",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 4,
+    "fileSize": 473936,
+    "filename": "pajero-tr4-03-05-13d.pdf",
+    "sha256": "ae652816ff0202029aad445770713161f08bc393dae1b363137128c2146cb07f",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-13d.pdf",
+        "folder": "motor",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 4
+  },
+  {
+    "id": "tecnico-03-05-14",
+    "title": "Arrefecimento do motor · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-14.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Motor · capítulo 14. Identificações do pacote: 2003–2005.",
+    "system": "motor",
+    "systemLabel": "Motor",
+    "chapter": "14",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 20,
+    "fileSize": 616863,
+    "filename": "pajero-tr4-03-05-14.pdf",
+    "sha256": "7823bea04b214e0e3773b57204d9d8304eae6977d6c306cc03260a7db533ad53",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-14.pdf",
+        "folder": "motor",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 20
+  },
+  {
+    "id": "tecnico-03-05-15",
+    "title": "Admissão e escape · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-15.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Motor · capítulo 15. Identificações do pacote: 2003–2005.",
+    "system": "motor",
+    "systemLabel": "Motor",
+    "chapter": "15",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 8,
+    "fileSize": 530631,
+    "filename": "pajero-tr4-03-05-15.pdf",
+    "sha256": "92d6af66301cecaa27cc4db36cc74d43b43e29c202b995e0f88e7d6abb8dbb28",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-15.pdf",
+        "folder": "motor",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 8
+  },
+  {
+    "id": "tecnico-03-05-16",
+    "title": "Elétrica do motor · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-16.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Motor · capítulo 16. Identificações do pacote: 2003–2005.",
+    "system": "motor",
+    "systemLabel": "Motor",
+    "chapter": "16",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 40,
+    "fileSize": 1425877,
+    "filename": "pajero-tr4-03-05-16.pdf",
+    "sha256": "64a3b1970f31ca775c20c92ed8325ec7277b7343103b250155425af9b4058d0b",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-16.pdf",
+        "folder": "motor",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 39
+  },
+  {
+    "id": "tecnico-03-05-17",
+    "title": "Controle do motor e de emissões · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-17.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Motor · capítulo 17. Identificações do pacote: 2003–2005.",
+    "system": "motor",
+    "systemLabel": "Motor",
+    "chapter": "17",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 18,
+    "fileSize": 670603,
+    "filename": "pajero-tr4-03-05-17.pdf",
+    "sha256": "733df9eb5728aef9fbf9ac16aa88ca45653b7b692a9184f188bb5c8a3c358133",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-17.pdf",
+        "folder": "motor",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 18
+  },
+  {
+    "id": "tecnico-03-05-21",
+    "title": "Embreagem · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-21.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Transmissão e eixos · capítulo 21. Identificações do pacote: 2003–2005.",
+    "system": "transmissao",
+    "systemLabel": "Transmissão e eixos",
+    "chapter": "21",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 4,
+    "fileSize": 471735,
+    "filename": "pajero-tr4-03-05-21.pdf",
+    "sha256": "b0c43a2c6f145f8a7aa7f05178c7992415caa50ee0865303f21ab4c4b3950b24",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-21.pdf",
+        "folder": "transmissão",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 3
+  },
+  {
+    "id": "tecnico-03-05-22",
+    "title": "Transmissão manual · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-22.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Transmissão e eixos · capítulo 22. Identificações do pacote: 2003–2005.",
+    "system": "transmissao",
+    "systemLabel": "Transmissão e eixos",
+    "chapter": "22",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 10,
+    "fileSize": 560000,
+    "filename": "pajero-tr4-03-05-22.pdf",
+    "sha256": "59798b38a569436d49c93096c1935431218eacfe57ea90c92278e3fd7ecff8c5",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-22.pdf",
+        "folder": "transmissão",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 10
+  },
+  {
+    "id": "tecnico-03-05-23",
+    "title": "Transmissão automática · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-23.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Transmissão e eixos · capítulo 23. Identificações do pacote: 2003–2005.",
+    "system": "transmissao",
+    "systemLabel": "Transmissão e eixos",
+    "chapter": "23",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 56,
+    "fileSize": 1036092,
+    "filename": "pajero-tr4-03-05-23.pdf",
+    "sha256": "498734748b32e2e562e51996837f3f69e962fef5f177fe9e9525c4187a0cd197",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-23.pdf",
+        "folder": "transmissão",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 55
+  },
+  {
+    "id": "tecnico-03-05-25",
+    "title": "Eixo cardã · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-25.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Transmissão e eixos · capítulo 25. Identificações do pacote: 2003–2005.",
+    "system": "transmissao",
+    "systemLabel": "Transmissão e eixos",
+    "chapter": "25",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 8,
+    "fileSize": 512115,
+    "filename": "pajero-tr4-03-05-25.pdf",
+    "sha256": "afd5b7a1723e5e94fed31838ed49e9815123bdf5769e18f55d1a35cd1c0775d0",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-25.pdf",
+        "folder": "transmissão",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 7
+  },
+  {
+    "id": "tecnico-03-05-26",
+    "title": "Eixo dianteiro · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-26.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Transmissão e eixos · capítulo 26. Identificações do pacote: 2003–2005.",
+    "system": "transmissao",
+    "systemLabel": "Transmissão e eixos",
+    "chapter": "26",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 52,
+    "fileSize": 1549246,
+    "filename": "pajero-tr4-03-05-26.pdf",
+    "sha256": "eec7c93765e29a882d47a3c74c8f3fd34855c96e357ba18f1e40c2168abeb408",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-26.pdf",
+        "folder": "transmissão",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 52
+  },
+  {
+    "id": "tecnico-03-05-27",
+    "title": "Eixo traseiro · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-27.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Transmissão e eixos · capítulo 27. Identificações do pacote: 2003–2005.",
+    "system": "transmissao",
+    "systemLabel": "Transmissão e eixos",
+    "chapter": "27",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 30,
+    "fileSize": 1067024,
+    "filename": "pajero-tr4-03-05-27.pdf",
+    "sha256": "ba07af139aa4446283f86ae03ee5f06938eafa43d974b24058683db236cc0d61",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-27.pdf",
+        "folder": "transmissão",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 30
+  },
+  {
+    "id": "tecnico-03-05-31",
+    "title": "Rodas e pneus · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-31.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Suspensão, coxins e rodas · capítulo 31. Identificações do pacote: 2003–2005.",
+    "system": "suspensao",
+    "systemLabel": "Suspensão, coxins e rodas",
+    "chapter": "31",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 4,
+    "fileSize": 441055,
+    "filename": "pajero-tr4-03-05-31.pdf",
+    "sha256": "b66a125d83b90af363629a35cb6f7ebb83bbe1035b490c05d4cd20f2928e6fea",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-31.pdf",
+        "folder": "suspensao",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 4
+  },
+  {
+    "id": "tecnico-03-05-32",
+    "title": "Conjunto motopropulsor e coxins · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-32.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Suspensão, coxins e rodas · capítulo 32. Identificações do pacote: 2003–2005.",
+    "system": "suspensao",
+    "systemLabel": "Suspensão, coxins e rodas",
+    "chapter": "32",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 4,
+    "fileSize": 445117,
+    "filename": "pajero-tr4-03-05-32.pdf",
+    "sha256": "4a9210463d08cd013f5653aee9c337db9febca70e2424166d8bdabc38dd5e5f9",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-32.pdf",
+        "folder": "suspensao",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 3
+  },
+  {
+    "id": "tecnico-03-05-33a",
+    "title": "Suspensão dianteira · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-33a.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Suspensão, coxins e rodas · capítulo 33A. Identificações do pacote: 2003–2005.",
+    "system": "suspensao",
+    "systemLabel": "Suspensão, coxins e rodas",
+    "chapter": "33A",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 16,
+    "fileSize": 680565,
+    "filename": "pajero-tr4-03-05-33a.pdf",
+    "sha256": "3d852cb3804e3747b89f36f06412441ef09fb420ee6cb3fb1fcfa67a440ba6d8",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-33a.pdf",
+        "folder": "suspensao",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 15
+  },
+  {
+    "id": "tecnico-03-05-34",
+    "title": "Suspensão traseira · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-34.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Suspensão, coxins e rodas · capítulo 34. Identificações do pacote: 2003–2005.",
+    "system": "suspensao",
+    "systemLabel": "Suspensão, coxins e rodas",
+    "chapter": "34",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 6,
+    "fileSize": 520996,
+    "filename": "pajero-tr4-03-05-34.pdf",
+    "sha256": "f26e19560aff08271a833ab116ac39f20eed4abe77f74b4d8c9906651845a415",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-34.pdf",
+        "folder": "suspensao",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 5
+  },
+  {
+    "id": "tecnico-03-05-35a",
+    "title": "Freios de serviço · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-35a.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Freios · capítulo 35A. Identificações do pacote: 2003–2005.",
+    "system": "freio",
+    "systemLabel": "Freios",
+    "chapter": "35A",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 30,
+    "fileSize": 877606,
+    "filename": "pajero-tr4-03-05-35a.pdf",
+    "sha256": "0a658fb6e4511bf8d5a0dd998da88d3c224123c5e5c04f503d1b582046a6b228",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-35a.pdf",
+        "folder": "freio",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 29
+  },
+  {
+    "id": "tecnico-03-05-35b",
+    "title": "Sistema de freios ABS · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-35b.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Freios · capítulo 35B. Identificações do pacote: 2003–2005.",
+    "system": "freio",
+    "systemLabel": "Freios",
+    "chapter": "35B",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 32,
+    "fileSize": 722432,
+    "filename": "pajero-tr4-03-05-35b.pdf",
+    "sha256": "7bb0229ccdbae58a780ae20bf4e6c1843ee9648d008d08c9ae635e1c8bd7892d",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-35b.pdf",
+        "folder": "freio",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 32
+  },
+  {
+    "id": "tecnico-03-05-36",
+    "title": "Freio de estacionamento · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-36.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Freios · capítulo 36. Identificações do pacote: 2003–2005.",
+    "system": "freio",
+    "systemLabel": "Freios",
+    "chapter": "36",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 6,
+    "fileSize": 480086,
+    "filename": "pajero-tr4-03-05-36.pdf",
+    "sha256": "1df05f3690d73ec2d6d65238d48e355c671dc0aa921e8da1a4d5d00f3f963ed7",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-36.pdf",
+        "folder": "freio",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 5
+  },
+  {
+    "id": "tecnico-03-05-37a",
+    "title": "Direção · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-37a.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Direção · capítulo 37A. Identificações do pacote: 2003–2005.",
+    "system": "direcao",
+    "systemLabel": "Direção",
+    "chapter": "37A",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 34,
+    "fileSize": 1374361,
+    "filename": "pajero-tr4-03-05-37a.pdf",
+    "sha256": "9b9c114d1e098b4692b13422d24776397e468d8da8bf4da8e3d7534d9cd3e33b",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-37a.pdf",
+        "folder": "direção",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 33
+  },
+  {
+    "id": "tecnico-03-05-42",
+    "title": "Carroceria · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-42.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Carroceria e interior · capítulo 42. Identificações do pacote: 2003–2005.",
+    "system": "carroceria",
+    "systemLabel": "Carroceria e interior",
+    "chapter": "42",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 78,
+    "fileSize": 1880603,
+    "filename": "pajero-tr4-03-05-42.pdf",
+    "sha256": "727e11e0dcb5292704e5fb24760d4b5c85bb529f18a1891193e960122d26fccc",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-42.pdf",
+        "folder": "carroceria",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 77
+  },
+  {
+    "id": "tecnico-03-05-51",
+    "title": "Exterior e acabamentos · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-51.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Carroceria e interior · capítulo 51. Identificações do pacote: 2003–2005.",
+    "system": "carroceria",
+    "systemLabel": "Carroceria e interior",
+    "chapter": "51",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 44,
+    "fileSize": 943996,
+    "filename": "pajero-tr4-03-05-51.pdf",
+    "sha256": "802b6512214bc935c183011ec2f5a1ecd1be51c9d1d69a1e76cf8726c5ce61a6",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-51.pdf",
+        "folder": "carroceria",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 44
+  },
+  {
+    "id": "tecnico-03-05-52a",
+    "title": "Interior e painel · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-52a.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Carroceria e interior · capítulo 52A. Identificações do pacote: 2003–2005.",
+    "system": "carroceria",
+    "systemLabel": "Carroceria e interior",
+    "chapter": "52A",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 22,
+    "fileSize": 828363,
+    "filename": "pajero-tr4-03-05-52a.pdf",
+    "sha256": "296289d23d987b316e9c3b0f30529bac7dfcb1cf56c00701edf7b9936daebef1",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-52a.pdf",
+        "folder": "carroceria",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 21
+  },
+  {
+    "id": "tecnico-03-05-54",
+    "title": "Elétrica do chassi · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-54.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Elétrica e climatização · capítulo 54. Identificações do pacote: 2003–2005.",
+    "system": "eletrica",
+    "systemLabel": "Elétrica e climatização",
+    "chapter": "54",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 60,
+    "fileSize": 1066756,
+    "filename": "pajero-tr4-03-05-54.pdf",
+    "sha256": "420ed6812eede9e1c54441d60c0e550dd12f78b692204a881a7257166e75d6b6",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-54.pdf",
+        "folder": "eletrica",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 59
+  },
+  {
+    "id": "tecnico-03-05-55",
+    "title": "Aquecimento, ar-condicionado e ventilação · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-55.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Elétrica e climatização · capítulo 55. Identificações do pacote: 2003–2005.",
+    "system": "eletrica",
+    "systemLabel": "Elétrica e climatização",
+    "chapter": "55",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 36,
+    "fileSize": 952272,
+    "filename": "pajero-tr4-03-05-55.pdf",
+    "sha256": "6dab2b4b7abbd9de159b1ffd3782744c03dfb7bbfb19c9d1fbcfcd6affc140f6",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-55.pdf",
+        "folder": "eletrica",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 36
+  },
+  {
+    "id": "tecnico-03-05-70",
+    "title": "Localização dos componentes elétricos · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-70.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Elétrica e climatização · capítulo 70. Identificações do pacote: 2003–2005.",
+    "system": "eletrica",
+    "systemLabel": "Elétrica e climatização",
+    "chapter": "70",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 18,
+    "fileSize": 1086146,
+    "filename": "pajero-tr4-03-05-70.pdf",
+    "sha256": "e8aac097f95f04899ff0c6c3f44bf20a37d8291a1df9e1801c27c71e9183cae6",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-70.pdf",
+        "folder": "eletrica",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 18
+  },
+  {
+    "id": "tecnico-03-05-80",
+    "title": "Configuração dos chicotes elétricos · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-80.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Elétrica e climatização · capítulo 80. Identificações do pacote: 2003–2005.",
+    "system": "eletrica",
+    "systemLabel": "Elétrica e climatização",
+    "chapter": "80",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 18,
+    "fileSize": 702163,
+    "filename": "pajero-tr4-03-05-80.pdf",
+    "sha256": "e14f7977a1f3b5336fcfdd2576f7956178b7e5a92861cf9be76a40c6d0b1c72b",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-80.pdf",
+        "folder": "eletrica",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 17
+  },
+  {
+    "id": "tecnico-03-05-90",
+    "title": "Diagramas de circuitos elétricos · 2003–2005",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-03-05-90.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Elétrica e climatização · capítulo 90. Identificações do pacote: 2003–2005.",
+    "system": "eletrica",
+    "systemLabel": "Elétrica e climatização",
+    "chapter": "90",
+    "editions": [
+      "2003–2005"
+    ],
+    "archiveYears": [
+      2003,
+      2004,
+      2005
+    ],
+    "year": null,
+    "pageCount": 128,
+    "fileSize": 3288461,
+    "filename": "pajero-tr4-03-05-90.pdf",
+    "sha256": "b886460636d17f3b0fe46e3aba59d1f47848ccc46f5710186b19063b61dd3531",
+    "sources": [
+      {
+        "filename": "pajero-tr4-03-05-90.pdf",
+        "folder": "eletrica",
+        "edition": "2003–2005",
+        "archiveYears": [
+          2003,
+          2004,
+          2005
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 128
+  },
+  {
+    "id": "tecnico-08-09-00",
+    "title": "Informações gerais · 2008–2009",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-00.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Informações gerais · capítulo 00. Identificações do pacote: 2008–2009.",
+    "system": "geral",
+    "systemLabel": "Informações gerais",
+    "chapter": "00",
+    "editions": [
+      "2008–2009"
+    ],
+    "archiveYears": [
+      2008,
+      2009
+    ],
+    "year": null,
+    "pageCount": 2,
+    "fileSize": 12017,
+    "filename": "pajero-tr4-08-09-00.pdf",
+    "sha256": "d5e613b917ee6a2a30e96a2985cb116dc782ec953b3a9dc40063bba0ca3bdfd7",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-00.pdf",
+        "folder": "geral",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 1
+  },
+  {
+    "id": "tecnico-08-09-11a",
+    "title": "Motor 4G94 · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-11a.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Motor · capítulo 11A. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "motor",
+    "systemLabel": "Motor",
+    "chapter": "11A",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 42,
+    "fileSize": 2431034,
+    "filename": "pajero-tr4-08-09-11a.pdf",
+    "sha256": "06233a777ac7acf058e0093db4c46f9690df793dfb95a3ebf2b8d0357b856b42",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-11a.pdf",
+        "folder": "motor",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-11a.pdf",
+        "folder": "motor",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 42
+  },
+  {
+    "id": "tecnico-08-09-11c",
+    "title": "Motor 4G9-MPI · 2008–2009",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-11c.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Motor · capítulo 11C. Identificações do pacote: 2008–2009.",
+    "system": "motor",
+    "systemLabel": "Motor",
+    "chapter": "11C",
+    "editions": [
+      "2008–2009"
+    ],
+    "archiveYears": [
+      2008,
+      2009
+    ],
+    "year": null,
+    "pageCount": 32,
+    "fileSize": 988696,
+    "filename": "pajero-tr4-08-09-11c.pdf",
+    "sha256": "9f26b5ac2e0aefbcc2c810bf47ba0a542b2f8ee85c0ad1c8ac399d4cf739f00a",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-11c.pdf",
+        "folder": "motor",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 32
+  },
+  {
+    "id": "tecnico-08-09-12",
+    "title": "Lubrificação do motor · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-12.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Motor · capítulo 12. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "motor",
+    "systemLabel": "Motor",
+    "chapter": "12",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 6,
+    "fileSize": 287045,
+    "filename": "pajero-tr4-08-09-12.pdf",
+    "sha256": "a7d4805045eb6333480fac7d70bebe9bf2351297133df1df7656d5b18692539d",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-12.pdf",
+        "folder": "motor",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-12.pdf",
+        "folder": "motor",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 6
+  },
+  {
+    "id": "tecnico-08-09-13b",
+    "title": "Injeção de combustível multiponto MPI · 2008–2009",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-13b.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Motor · capítulo 13B. Identificações do pacote: 2008–2009.",
+    "system": "motor",
+    "systemLabel": "Motor",
+    "chapter": "13B",
+    "editions": [
+      "2008–2009"
+    ],
+    "archiveYears": [
+      2008,
+      2009
+    ],
+    "year": null,
+    "pageCount": 132,
+    "fileSize": 11784697,
+    "filename": "pajero-tr4-08-09-13b.pdf",
+    "sha256": "1c3f922d4613c83c7130e3c926c71dd46ca810258351254c83dc7cfa8fc2e504",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-13b.pdf",
+        "folder": "motor",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 132
+  },
+  {
+    "id": "tecnico-08-09-13d",
+    "title": "Alimentação de combustível · 2008–2009",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-13d.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Motor · capítulo 13D. Identificações do pacote: 2008–2009.",
+    "system": "motor",
+    "systemLabel": "Motor",
+    "chapter": "13D",
+    "editions": [
+      "2008–2009"
+    ],
+    "archiveYears": [
+      2008,
+      2009
+    ],
+    "year": null,
+    "pageCount": 14,
+    "fileSize": 1897680,
+    "filename": "pajero-tr4-08-09-13d.pdf",
+    "sha256": "a4e9b93f86d11a7fdeecd6d7250898b620b6b175cfcc579147851b4fa7445475",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-13d.pdf",
+        "folder": "motor",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 13
+  },
+  {
+    "id": "tecnico-08-09-14",
+    "title": "Arrefecimento do motor · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-14.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Motor · capítulo 14. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "motor",
+    "systemLabel": "Motor",
+    "chapter": "14",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 16,
+    "fileSize": 904094,
+    "filename": "pajero-tr4-08-09-14.pdf",
+    "sha256": "a2487d55628a96a4de7039581ef39f3b28000167e3822e128a94cafff874327d",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-14.pdf",
+        "folder": "motor",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-14.pdf",
+        "folder": "motor",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 16
+  },
+  {
+    "id": "tecnico-08-09-15",
+    "title": "Admissão e escape · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-15.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Motor · capítulo 15. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "motor",
+    "systemLabel": "Motor",
+    "chapter": "15",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 10,
+    "fileSize": 875906,
+    "filename": "pajero-tr4-08-09-15.pdf",
+    "sha256": "2d2c8c04be27dfaaf37b2c2a49283b9dd66115125ad6c8843360f001c97fa48c",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-15.pdf",
+        "folder": "motor",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-15.pdf",
+        "folder": "motor",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 9
+  },
+  {
+    "id": "tecnico-08-09-16",
+    "title": "Elétrica do motor · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-16.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Motor · capítulo 16. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "motor",
+    "systemLabel": "Motor",
+    "chapter": "16",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 38,
+    "fileSize": 1858273,
+    "filename": "pajero-tr4-08-09-16.pdf",
+    "sha256": "6dc31513f38ba9d96facf5aa4036b722f715d57372accf0e10660a490bd8f08c",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-16.pdf",
+        "folder": "motor",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-16.pdf",
+        "folder": "motor",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 38
+  },
+  {
+    "id": "tecnico-08-09-17",
+    "title": "Controle do motor e de emissões · 2008–2009",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-17.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Motor · capítulo 17. Identificações do pacote: 2008–2009.",
+    "system": "motor",
+    "systemLabel": "Motor",
+    "chapter": "17",
+    "editions": [
+      "2008–2009"
+    ],
+    "archiveYears": [
+      2008,
+      2009
+    ],
+    "year": null,
+    "pageCount": 22,
+    "fileSize": 1671100,
+    "filename": "pajero-tr4-08-09-17.pdf",
+    "sha256": "06e62c127e8ae0a740ff01a15033bd12ca0bc1507fda6497c32d4a82305a177b",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-17.pdf",
+        "folder": "motor",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 22
+  },
+  {
+    "id": "tecnico-08-09-21a",
+    "title": "Embreagem: serviços no veículo · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-21a.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Transmissão e eixos · capítulo 21A. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "transmissao",
+    "systemLabel": "Transmissão e eixos",
+    "chapter": "21A",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 8,
+    "fileSize": 524557,
+    "filename": "pajero-tr4-08-09-21a.pdf",
+    "sha256": "c38fb7710e879e57a1ea38dde157c9d04ab9226793822759e264c9e62939d2ca",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-21a.pdf",
+        "folder": "transmissão",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-21a.pdf",
+        "folder": "transmissão",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 7
+  },
+  {
+    "id": "tecnico-08-09-21b",
+    "title": "Embreagem: desmontagem e montagem · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-21b.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Transmissão e eixos · capítulo 21B. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "transmissao",
+    "systemLabel": "Transmissão e eixos",
+    "chapter": "21B",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 8,
+    "fileSize": 302415,
+    "filename": "pajero-tr4-08-09-21b.pdf",
+    "sha256": "d856ec53b3f4d66683974e3a37cd34875e9dbf748817ed3ba5bb9bc5266ebcf7",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-21b.pdf",
+        "folder": "transmissão",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-21b.pdf",
+        "folder": "transmissão",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 8
+  },
+  {
+    "id": "tecnico-08-09-22",
+    "title": "Transmissão manual · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-22.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Transmissão e eixos · capítulo 22. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "transmissao",
+    "systemLabel": "Transmissão e eixos",
+    "chapter": "22",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 10,
+    "fileSize": 665025,
+    "filename": "pajero-tr4-08-09-22.pdf",
+    "sha256": "e4508de7674c8a00e052857d0d26f2af55cae9047c955381c6e73ed3a86fd6b9",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-22.pdf",
+        "folder": "transmissão",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-22.pdf",
+        "folder": "transmissão",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 10
+  },
+  {
+    "id": "tecnico-08-09-23a",
+    "title": "Transmissão automática · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-23a.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Transmissão e eixos · capítulo 23A. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "transmissao",
+    "systemLabel": "Transmissão e eixos",
+    "chapter": "23A",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 66,
+    "fileSize": 4351688,
+    "filename": "pajero-tr4-08-09-23a.pdf",
+    "sha256": "241632570f8ce693e3761af5c38d0b04939b9a6e29cc81554b56614f6d861538",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-23a.pdf",
+        "folder": "transmissão",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-23a.pdf",
+        "folder": "transmissão",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 66
+  },
+  {
+    "id": "tecnico-08-09-25",
+    "title": "Eixo cardã · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-25.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Transmissão e eixos · capítulo 25. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "transmissao",
+    "systemLabel": "Transmissão e eixos",
+    "chapter": "25",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 8,
+    "fileSize": 584340,
+    "filename": "pajero-tr4-08-09-25.pdf",
+    "sha256": "f965f37fe7809b5d4ae7efd7c591d3008bd72bd1ad3e0e4c36f335b390fadcce",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-25.pdf",
+        "folder": "transmissão",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-25.pdf",
+        "folder": "transmissão",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 8
+  },
+  {
+    "id": "tecnico-08-09-26",
+    "title": "Eixo dianteiro · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-26.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Transmissão e eixos · capítulo 26. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "transmissao",
+    "systemLabel": "Transmissão e eixos",
+    "chapter": "26",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 56,
+    "fileSize": 5032629,
+    "filename": "pajero-tr4-08-09-26.pdf",
+    "sha256": "1c2a8021dff2411821f1dfa5cb154b09c05239bf91ded15a027a8d92bfc1f110",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-26.pdf",
+        "folder": "transmissão",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-26.pdf",
+        "folder": "transmissão",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 56
+  },
+  {
+    "id": "tecnico-08-09-27",
+    "title": "Eixo traseiro · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-27.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Transmissão e eixos · capítulo 27. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "transmissao",
+    "systemLabel": "Transmissão e eixos",
+    "chapter": "27",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 32,
+    "fileSize": 2336971,
+    "filename": "pajero-tr4-08-09-27.pdf",
+    "sha256": "97f68cdc988c3ca3a0aed86f7c1121f6daae3706745cfb6dea3331883c892aea",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-27.pdf",
+        "folder": "transmissão",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-27.pdf",
+        "folder": "transmissão",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 30
+  },
+  {
+    "id": "tecnico-08-09-31",
+    "title": "Rodas e pneus · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-31.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Suspensão, coxins e rodas · capítulo 31. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "suspensao",
+    "systemLabel": "Suspensão, coxins e rodas",
+    "chapter": "31",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 10,
+    "fileSize": 710144,
+    "filename": "pajero-tr4-08-09-31.pdf",
+    "sha256": "c56a4ccd4e5e718d9f5d047ef8b81337614ea60ca43c248481e62e49e9e1431f",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-31.pdf",
+        "folder": "suspensao",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-31.pdf",
+        "folder": "suspensao",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 10
+  },
+  {
+    "id": "tecnico-08-09-32",
+    "title": "Conjunto motopropulsor e coxins · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-32.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Suspensão, coxins e rodas · capítulo 32. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "suspensao",
+    "systemLabel": "Suspensão, coxins e rodas",
+    "chapter": "32",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 8,
+    "fileSize": 308879,
+    "filename": "pajero-tr4-08-09-32.pdf",
+    "sha256": "2a25695b5b033a5161b6b9635bcaf070874a876d3132ec8d46b912e0537e0efb",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-32.pdf",
+        "folder": "suspensao",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-32.pdf",
+        "folder": "suspensao",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 8
+  },
+  {
+    "id": "tecnico-08-09-33",
+    "title": "Suspensão dianteira · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-33.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Suspensão, coxins e rodas · capítulo 33. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "suspensao",
+    "systemLabel": "Suspensão, coxins e rodas",
+    "chapter": "33",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 16,
+    "fileSize": 630457,
+    "filename": "pajero-tr4-08-09-33.pdf",
+    "sha256": "eb2805b01fe25e57370eb97d3a09582fa262cd73c6575f609fa1237a694b0444",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-33.pdf",
+        "folder": "suspensao",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-33.pdf",
+        "folder": "suspensao",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 15
+  },
+  {
+    "id": "tecnico-08-09-34",
+    "title": "Suspensão traseira · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-34.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Suspensão, coxins e rodas · capítulo 34. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "suspensao",
+    "systemLabel": "Suspensão, coxins e rodas",
+    "chapter": "34",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 8,
+    "fileSize": 499611,
+    "filename": "pajero-tr4-08-09-34.pdf",
+    "sha256": "758b22f53a5e43e9ecda3b817c1868da2145f524f6a061d67ff220b1537bb153",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-34.pdf",
+        "folder": "suspensao",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-34.pdf",
+        "folder": "suspensao",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 7
+  },
+  {
+    "id": "tecnico-08-09-35b",
+    "title": "Sistema de freios ABS · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-35b.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Freios · capítulo 35B. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "freio",
+    "systemLabel": "Freios",
+    "chapter": "35B",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 42,
+    "fileSize": 5244970,
+    "filename": "pajero-tr4-08-09-35b.pdf",
+    "sha256": "ddb5ea847ff3cb9b3e3c6e270cbda193f283b34e9ff68d3ae81320e803d61d7a",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-35b.pdf",
+        "folder": "freio",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-35b.pdf",
+        "folder": "freio",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 41
+  },
+  {
+    "id": "tecnico-08-09-36",
+    "title": "Freio de estacionamento · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-36.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Freios · capítulo 36. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "freio",
+    "systemLabel": "Freios",
+    "chapter": "36",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 10,
+    "fileSize": 440431,
+    "filename": "pajero-tr4-08-09-36.pdf",
+    "sha256": "b62719f8a3eb776cd28cdc8f4f3a0aea22517d38d1284d548c2dd177657aea5a",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-36.pdf",
+        "folder": "freio",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-36.pdf",
+        "folder": "freio",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 9
+  },
+  {
+    "id": "tecnico-08-09-37",
+    "title": "Direção · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-37.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Direção · capítulo 37. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "direcao",
+    "systemLabel": "Direção",
+    "chapter": "37",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 32,
+    "fileSize": 2180339,
+    "filename": "pajero-tr4-08-09-37.pdf",
+    "sha256": "503675aefe6046d2f3faf13192c862ca2aba80568f5309e944e75ff98d1db54e",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-37.pdf",
+        "folder": "direção",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-37.pdf",
+        "folder": "direção",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 32
+  },
+  {
+    "id": "tecnico-08-09-51",
+    "title": "Exterior e acabamentos · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-51.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Carroceria e interior · capítulo 51. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "carroceria",
+    "systemLabel": "Carroceria e interior",
+    "chapter": "51",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 38,
+    "fileSize": 6400016,
+    "filename": "pajero-tr4-08-09-51.pdf",
+    "sha256": "ccbd1ed8992621f5e0b6960ffd46c0d651310da83b5b4f6a4608522f511026ca",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-51.pdf",
+        "folder": "carroceria",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-51.pdf",
+        "folder": "carroceria",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 37
+  },
+  {
+    "id": "tecnico-08-09-52a",
+    "title": "Interior e painel · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-52a.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Carroceria e interior · capítulo 52A. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "carroceria",
+    "systemLabel": "Carroceria e interior",
+    "chapter": "52A",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 24,
+    "fileSize": 3471861,
+    "filename": "pajero-tr4-08-09-52a.pdf",
+    "sha256": "152c27b37804bb14082261555103871491bf89b8bd054112f355616ad71446a4",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-52a.pdf",
+        "folder": "carroceria",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-52a.pdf",
+        "folder": "carroceria",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 23
+  },
+  {
+    "id": "tecnico-08-09-52b",
+    "title": "Sistema de segurança suplementar SRS · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-52b.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Carroceria e interior · capítulo 52B. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "carroceria",
+    "systemLabel": "Carroceria e interior",
+    "chapter": "52B",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 36,
+    "fileSize": 2981028,
+    "filename": "pajero-tr4-08-09-52b.pdf",
+    "sha256": "0192b3b85b4524c7d2a0990d1502107f238c6f9672b9e6e79415fe9f37eb41ea",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-52b.pdf",
+        "folder": "carroceria",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-52b.pdf",
+        "folder": "carroceria",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 36
+  },
+  {
+    "id": "tecnico-08-09-54a",
+    "title": "Sistema elétrico: manual de serviço 2007 · 2008–2009",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-54a.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Elétrica e climatização · capítulo 54A. Identificações do pacote: 2008–2009. A capa informa 2007; o pacote identifica o arquivo como 2008–2009.",
+    "system": "eletrica",
+    "systemLabel": "Elétrica e climatização",
+    "chapter": "54A",
+    "editions": [
+      "2008–2009"
+    ],
+    "archiveYears": [
+      2008,
+      2009
+    ],
+    "year": null,
+    "pageCount": 169,
+    "fileSize": 5812016,
+    "filename": "pajero-tr4-08-09-54a.pdf",
+    "sha256": "71f3bdf574539179e30b2c0fca7c6232d63e538612163e86e9bedbb47c473bb3",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-54a.pdf",
+        "folder": "eletrica",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 165
+  },
+  {
+    "id": "tecnico-08-09-54b",
+    "title": "SWS: Smart Wire System · 2008–2009",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-54b.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Elétrica e climatização · capítulo 54B. Identificações do pacote: 2008–2009.",
+    "system": "eletrica",
+    "systemLabel": "Elétrica e climatização",
+    "chapter": "54B",
+    "editions": [
+      "2008–2009"
+    ],
+    "archiveYears": [
+      2008,
+      2009
+    ],
+    "year": null,
+    "pageCount": 52,
+    "fileSize": 3555890,
+    "filename": "pajero-tr4-08-09-54b.pdf",
+    "sha256": "3f06e302931d8a8f6b4072b6b9b597b4b7a6776ad3fd82e377e7f2180d3fea6f",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-54b.pdf",
+        "folder": "eletrica",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 52
+  },
+  {
+    "id": "tecnico-08-09-55",
+    "title": "Aquecimento, ar-condicionado e ventilação · 2008–2009 / 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-08-09-55.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Elétrica e climatização · capítulo 55. Identificações do pacote: 2008–2009 / 2010.",
+    "system": "eletrica",
+    "systemLabel": "Elétrica e climatização",
+    "chapter": "55",
+    "editions": [
+      "2008–2009",
+      "2010"
+    ],
+    "archiveYears": [
+      2008,
+      2009,
+      2010
+    ],
+    "year": null,
+    "pageCount": 38,
+    "fileSize": 1703314,
+    "filename": "pajero-tr4-08-09-55.pdf",
+    "sha256": "fb7a44dd1535a3aa6028498fecd11658115cc8bb36e8bf193c433389285945d1",
+    "sources": [
+      {
+        "filename": "pajero-tr4-08-09-55.pdf",
+        "folder": "eletrica",
+        "edition": "2008–2009",
+        "archiveYears": [
+          2008,
+          2009
+        ]
+      },
+      {
+        "filename": "pajero-tr4-2010-55.pdf",
+        "folder": "eletrica",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 37
+  },
+  {
+    "id": "tecnico-2010-00",
+    "title": "Informações gerais · 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-2010-00.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Informações gerais · capítulo 00. Identificações do pacote: 2010.",
+    "system": "geral",
+    "systemLabel": "Informações gerais",
+    "chapter": "00",
+    "editions": [
+      "2010"
+    ],
+    "archiveYears": [
+      2010
+    ],
+    "year": null,
+    "pageCount": 30,
+    "fileSize": 2189889,
+    "filename": "pajero-tr4-2010-00.pdf",
+    "sha256": "9910912bba9e394bd2df146d95462f01485686ec33611e4f1b4cc3f55c8554a8",
+    "sources": [
+      {
+        "filename": "pajero-tr4-2010-00.pdf",
+        "folder": "geral",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 30
+  },
+  {
+    "id": "tecnico-2010-11c",
+    "title": "Motor 4G9-MPI Flex · 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-2010-11c.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Motor · capítulo 11C. Identificações do pacote: 2010.",
+    "system": "motor",
+    "systemLabel": "Motor",
+    "chapter": "11C",
+    "editions": [
+      "2010"
+    ],
+    "archiveYears": [
+      2010
+    ],
+    "year": null,
+    "pageCount": 30,
+    "fileSize": 1936316,
+    "filename": "pajero-tr4-2010-11c.pdf",
+    "sha256": "578e141ddcb351776d8389b49392b2dc784760d4ef29b95f82ff14195c9c421c",
+    "sources": [
+      {
+        "filename": "pajero-tr4-2010-11c.pdf",
+        "folder": "motor",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 30
+  },
+  {
+    "id": "tecnico-2010-11e",
+    "title": "Especificações de torque do motor 4G94 · 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-2010-11e.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Motor · capítulo 11E. Identificações do pacote: 2010. O documento informa treinamento de serviço de março de 2004.",
+    "system": "motor",
+    "systemLabel": "Motor",
+    "chapter": "11E",
+    "editions": [
+      "2010"
+    ],
+    "archiveYears": [
+      2010
+    ],
+    "year": null,
+    "pageCount": 6,
+    "fileSize": 431820,
+    "filename": "pajero-tr4-2010-11e.pdf",
+    "sha256": "9a786dde2bd9356b64e3285cfbf066a5b8ecdc978b61d8bb42e35437c1f5590e",
+    "sources": [
+      {
+        "filename": "pajero-tr4-2010-11e.pdf",
+        "folder": "motor",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 6
+  },
+  {
+    "id": "tecnico-2010-13c",
+    "title": "Injeção multiponto MPI FFV Flex · 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-2010-13c.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Motor · capítulo 13C. Identificações do pacote: 2010.",
+    "system": "motor",
+    "systemLabel": "Motor",
+    "chapter": "13C",
+    "editions": [
+      "2010"
+    ],
+    "archiveYears": [
+      2010
+    ],
+    "year": null,
+    "pageCount": 170,
+    "fileSize": 4607779,
+    "filename": "pajero-tr4-2010-13c.pdf",
+    "sha256": "d81530b03e7755f4f2014d63cc30a75e85e50f6c07010b3d3886e81c49493755",
+    "sources": [
+      {
+        "filename": "pajero-tr4-2010-13c.pdf",
+        "folder": "motor",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 169
+  },
+  {
+    "id": "tecnico-2010-35a",
+    "title": "Freios de serviço · 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-2010-35a.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Freios · capítulo 35A. Identificações do pacote: 2010.",
+    "system": "freio",
+    "systemLabel": "Freios",
+    "chapter": "35A",
+    "editions": [
+      "2010"
+    ],
+    "archiveYears": [
+      2010
+    ],
+    "year": null,
+    "pageCount": 38,
+    "fileSize": 1801826,
+    "filename": "pajero-tr4-2010-35a.pdf",
+    "sha256": "2cf2117248ee1ecfa571fee47033c5f77211de5ddf618812efc627c061849069",
+    "sources": [
+      {
+        "filename": "pajero-tr4-2010-35a.pdf",
+        "folder": "freio",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 38
+  },
+  {
+    "id": "tecnico-2010-54a",
+    "title": "Elétrica do chassi · 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-2010-54a.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Elétrica e climatização · capítulo 54A. Identificações do pacote: 2010.",
+    "system": "eletrica",
+    "systemLabel": "Elétrica e climatização",
+    "chapter": "54A",
+    "editions": [
+      "2010"
+    ],
+    "archiveYears": [
+      2010
+    ],
+    "year": null,
+    "pageCount": 74,
+    "fileSize": 4136254,
+    "filename": "pajero-tr4-2010-54a.pdf",
+    "sha256": "7153d30be33314b634f67fdf56e08d6123f968a71aa33644734316ecf4ab1ec1",
+    "sources": [
+      {
+        "filename": "pajero-tr4-2010-54a.pdf",
+        "folder": "eletrica",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 74
+  },
+  {
+    "id": "tecnico-2010-70",
+    "title": "Configuração dos chicotes elétricos · 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-2010-70.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Elétrica e climatização · capítulo 70. Identificações do pacote: 2010.",
+    "system": "eletrica",
+    "systemLabel": "Elétrica e climatização",
+    "chapter": "70",
+    "editions": [
+      "2010"
+    ],
+    "archiveYears": [
+      2010
+    ],
+    "year": null,
+    "pageCount": 18,
+    "fileSize": 1743934,
+    "filename": "pajero-tr4-2010-70.pdf",
+    "sha256": "c769bd834a06e24b037a174b52a6b08c7c1151c0eb9293297b1f580fe0bb9a88",
+    "sources": [
+      {
+        "filename": "pajero-tr4-2010-70.pdf",
+        "folder": "eletrica",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 18
+  },
+  {
+    "id": "tecnico-2010-80",
+    "title": "Localização dos componentes elétricos · 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-2010-80.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Elétrica e climatização · capítulo 80. Identificações do pacote: 2010.",
+    "system": "eletrica",
+    "systemLabel": "Elétrica e climatização",
+    "chapter": "80",
+    "editions": [
+      "2010"
+    ],
+    "archiveYears": [
+      2010
+    ],
+    "year": null,
+    "pageCount": 17,
+    "fileSize": 2431372,
+    "filename": "pajero-tr4-2010-80.pdf",
+    "sha256": "b9ed3fe3af024dcaf6fec7deda9857da4047ba4845149890bf2b6c9f909da0fb",
+    "sources": [
+      {
+        "filename": "pajero-tr4-2010-80.pdf",
+        "folder": "eletrica",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 17
+  },
+  {
+    "id": "tecnico-2010-90",
+    "title": "Diagramas de circuitos elétricos · 2010",
+    "category": "tecnico",
+    "format": "PDF",
+    "url": "/assets/tr4-manuais/pajero-tr4-2010-90.pdf",
+    "sourceUrl": "/TR4/#secao-tecnico",
+    "description": "Elétrica e climatização · capítulo 90. Identificações do pacote: 2010.",
+    "system": "eletrica",
+    "systemLabel": "Elétrica e climatização",
+    "chapter": "90",
+    "editions": [
+      "2010"
+    ],
+    "archiveYears": [
+      2010
+    ],
+    "year": null,
+    "pageCount": 111,
+    "fileSize": 8514671,
+    "filename": "pajero-tr4-2010-90.pdf",
+    "sha256": "26172655c8089e0577f417012f53443a7ff4c7ba6578d8a0958cca41d42ce52b",
+    "sources": [
+      {
+        "filename": "pajero-tr4-2010-90.pdf",
+        "folder": "eletrica",
+        "edition": "2010",
+        "archiveYears": [
+          2010
+        ]
+      }
+    ],
+    "sourceTitle": "Manual técnico Pajero TR4 · acervo fornecido à RochaPro",
+    "applicability": "Anos identificados nos nomes de arquivo; conferir edição, motor e versão no PDF.",
+    "indexedPages": 111
+  }
+]

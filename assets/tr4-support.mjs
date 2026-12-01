@@ -18,7 +18,7 @@ export function rankResources(query, resources) {
   const input=terms(query);
   if(!input.length)return resources.map(resource=>({resource,score:1}));
   const years=input.filter(t=>/^(200[2-9]|201[0-5])$/.test(t));
-  return resources.filter(r=>!years.length||years.includes(String(r.year))).map(resource=>{
+  return resources.filter(r=>!years.length||years.includes(String(r.year))||(r.archiveYears||[]).some(y=>years.includes(String(y)))).map(resource=>{
     const title=terms(resource.title),hay=terms(resourceKeywords(resource));
     const has=(words,t)=>words.some(word=>word===t||(t.length>=4&&!/^\d+$/.test(t)&&word.startsWith(t)));
     const score=input.reduce((n,t)=>n+(has(title,t)?7:has(hay,t)?3:aliases[t]&&has(hay,aliases[t])?2:0),0);

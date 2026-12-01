@@ -6,16 +6,16 @@ import {fileURLToPath} from 'node:url';
 import {rankResources,findGuide,manualForYear,supportResult} from '../assets/tr4-support.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
-const resources=JSON.parse(read('content/tr4-resources.json')),guides=JSON.parse(read('content/tr4-support.json'));
+const resources=[...JSON.parse(read('content/tr4-resources.json')),...JSON.parse(read('content/tr4-technical.json'))],guides=JSON.parse(read('content/tr4-support.json'));
 const html=read('TR4/index.html');
-assert.equal(resources.length,66);
-assert.equal(new Set(resources.map(r=>r.id)).size,66);
-assert.equal(resources.filter(r=>r.format==='PDF').length,48);
-assert.equal((html.match(/data-resource="/g)||[]).length,66);
+assert.equal(resources.length,136);
+assert.equal(new Set(resources.map(r=>r.id)).size,136);
+assert.equal(resources.filter(r=>r.format==='PDF').length,118);
+assert.equal((html.match(/data-resource="/g)||[]).length,136);
 assert.equal((html.match(/class="product-card"/g)||[]).length,13);
-assert.equal((html.match(/data-section="/g)||[]).length,8);
+assert.equal((html.match(/data-section="/g)||[]).length,9);
 assert.ok(!/\bpena\b|penaborrachas|expiry_token=/i.test(html));
-for(const r of resources){assert.ok(html.includes(`id="material-${r.id}"`));assert.ok(r.url.startsWith('http'));assert.ok(html.includes(r.sourceUrl));}
+for(const r of resources){assert.ok(html.includes(`id="material-${r.id}"`));assert.ok(r.url.startsWith('http')||r.url.startsWith('/assets/tr4-manuais/'));assert.ok(r.category==='tecnico'||html.includes(r.sourceUrl));}
 for(const g of guides){assert.ok(g.exact_pdf_page>0);assert.ok(g.sourceUrl.endsWith('#page='+g.exact_pdf_page));assert.deepEqual(g.applicableYears,[2014]);}
 assert.equal(rankResources('FUSÍVEIS',resources)[0].resource.category,'eletrica');
 assert.deepEqual(rankResources('manual 2014',resources).map(x=>x.resource.id),['manual-do-proprietario-2014']);
@@ -36,7 +36,7 @@ assert.equal(supportResult('óleo do motor','',resources,guides).guide,null);
 assert.equal(supportResult('xyzsemresultado',2011,resources,guides).related.length,0);
 assert.equal(supportResult('xyzsemresultado',2011,resources,guides).manual,null);
 const graph=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'];
-assert.equal(graph.find(x=>x['@id']?.endsWith('#materiais')).numberOfItems,66);
+assert.equal(graph.find(x=>x['@id']?.endsWith('#materiais')).numberOfItems,136);
 assert.equal(graph.find(x=>x['@id']?.endsWith('#kits-lista')).numberOfItems,13);
 assert.ok(graph.find(x=>x['@type']==='CollectionPage').url.endsWith('/TR4/'));
 const sitemap=read('sitemap.xml');assert.ok(sitemap.includes('/TR4/'));assert.ok(sitemap.includes('/tr4-revisao/'));assert.ok(!sitemap.includes('https://rochaproauto.com.br/tr4/'));
@@ -53,4 +53,4 @@ for(const [search,hash] of [['',''],['?origem=teste','#suporte'],['?kit=KIT10055
 assert.ok(!read('tr4-revisao/index.html').includes('30/11/2026'));
 assert.ok(read('assets/site/site.css').includes('/tr4-revisao/style.css'));
 for(const link of ['https://www.instagram.com/tr4club','https://shre.ink/pajerotr4','https://www.pajeroio.com/'])assert.ok(html.includes(link));
-console.log('Portal OK: 66 materiais, 48 PDFs, 13 kits, fontes, busca por assunto, controle de edição e migração de URLs.');
+console.log('Portal OK: 136 materiais, 118 PDFs, 13 kits, fontes, busca por assunto, controle de edição e migração de URLs.');

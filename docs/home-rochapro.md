@@ -13,6 +13,8 @@ Página inicial institucional e de descoberta, substituindo o aviso “Em breve�
 
 `content/home.mjs` concentra modelos, marcas e destinos. `scripts/build_home.mjs` gera o `index.html` e verifica se cada modelo tem pelo menos uma aplicação no catálogo público. Artigos são vinculados ao conteúdo existente em `content/posts.mjs`.
 
+`content/about.json` mantém a apresentação institucional aprovada, compartilhada pela home, pela central TR4 e pela legenda do post 01 da coleção de Instagram. O texto apresenta a origem familiar na Borrachas Rocha, os materiais dos kits, as 24 montadoras e as vendas para todo o Brasil pelo Mercado Livre e WhatsApp.
+
 O catálogo público foi incluído na publicação em `_config.yml`, pois é o destino das consultas por modelo e marca. Ele utiliza exclusivamente o arquivo público existente; filtros são `noindex,follow`, evitando tratá-los como novas landing pages indexáveis. As quatro páginas por modelo continuam indexáveis.
 
 ```text

@@ -10,6 +10,8 @@ Contagens, lacunas e decisões de vínculo de fotos: [auditoria dos dados](docs/
 
 `catalogo.html` faz parte da publicação para atender aos links filtrados de modelos e marcas. Usa apenas os dados públicos de `data/catalogo-publico.js`; as consultas de filtros não são páginas de SEO independentes.
 
+A central `/TR4/` reúne 136 materiais, incluindo 70 PDFs do manual técnico organizados por sistema e identificação do acervo. A busca encontra trechos em 2.370 páginas e mostra nome do arquivo, página física e numeração impressa quando identificada. Os PDFs podem ser abertos e baixados no próprio site. Veja [a biblioteca e sua manutenção](docs/tr4-biblioteca.md).
+
 ## Abrir o catálogo localmente
 
 Abra `catalogo.html` no navegador ou sirva esta pasta com `python -m http.server 8000` e acesse `http://localhost:8000/catalogo.html`. A busca aceita código ou palavras do título e das descrições adicionais. Os filtros de montadora e função são combináveis, a URL preserva os filtros e o catálogo mostra 24 itens por vez.
