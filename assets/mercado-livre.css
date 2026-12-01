@@ -1,0 +1,4 @@
+.marketplace-link{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:48px;padding:12px 8px;border:1px solid #ffe600;background:#ffe600;color:#000;font:750 .875rem/1.45 Montserrat,Arial,sans-serif;text-align:center;text-decoration:none;transition:background .15s,border-color .15s}
+.marketplace-link:hover{background:#f4d900;border-color:#f4d900;color:#000}
+.marketplace-link:focus-visible{outline:3px solid #111;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.marketplace-link{transition:none}}

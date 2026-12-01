@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {posts} from '../content/posts.mjs';
 import {librarySections,club,portalFaq} from '../content/tr4-library.mjs';
+import {mercadoLivreButton} from '../content/marketplace.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const base='https://rochaproauto.com.br', route='/TR4/';
@@ -57,7 +58,7 @@ function resourceCard(r){
 }
 function productCard(p){
   const image=p.codigo==='KIT10055'?(p.imagens[5]||p.imagens[0]):p.imagens[0];
-  return `<article class="product-card" id="kit-${p.codigo}" data-code="${p.codigo}" data-category="${p.category}"><div class="product-visual"><span class="product-code">${p.codigo}</span>${image?`<img src="/${image}" width="900" height="900" alt="Foto real do ${p.codigo} para Pajero TR4" loading="lazy" decoding="async">`:'<p class="no-photo">Foto sob consulta</p>'}</div><div class="product-body"><p class="product-category">${labels[p.category]}</p><h3>${esc(p.nome)}</h3><p class="fitment">Confira ano, versão e medidas pelo código.</p><div class="product-actions"><button class="select-kit" data-select="${p.codigo}" aria-pressed="false">Adicionar à cotação</button><a class="single-quote" href="${wa('Olá! Quero confirmar a aplicação e cotar o '+p.codigo+' para minha TR4.') }" target="_blank" rel="noopener noreferrer">Cotar este kit</a></div></div></article>`;
+  return `<article class="product-card" id="kit-${p.codigo}" data-code="${p.codigo}" data-category="${p.category}"><div class="product-visual"><span class="product-code">${p.codigo}</span>${image?`<img src="/${image}" width="900" height="900" alt="Foto real do ${p.codigo} para Pajero TR4" loading="lazy" decoding="async">`:'<p class="no-photo">Foto sob consulta</p>'}</div><div class="product-body"><p class="product-category">${labels[p.category]}</p><h3>${esc(p.nome)}</h3><p class="fitment">Confira ano, versão e medidas pelo código.</p><div class="product-actions">${mercadoLivreButton(p.codigo)}<button class="select-kit" data-select="${p.codigo}" aria-pressed="false">Adicionar à cotação</button><a class="single-quote" href="${wa('Olá! Quero confirmar a aplicação e cotar o '+p.codigo+' para minha TR4.') }" target="_blank" rel="noopener noreferrer">Cotar este kit</a></div></div></article>`;
 }
 const relatedSlugs=['pajero-tr4-buchas-e-revisao','tr4-4x2-4x4-identificar-pecas','tr4-dianteira-traseira-nomes-buchas'];
 const related=relatedSlugs.map(slug=>posts.find(p=>p.slug===slug));
@@ -70,7 +71,7 @@ const html=`<!doctype html>
 <meta property="og:locale" content="pt_BR"><meta property="og:type" content="website"><meta property="og:site_name" content="RochaPro Auto Peças"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:url" content="${base+route}"><meta property="og:image" content="${base+hero}"><meta property="og:image:alt" content="Pajero TR4 prata em cenário industrial escuro, imagem ilustrativa">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${description}"><meta name="twitter:image" content="${base+hero}">
 <link rel="icon" href="/assets/identidade-visual/01-marca/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/identidade-visual/01-marca/apple-touch-icon-180.png"><link rel="alternate" type="application/rss+xml" title="Blog RochaPro" href="/blog/feed.xml">
-<link rel="preload" as="image" href="${hero}" fetchpriority="high"><link rel="stylesheet" href="/assets/tr4-portal.css?v=${cssVersion}"><script type="application/ld+json">${json(seo)}</script>
+<link rel="preload" as="image" href="${hero}" fetchpriority="high"><link rel="stylesheet" href="/assets/tr4-portal.css?v=${cssVersion}"><link rel="stylesheet" href="/assets/mercado-livre.css"><script type="application/ld+json">${json(seo)}</script>
 <script src="/TR4/products.js" defer></script><script src="/assets/site/models.js" defer></script><script src="/assets/tr4-portal.js?v=${jsVersion}" type="module"></script></head>
 <body class="tr4-hub"><a class="skip" href="#conteudo">Ir para o conteúdo</a>
 <header class="hub-header"><div class="hub-shell hub-header-top"><a href="/" aria-label="RochaPro — início"><img class="hub-logo" src="${logo}" width="210" height="53" alt="RochaPro Auto Peças"></a><a class="hub-contact" href="${quote}" target="_blank" rel="noopener noreferrer">Falar com a RochaPro</a></div><nav class="hub-shell hub-nav" aria-label="Navegação da biblioteca"><a href="#biblioteca">Biblioteca</a><a href="#suporte">Suporte interativo</a><a href="#kits">Kits TR4</a><a href="#blog-tr4">Blog</a><a href="#tr4-club">TR4 Club</a><a href="/tr4-revisao/">Planejar a revisão</a></nav></header>
