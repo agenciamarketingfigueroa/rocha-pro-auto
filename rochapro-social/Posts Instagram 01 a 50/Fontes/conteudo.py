@@ -4,7 +4,7 @@ from pathlib import Path
 OUT=Path(__file__).resolve().parent.parent
 # layout | título (quebra /) | apoio | códigos | cenário | legenda | CTA | blog
 DATA='''
-original|CHEGOU A/ROCHAPRO.|Distribuição de autopeças||s10|Tem carro que leva a família. Tem carro que carrega o trabalho. E tem aquele que guarda a próxima aventura. A RochaPro chega para fazer parte dessas histórias com uma linha de peças e kits para diferentes veículos e aplicações. De Contagem, MG, para a conversa de quem cuida do que dirige.|Siga @rochaproauto e entre no link da bio para conhecer nossa linha.|
+original|CHEGOU A/ROCHAPRO.|Distribuição de autopeças||s10|@sobre|Siga @rochaproauto e entre no link da bio para conhecer nossa linha.|
 original|BIELETAS/DIANTEIRAS.|S10 / Blazer · 1995 a 2011|6||Sua S10 ou Blazer tem história. A reposição também precisa ter identificação. O KIT10006 reúne duas bieletas dianteiras, com aplicação cadastrada para S10 e Blazer de 1995 a 2011. Na hora de escolher, leve o ano e a versão do veículo para conferir a compatibilidade com nossa equipe.|Envie KIT10006 no WhatsApp pelo link da bio e consulte a aplicação para o seu carro.|
 original|CONHEÇA/CADA DETALHE.|Bieleta dianteira · KIT10006|6||De perto, cada detalhe ganha espaço. No KIT10006, as buchas são de borracha de pneu lonado, conforme a descrição do nosso catálogo. O conjunto inclui duas bieletas dianteiras para aplicações em S10 e Blazer de 1995 a 2011. A foto mostra a peça real: uma forma de conhecer o produto antes de conversar sobre a reposição.|Salve esta referência e fale com nossa equipe pelo link da bio para conferir o KIT10006.|
 hero|SUA TR4./NOVOS PLANOS.|O cuidado acompanha o caminho.|55|tr4|A próxima viagem da sua TR4 começa bem antes da partida. Começa no cuidado com o carro que vai levar você até lá. Nosso catálogo reúne opções para diferentes pontos do veículo, como o KIT10055, de buchas das barras estabilizadoras dianteira e traseira. A escolha deve acompanhar a aplicação e o diagnóstico da oficina.|Acesse a página da TR4 pelo link da bio e consulte o kit para a sua revisão.|
@@ -58,6 +58,12 @@ hero|SEU PRÓXIMO/CAMINHO.|Comece pelo cuidado com o seu carro.|55|tr4-road|Pode
 posts=[]
 for i,line in enumerate(DATA.strip().splitlines(),1):
  layout,title,sub,kits,scene,caption,cta,blog=line.split('|')
+ if caption=='@sobre':
+  about_file=Path(__file__).with_name('sobre-rochapro.json')
+  source_file=OUT.parents[1]/'content/about.json'
+  if source_file.is_file():about_file.write_bytes(source_file.read_bytes())
+  about=json.loads(about_file.read_text('utf-8'))
+  caption='\n\n'.join(about['paragraphs'])
  codes=['KIT'+str(10000+int(n)) for n in kits.split(',') if n]
  slug=re.sub('[^a-z0-9]+','-',unicodedata.normalize('NFKD',title.replace('/',' ')).encode('ascii','ignore').decode().lower()).strip('-')
  if i==38:slug='d20-d40-cabine-em-foco'
