@@ -4,6 +4,7 @@ export const mercadoLivreLinks = {
   KIT10082: 'https://www.mercadolivre.com.br/kit-bucha-barra-estabilizadora-dianteira-pajero-tr4-todas/up/MLBU5808422407?pdp_filters=item_id:MLB7966043642',
   KIT10170: 'https://www.mercadolivre.com.br/kit-bucha-barra-estabilizadora-traseira-pajero-tr4-2002-a-2015-lonada/up/MLBU5810807036?pdp_filters=item_id:MLB5511822859',
   KIT10190: 'https://www.mercadolivre.com.br/kit-de-bucha-do-braco-traseiro-pajero-tr4-2002-a-2015-lonada/up/MLBU5810619879?pdp_filters=item_id:MLB7967347898',
+  KIT10273: 'https://produto.mercadolivre.com.br/MLB-5639437999-kit-de-buchas-ponta-do-braco-tensor-dianteiro-pajero-io-1998-e-2002-lonada-_JM',
 };
 
 export function mercadoLivreButton(code) {
