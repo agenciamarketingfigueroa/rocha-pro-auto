@@ -1,3 +1,4 @@
+import {interfaceStyles} from '../../content/interface.mjs';
 const COOKIE = '__Host-rochapro_session';
 const SESSION_SECONDS = 8 * 60 * 60;
 const encoder = new TextEncoder();
@@ -73,8 +74,8 @@ function headers(contentType = 'text/html; charset=utf-8', nonce) {
 }
 
 function page(title, body, status = 200) {
-  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · RochaPro</title><style>body{font:16px/1.5 system-ui,sans-serif;background:#f3f3f3;color:#171717;margin:0;padding:32px 16px}.box{max-width:380px;margin:10vh auto;background:#fff;border-radius:12px;padding:28px;box-shadow:0 5px 20px #0002}h1{font-size:1.5rem;margin:0 0 12px}label{display:block;font-weight:700;margin:20px 0 6px}input{font:inherit;width:100%;box-sizing:border-box;padding:12px;border:1px solid #888;border-radius:7px}button{font:700 1rem system-ui;background:#d00;color:#fff;border:0;border-radius:7px;padding:12px 18px;margin-top:18px;cursor:pointer}.error{color:#a00}a{color:#a00}</style></head><body><main class="box">${body}</main></body></html>`;
-  return new Response(html.replace('</head>', `${appHead}<style>${centeredLayout}</style></head>`), { status, headers: headers() });
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · RochaPro</title><style>body{font:16px/1.5 system-ui,sans-serif;background:#f3f3f3;color:#171717;margin:0;padding:32px 16px}.box{max-width:380px;margin:10vh auto;background:#fff;border-radius:12px;padding:28px;box-shadow:0 5px 20px #0002}h1{font-size:1.5rem;margin:0 0 12px}label{display:block;font-weight:700;margin:20px 0 6px}input{font:inherit;width:100%;box-sizing:border-box;padding:12px;border:1px solid #888;border-radius:7px}button{font:700 1rem system-ui;background:#d00;color:#fff;border:0;border-radius:7px;padding:12px 18px;margin-top:18px;cursor:pointer}.error{color:#a00}a{color:#a00}</style></head><body class="internal-site"><main class="box">${body}</main></body></html>`;
+  return new Response(html.replace('</head>', `${appHead}<style>${centeredLayout}${interfaceStyles}</style></head>`), { status, headers: headers() });
 }
 
 function loginPage(error = false) {
@@ -158,6 +159,8 @@ async function privatePage(env, purchase = false) {
   if (!object.ok) return page('Dados indisponíveis', '<h1>Dados ainda não enviados</h1><p>A consulta será liberada após importar a planilha de kits.</p>', 503);
   const nonce = base64url(crypto.getRandomValues(new Uint8Array(16)));
   const html = (await object.text())
+    .replace(/<link[^>]*href="[^"]*interface\.css[^"]*"[^>]*>/g,'')
+    .replace('<body>','<body class="internal-site">')
     .replace('<title>Expedição local · RochaPro</title>', '<title>Consulta · RochaPro</title>')
     .replace('<h1>Separar kit</h1>', '<h1>Consulta</h1>')
     .replace('ÁREA INTERNA · USO LOCAL', 'ÁREA INTERNA')
@@ -169,7 +172,7 @@ async function privatePage(env, purchase = false) {
     .replaceAll('../assets/', `${publicSite}/assets/`)
     .replaceAll('../index.html', `${publicSite}/`)
     .replace('<script>', `<script nonce="${nonce}">`)
-    .replace('</head>', `${appHead}<style>${centeredLayout}.tools-nav{max-width:1080px;margin:20px auto 0;padding:0 20px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.tools-nav a{display:inline-block;padding:11px 18px;border-radius:8px;color:#222;background:#e6e6e6;text-decoration:none;font-weight:700}.tools-nav a[aria-current="page"]{background:#e10606;color:white}.tools-nav a:focus{outline:3px solid #e10606;outline-offset:2px}@media print{.tools-nav{display:none}}</style></head>`)
+    .replace('</head>', `${appHead}<style>${centeredLayout}${interfaceStyles}.tools-nav{max-width:1080px;margin:20px auto 0;padding:0 20px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.tools-nav a{display:inline-block;padding:11px 18px;border-radius:8px;color:#222;background:#e6e6e6;text-decoration:none;font-weight:700}.tools-nav a[aria-current="page"]{background:#e10606;color:white}.tools-nav a:focus{outline:3px solid #e10606;outline-offset:2px}@media print{.tools-nav{display:none}}</style></head>`)
     .replace('</header>', `</header><nav class="tools-nav" aria-label="Ferramentas internas"><a href="/consulta"${purchase ? '' : ' aria-current="page"'}>Consulta</a><a href="/pedido-de-compra"${purchase ? ' aria-current="page"' : ''}>Pedido de compra</a></nav>`);
   return new Response(html, { headers: headers('text/html; charset=utf-8', nonce) });
 }

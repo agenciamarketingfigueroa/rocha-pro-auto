@@ -1,3 +1,5 @@
+import './build_interface.mjs';
+import {interfaceLink,contactButton} from '../content/interface.mjs';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
@@ -26,6 +28,8 @@ const seo = {'@context':'https://schema.org','@graph':[
   {'@type':'ItemList','@id':'https://rochaproauto.com.br/tr4-revisao/#kits',name:'Kits para Pajero TR4',numberOfItems:products.length,itemListElement:products.map((p,i)=>({'@type':'ListItem',position:i+1,name:p.nome,url:'https://rochaproauto.com.br/tr4-revisao/#kit-'+p.codigo}))}
 ]};
 fs.writeFileSync(path.join(root,'tr4-revisao/index.html'), template.replace('<!--__PRODUCTS__-->',cards)
+  .replace('<!--__INTERFACE_STYLES__-->',interfaceLink)
+  .replace('<!--__CONTACT_BUTTON__-->',contactButton('https://wa.me/5531991983462','',true))
   .replaceAll('__KIT55_MAIN__', esc('/' + (featuredPhotos[5] || featuredPhotos[0])))
   .replaceAll('__KIT55_DETAIL__', esc('/' + (featuredPhotos[10] || featuredPhotos[0])))
   .replace('<!--__SEO__-->', '<script type="application/ld+json">' + JSON.stringify(seo).replaceAll('<', '\\u003c') + '</script>'));

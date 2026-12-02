@@ -23,6 +23,8 @@ O preparo copia as logos e ícones oficiais de assets/identidade-visual/01-marca
 
 ## Ferramentas
 
+Os estilos de `content/interface.mjs` são incorporados no HTML pelo Worker: cantos de 12 px no login, consulta e pedido, com campos e ações centralizados no celular. O modelo local carrega `assets/interface.css`; na versão autenticada essa referência é substituída pelo CSS inline, mantendo a política de conteúdo e a proteção dos arquivos.
+
 - **Consulta**, em /consulta (também disponível na raiz): ficha dos kits e busca das composições por fornecedor.
 - **Pedido de compra**, em /pedido-de-compra: busca por kit ou código do fornecedor. Adicionar um kit multiplica as quantidades de suas peças e soma códigos repetidos, separando unidades PC, PAR e KIT. Cada linha pode ser editada ou excluída. Anotações ambíguas exigem preencher código, quantidade e unidade ou excluir a linha antes de adicionar.
 

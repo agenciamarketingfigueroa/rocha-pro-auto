@@ -12,6 +12,8 @@ Contagens, lacunas e decisões de vínculo de fotos: [auditoria dos dados](docs/
 
 A central `/TR4/` reúne 136 materiais, incluindo 70 PDFs do manual técnico organizados por sistema e identificação do acervo. A busca encontra trechos em 2.370 páginas e mostra nome do arquivo, página física e numeração impressa quando identificada. Os PDFs podem ser abertos e baixados no próprio site. Veja [a biblioteca e sua manutenção](docs/tr4-biblioteca.md).
 
+O acabamento compartilhado fica em `content/interface.mjs`: cantos de 12 px, botão de contato com ícone do WhatsApp e apresentação mobile centralizada, com dois kits por linha e fotos contidas. Os geradores importam `scripts/build_interface.mjs`, que atualiza `assets/interface.css` e sua versão no catálogo. O Worker incorpora os mesmos estilos nas telas internas, sem depender de uma folha de estilos externa.
+
 ## Abrir o catálogo localmente
 
 Abra `catalogo.html` no navegador ou sirva esta pasta com `python -m http.server 8000` e acesse `http://localhost:8000/catalogo.html`. A busca aceita código ou palavras do título e das descrições adicionais. Os filtros de montadora e função são combináveis, a URL preserva os filtros e o catálogo mostra 24 itens por vez.

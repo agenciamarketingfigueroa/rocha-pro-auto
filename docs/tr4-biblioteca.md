@@ -51,9 +51,9 @@ Referências de implementação: [conteúdo útil](https://developers.google.com
 
 ### Apresentação no celular
 
-Os ajustes de alinhamento da central estão limitados a `@media(max-width:760px)` e ao corpo `.tr4-hub`, em `assets/tr4-portal.css`. A hero usa título menor, textos centralizados e duas ações lado a lado, com fonte de 14 px. Os demais tamanhos de texto permanecem os existentes. Os kits mantêm duas colunas inclusive em 320 px; as fotos ficam em áreas quadradas com `object-fit: contain`, espaçamento interno e contenção no box. A apresentação das outras páginas não recebe esses ajustes.
+Os ajustes de alinhamento da central estão limitados a `@media(max-width:760px)`, com base em `assets/tr4-portal.css` e acabamento compartilhado em `content/interface.mjs`. A hero usa título menor, textos centralizados e duas ações lado a lado, com fonte de 14 px. Os kits mantêm duas colunas inclusive em 320 px; as fotos ficam em áreas quadradas com `object-fit: contain`, espaçamento interno e contenção no box. O cabeçalho mantém logo à esquerda e botão de contato à direita; o menu horizontal e o caminho da página ficam ocultos apenas no mobile da TR4.
 
-Comparação de elementos, posições, dimensões, tipografia e alinhamentos confirmou que os estilos de desktop permanecem idênticos em 761, 1024 e 1440 px. A inclusão de um novo anúncio é uma atualização de conteúdo independente do layout.
+Após aprovação da TR4, o padrão mobile foi estendido às demais páginas e ferramentas internas. Os cantos de 12 px e o novo botão de contato também são usados no desktop; a centralização e a compactação da hero permanecem restritas ao mobile. A inclusão de novos anúncios é uma atualização de conteúdo independente do layout.
 
 ```text
 python scripts/import_tr4_manuals.py "caminho/do/pacote.zip"

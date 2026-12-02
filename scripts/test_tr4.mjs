@@ -18,7 +18,7 @@ assert.ok(!html.includes('__KIT55_'));
 assert.ok(!html.includes('�'));
 for(const match of html.matchAll(/(?:src|href)="(\/[^"#]*)"/g)) {
   if(match[1]==='/') continue;
-  assert.ok(fs.existsSync(path.join(root,match[1])),`Recurso ausente: ${match[1]}`);
+  assert.ok(fs.existsSync(path.join(root,match[1].split('?')[0])),`Recurso ausente: ${match[1]}`);
 }
 assert.ok(!/private\/|fornecedor|10116|1508|1971606904/.test(html));
 class Element {
