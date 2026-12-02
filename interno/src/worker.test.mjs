@@ -76,7 +76,7 @@ test('admin and staff passwords create separate roles without exposing credentia
     assert.match(cookie, /HttpOnly; Secure; SameSite=Strict/);
     assert.doesNotMatch(cookie, /example/);
     assert.equal(JSON.parse(Buffer.from(cookie.split('=')[1].split('.')[0], 'base64url')).role, role);
-    const authenticated = await worker.fetch(request('/', { headers: { Cookie: cookie.split(';')[0] } }), state.env);
+    const authenticated = await worker.fetch(request('/consulta', { headers: { Cookie: cookie.split(';')[0] } }), state.env);
     assert.equal(authenticated.status, 200);
     const html = await authenticated.text();
     assert.doesNotMatch(html, /Sair ·|action="\/logout"/);

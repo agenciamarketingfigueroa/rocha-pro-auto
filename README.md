@@ -40,7 +40,7 @@ Em kits com composição, **Enviar peças pelo WhatsApp** abre uma mensagem para
 
 `private/` está no `.gitignore` porque a composição dos kits é informação interna. O arquivo local funciona **offline** e não tem autenticação por si só. Não publique `private/`, os arquivos CSV/XLS ou outras informações internas no GitHub Pages nem em hospedagem estática sem autenticação no servidor.
 
-A área interna online está em `https://interno.rochaproauto.com.br`, servida por um Cloudflare Worker com login para administrador e equipe. As duas senhas ficam nos segredos do Worker. A consulta e as fotos são arquivos estáticos vinculados ao Worker, com autenticação obrigatória em todas as requisições (`run_worker_first: true`). Não é necessário ativar R2. Veja [o preparo da implantação e atualização](interno/README.md).
+A área interna online está em `https://interno.rochaproauto.com.br`, servida por um Cloudflare Worker com login para administrador e equipe. Após entrar, a Central de ferramentas reúne Consulta de kits, Pedido de compra e Painel de vendas. As duas senhas ficam nos segredos do Worker. A consulta e as fotos são arquivos estáticos vinculados ao Worker, com autenticação obrigatória em todas as requisições (`run_worker_first: true`). O painel segue a identidade RochaPro e usa o estoque do Mercado Livre; a conta ainda precisa ser autorizada para exibir dados reais. Não é necessário ativar R2. Veja [o preparo da implantação e atualização](interno/README.md) e [o estado da integração com Mercado Livre](interno/mercado-livre.md).
 
 ## Atualizar os dados
 

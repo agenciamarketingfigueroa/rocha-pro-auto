@@ -1,4 +1,10 @@
 import {interfaceStyles} from '../../content/interface.mjs';
+import {hubPage, dashboardPage, toolsNav} from './internal-ui.mjs';
+import {salesData} from './sales-api.mjs';
+import {tvPage} from './sales-tv.mjs';
+import {connectionStatus,startMeliAuthorization,finishMeliAuthorization} from './meli-oauth.mjs';
+import {meliConnectionPage} from './meli-ui.mjs';
+export {MercadoLivreConnection} from './meli-oauth.mjs';
 const COOKIE = '__Host-rochapro_session';
 const SESSION_SECONDS = 8 * 60 * 60;
 const encoder = new TextEncoder();
@@ -58,6 +64,7 @@ function headers(contentType = 'text/html; charset=utf-8', nonce) {
     `script-src ${nonce ? `'nonce-${nonce}'` : "'none'"}`,
     "style-src 'unsafe-inline'",
     "manifest-src 'self'",
+    "connect-src 'self'",
     `img-src 'self' ${publicSite} data:`,
     "form-action 'self'",
     "base-uri 'none'",
@@ -173,7 +180,7 @@ async function privatePage(env, purchase = false) {
     .replaceAll('../index.html', `${publicSite}/`)
     .replace('<script>', `<script nonce="${nonce}">`)
     .replace('</head>', `${appHead}<style>${centeredLayout}${interfaceStyles}.tools-nav{max-width:1080px;margin:20px auto 0;padding:0 20px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.tools-nav a{display:inline-block;padding:11px 18px;border-radius:8px;color:#222;background:#e6e6e6;text-decoration:none;font-weight:700}.tools-nav a[aria-current="page"]{background:#e10606;color:white}.tools-nav a:focus{outline:3px solid #e10606;outline-offset:2px}@media print{.tools-nav{display:none}}</style></head>`)
-    .replace('</header>', `</header><nav class="tools-nav" aria-label="Ferramentas internas"><a href="/consulta"${purchase ? '' : ' aria-current="page"'}>Consulta</a><a href="/pedido-de-compra"${purchase ? ' aria-current="page"' : ''}>Pedido de compra</a></nav>`);
+    .replace('</header>', `</header>${toolsNav(purchase ? 'pedido' : 'consulta')}`);
   return new Response(html, { headers: headers('text/html; charset=utf-8', nonce) });
 }
 
@@ -191,6 +198,10 @@ export default {
       return new Response('Configuração incompleta', { status: 503, headers: headers('text/plain; charset=utf-8') });
     }
     const url = new URL(request.url);
+    if (url.pathname === '/mercado-livre/callback' && request.method === 'GET') {
+      const nonce = base64url(crypto.getRandomValues(new Uint8Array(16)));
+      return finishMeliAuthorization(request,env,headers('text/html; charset=utf-8',nonce),nonce);
+    }
     // Only public brand assets are exposed before login, including iOS icon discovery.
     if (brandFiles.has(url.pathname) || url.pathname === '/manifest.webmanifest') {
       if (!['GET', 'HEAD'].includes(request.method)) return new Response('Método não permitido', { status: 405, headers: headers('text/plain; charset=utf-8') });
@@ -219,13 +230,41 @@ export default {
       return redirect('/', `${COOKIE}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${SESSION_SECONDS}`);
     }
     const role = await readSession(request, env.SESSION_SECRET);
+    if (url.pathname === '/api/vendas') {
+      const jsonHeaders = headers('application/json; charset=utf-8');
+      if (!role) return new Response(JSON.stringify({error:'Sessão expirada. Entre novamente.'}), {status:401,headers:jsonHeaders});
+      if (request.method !== 'GET') return new Response(JSON.stringify({error:'Método não permitido.'}), {status:405,headers:{...jsonHeaders,Allow:'GET'}});
+      return new Response(JSON.stringify(await salesData(env)), {headers:jsonHeaders});
+    }
     if (!role) return redirect('/login');
+    if (url.pathname === '/mercado-livre/conectar' && request.method === 'POST') {
+      if (role !== 'admin' || !sameOrigin(request)) return new Response('Acesso não permitido', {status:403,headers:headers('text/plain; charset=utf-8')});
+      const authorizationHeaders=headers();
+      authorizationHeaders['Content-Security-Policy']=authorizationHeaders['Content-Security-Policy'].replace("form-action 'self'","form-action 'self' https://auth.mercadolivre.com.br");
+      return startMeliAuthorization(env,authorizationHeaders);
+    }
     if (url.pathname === '/logout' && request.method === 'POST') {
       if (!sameOrigin(request)) return new Response('Origem inválida', { status: 403, headers: headers('text/plain; charset=utf-8') });
       return redirect('/login', `${COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`);
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Método não permitido', { status: 405, headers: headers('text/plain; charset=utf-8') });
-    if (['/', '/index.html', '/consulta', '/consulta/'].includes(url.pathname)) return privatePage(env);
+    if (['/', '/index.html', '/central', '/central/'].includes(url.pathname)) {
+      return new Response(request.method === 'HEAD' ? null : hubPage(appHead), {headers:headers()});
+    }
+    if (['/painel-vendas', '/painel-vendas/'].includes(url.pathname)) {
+      const nonce = base64url(crypto.getRandomValues(new Uint8Array(16)));
+      return new Response(request.method === 'HEAD' ? null : dashboardPage(appHead,nonce), {headers:headers('text/html; charset=utf-8',nonce)});
+    }
+    if (['/painel-vendas/tv','/painel-vendas/tv/'].includes(url.pathname)) {
+      const nonce = base64url(crypto.getRandomValues(new Uint8Array(16)));
+      return new Response(request.method === 'HEAD' ? null : tvPage(appHead,nonce), {headers:headers('text/html; charset=utf-8',nonce)});
+    }
+    if (['/mercado-livre','/mercado-livre/'].includes(url.pathname)) {
+      const connectionHeaders=headers();
+      connectionHeaders['Content-Security-Policy']=connectionHeaders['Content-Security-Policy'].replace("form-action 'self'","form-action 'self' https://auth.mercadolivre.com.br");
+      return new Response(request.method === 'HEAD' ? null : meliConnectionPage(appHead,await connectionStatus(env),role,url.searchParams.get('result')), {headers:connectionHeaders});
+    }
+    if (['/consulta', '/consulta/'].includes(url.pathname)) return privatePage(env);
     if (['/pedido-de-compra', '/pedido-de-compra/'].includes(url.pathname)) return privatePage(env, true);
     if (url.pathname.startsWith('/fotos/')) return privatePhoto(env, url.pathname);
     return new Response('Não encontrado', { status: 404, headers: headers('text/plain; charset=utf-8') });

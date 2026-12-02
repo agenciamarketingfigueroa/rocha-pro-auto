@@ -1,6 +1,6 @@
 # Área interna online
 
-A consulta em https://interno.rochaproauto.com.br usa o Worker rochapro-interno. Composições e fotos são arquivos estáticos vinculados ao Worker. Todas as requisições passam pelo login no servidor, inclusive as fotos: assets.run_worker_first deve permanecer true. Não é necessário ativar R2.
+A área interna em https://interno.rochaproauto.com.br usa o Worker rochapro-interno. Após entrar, a raiz abre a Central de ferramentas. Composições e fotos são arquivos estáticos vinculados ao Worker. Todas as requisições passam pelo login no servidor, inclusive as fotos: assets.run_worker_first deve permanecer true. Não é necessário ativar R2.
 
 Os papéis admin e staff podem consultar todas as fichas nesta versão. As senhas ficam nos segredos ADMIN_PASSWORD e STAFF_PASSWORD da Cloudflare. SESSION_SECRET é uma chave aleatória de pelo menos 32 caracteres. Nunca grave esses valores no HTML, no código ou no Git. As sessões duram oito horas. A interface não exibe botão de saída. O login limita tentativas por IP a cinco por minuto.
 
@@ -10,10 +10,10 @@ Requer Node.js e Wrangler autenticado na conta Cloudflare do domínio. Execute n
 
 1. Tenha private/expedicao.html e private/fotos/ neste computador. Gere-os com scripts/build_catalog.py e as planilhas originais quando for atualizar os dados.
 2. Execute node scripts/prepare_interno.mjs. O comando usa o modelo atualizado e os dados já embutidos, copiando somente a consulta e fotos WebP para .tmp/interno-assets/. As planilhas não são necessárias para atualizar a interface.
-3. Execute node --test interno/src/worker.test.mjs interno/src/purchase-core.test.mjs interno/src/purchase-ui.test.mjs.
+3. Execute node --test interno/src/worker.test.mjs interno/src/purchase-core.test.mjs interno/src/purchase-ui.test.mjs interno/src/sales.test.mjs interno/src/sales-tv.test.mjs interno/src/meli-oauth.test.mjs.
 4. Na primeira publicação, cadastre os três segredos no Worker pelo painel ou por wrangler secret bulk --config interno/wrangler.jsonc, fornecendo JSON por stdin. Não salve esse JSON em arquivos publicados.
 5. Execute wrangler deploy --config interno/wrangler.jsonc. A configuração desativa workers.dev e URLs de prévia.
-6. Confira que /, /expedicao.html e /fotos/NOME.webp redirecionam para /login sem sessão e que as duas senhas permitem consultar. /expedicao.html continua indisponível mesmo com sessão: a consulta é servida apenas por /.
+6. Confira que /, /consulta, /painel-vendas, /expedicao.html e /fotos/NOME.webp redirecionam para /login sem sessão e que as duas senhas permitem acessar a Central. /expedicao.html continua indisponível mesmo com sessão: a consulta é servida por /consulta. A API /api/vendas responde JSON com status 401 sem sessão.
 
 As pastas private/ e .tmp/ são ignoradas pelo Git. Não as publique no GitHub Pages nem em hospedagem estática sem o Worker de autenticação. Para atualizar os kits ou fotos, prepare e publique uma nova versão.
 
@@ -25,7 +25,15 @@ O preparo copia as logos e ícones oficiais de assets/identidade-visual/01-marca
 
 Os estilos de `content/interface.mjs` são incorporados no HTML pelo Worker: cantos de 12 px no login, consulta e pedido, com campos e ações centralizados no celular. O modelo local carrega `assets/interface.css`; na versão autenticada essa referência é substituída pelo CSS inline, mantendo a política de conteúdo e a proteção dos arquivos.
 
-- **Consulta**, em /consulta (também disponível na raiz): ficha dos kits e busca das composições por fornecedor.
+- **Central de ferramentas**, na raiz / (também /central): seleção entre as três ferramentas após o login. Todas têm navegação de volta à Central.
+- **Painel de vendas**, em /painel-vendas: indicadores, comparação de períodos, gráfico diário, ranking por unidades, saldo por anúncio/variação, alertas e exportação do estoque filtrado. Veja [a conexão e os critérios](mercado-livre.md).
+- **Modo TV**, em /painel-vendas/tv, acessível pelo botão do painel: apresentação escura na identidade RochaPro, com panorama, evolução, produtos, reposição e situação do estoque. Troca automática a cada 20 segundos, ajustável para 10/20/30/60; controles de pausa, avanço, retorno e tela cheia. Listas são divididas em mais telas conforme o tamanho do monitor. Intervalo, período e pausa são salvos neste navegador; a demonstração nunca é ativada automaticamente por uma preferência salva. Mantém o login atual de oito horas e a atualização dos dados a cada minuto enquanto visível.
+- **Conexão Mercado Livre**, em /mercado-livre: mostra o estado da autorização. Somente administrador inicia a conexão, por POST da própria origem. O aplicativo ainda precisa ser criado e suas credenciais configuradas; a autorização ocorre no Mercado Livre, com retorno em /mercado-livre/callback. Tokens ficam cifrados no Durable Object SQLite `MELI_CONNECTION`, com renovação automática e alarmes persistentes. A criação real da aplicação e a autorização da conta não foram realizadas. Veja [o passo a passo](mercado-livre.md).
+- **Consulta**, em /consulta: ficha dos kits e busca das composições por fornecedor.
 - **Pedido de compra**, em /pedido-de-compra: busca por kit ou código do fornecedor. Adicionar um kit multiplica as quantidades de suas peças e soma códigos repetidos, separando unidades PC, PAR e KIT. Cada linha pode ser editada ou excluída. Anotações ambíguas exigem preencher código, quantidade e unidade ou excluir a linha antes de adicionar.
 
 O pedido é um rascunho salvo no armazenamento local do navegador deste aparelho, sem histórico de compras no servidor. O botão Fazer pedido pelo WhatsApp abre uma mensagem para Tigrinho, da Borrachas Rocha, no número +55 31 97160-6904. A mensagem contém saudação informal e apenas os códigos do fornecedor, quantidades e unidades; não inclui códigos ou nomes dos kits. O operador revisa e envia no WhatsApp. Nenhuma mensagem é enviada automaticamente e o rascunho não é apagado ao abrir o WhatsApp.
+
+## Prévia sem dados reais
+
+Execute `node scripts/preview_interno.mjs` na raiz e abra http://127.0.0.1:4185. O servidor escuta apenas neste computador, usa credenciais sintéticas e carrega somente kits fictícios. O botão Ver demonstração do painel identifica explicitamente todos os valores como fictícios. A prévia não lê senhas, tokens ou composições reais.

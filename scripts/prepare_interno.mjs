@@ -1,8 +1,10 @@
 import { mkdir, readFile, readdir, copyFile, writeFile, unlink } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import {buildSalesCatalog} from './build_sales_catalog.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+await buildSalesCatalog();
 const source = path.join(root, 'private');
 const destination = path.join(root, '.tmp', 'interno-assets');
 const old = await readFile(path.join(source, 'expedicao.html'), 'utf8');

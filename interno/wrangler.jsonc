@@ -4,6 +4,10 @@
   "compatibility_date": "2026-11-18",
   "workers_dev": false,
   "preview_urls": false,
+  "durable_objects": {
+    "bindings": [{ "name": "MELI_CONNECTION", "class_name": "MercadoLivreConnection" }]
+  },
+  "migrations": [{ "tag": "meli-connection-v1", "new_sqlite_classes": ["MercadoLivreConnection"] }],
   "routes": [{ "pattern": "interno.rochaproauto.com.br", "custom_domain": true }],
   "assets": {
     "directory": "../.tmp/interno-assets",
