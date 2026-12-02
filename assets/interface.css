@@ -109,4 +109,3 @@ html body a.button.contact-button:hover{background:#ba0505;border-color:#ba0505;
  .internal-site :is(input,select,textarea){font-size:16px}
 }
 @media(max-width:360px){.rochapro-site :is(.product-body,.card-body,.kit-link){padding-inline:4px}}
-
