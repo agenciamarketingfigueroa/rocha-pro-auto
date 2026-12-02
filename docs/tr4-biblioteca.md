@@ -23,6 +23,7 @@ A biblioteca agora tem **136 materiais**, sendo 118 PDFs. Os 70 PDFs locais soma
 - `content/tr4-support.json`: oito orientações documentais curtas, com fonte, edição, página impressa e página física do PDF.
 - `content/tr4-technical.json`: títulos, sistemas, identificações do acervo, contagens, nomes originais e SHA-256 dos PDFs locais.
 - `content/tr4-technical-summary.json`: contagens da importação.
+- `content/tr4-products.mjs`: seleção dos kits disponíveis nas páginas da TR4, com exclusão dos KIT10923 e KIT10463 conforme orientação comercial.
 - `content/marketplace.mjs`: anúncios do Mercado Livre por código de kit, fornecidos pela RochaPro. Os botões aparecem na central `/TR4/` e em `/tr4-revisao/` somente para kits com link cadastrado. Para incluir os próximos anúncios, adicione o código e a URL e regenere ambas as páginas. O estilo amarelo com texto preto fica em `assets/mercado-livre.css`.
 - `data/tr4-page-index.json`: texto por folha, documento, página física e numeração impressa quando identificada no cabeçalho/rodapé. Carregado apenas ao pesquisar.
 - `scripts/import_tr4_manuals.py`: importação reproduzível com `pypdfium2`; preserva os bytes dos PDFs e rejeita nomes/formatos inesperados no pacote.
@@ -37,7 +38,7 @@ As oito orientações técnicas foram conferidas no **manual edição 2014.02**.
 
 Os anos dos demais PDFs são rótulos da coletânea. O PDF chamado 2002, por exemplo, tem metadados de criação de 2011; isso não confirma a edição. Nenhuma resposta técnica foi derivada desse arquivo. Para ampliar o suporte, ler a edição correspondente, registrar páginas e revisar os termos antes de incluí-la na lista de anos aplicáveis.
 
-As fotografias, códigos e nomes dos 13 kits vêm exclusivamente do catálogo público. Cinco kits continuam identificados como sem fotografia. Preços, estoque, composição interna e equivalências não confirmadas ficam fora do portal. O WhatsApp comercial é `(31) 99198-3462`.
+As fotografias, códigos e nomes dos 11 kits vêm exclusivamente do catálogo público. Três kits continuam identificados como sem fotografia. Preços, estoque, composição interna e equivalências não confirmadas ficam fora do portal. O WhatsApp comercial é `(31) 99198-3462`.
 
 ## SEO
 

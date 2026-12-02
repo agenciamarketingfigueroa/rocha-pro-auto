@@ -12,7 +12,7 @@ const out='.tmp/tr4-research/qa';fs.mkdirSync(out,{recursive:true});
   assert.equal(await page.locator('[data-resource]:visible').count(),7);
   assert.equal(await page.locator('[data-section][open]').count(),1);
   assert.equal(await page.locator('h1').count(),1);
-  assert.equal(await page.locator('.product-card').count(),13);
+  assert.equal(await page.locator('.product-card').count(),11);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await page.locator('.hub-hero').screenshot({path:out+'/desktop-hero.png'});
   await page.locator('#resource-search').fill('fusíveis');
@@ -75,7 +75,7 @@ const out='.tmp/tr4-research/qa';fs.mkdirSync(out,{recursive:true});
   }
   await page.goto(base+'/tr4-revisao/',{waitUntil:'networkidle'});
   assert.match(await page.title(),/revisão da Pajero TR4/);
-  assert.equal(await page.locator('.product-card').count(),13);
+  assert.equal(await page.locator('.product-card').count(),11);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await page.goto(base+'/TR4/',{waitUntil:'networkidle'});
   await page.locator('#resource-year').selectOption('2010');

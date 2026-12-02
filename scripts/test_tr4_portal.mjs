@@ -12,7 +12,7 @@ assert.equal(resources.length,136);
 assert.equal(new Set(resources.map(r=>r.id)).size,136);
 assert.equal(resources.filter(r=>r.format==='PDF').length,118);
 assert.equal((html.match(/data-resource="/g)||[]).length,136);
-assert.equal((html.match(/class="product-card"/g)||[]).length,13);
+assert.equal((html.match(/class="product-card"/g)||[]).length,11);
 assert.equal((html.match(/data-section="/g)||[]).length,9);
 assert.ok(!/\bpena\b|penaborrachas|expiry_token=/i.test(html));
 for(const r of resources){assert.ok(html.includes(`id="material-${r.id}"`));assert.ok(r.url.startsWith('http')||r.url.startsWith('/assets/tr4-manuais/'));assert.ok(r.category==='tecnico'||html.includes(r.sourceUrl));}
@@ -37,7 +37,7 @@ assert.equal(supportResult('xyzsemresultado',2011,resources,guides).related.leng
 assert.equal(supportResult('xyzsemresultado',2011,resources,guides).manual,null);
 const graph=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'];
 assert.equal(graph.find(x=>x['@id']?.endsWith('#materiais')).numberOfItems,136);
-assert.equal(graph.find(x=>x['@id']?.endsWith('#kits-lista')).numberOfItems,13);
+assert.equal(graph.find(x=>x['@id']?.endsWith('#kits-lista')).numberOfItems,11);
 assert.ok(graph.find(x=>x['@type']==='CollectionPage').url.endsWith('/TR4/'));
 const sitemap=read('sitemap.xml');assert.ok(sitemap.includes('/TR4/'));assert.ok(sitemap.includes('/tr4-revisao/'));assert.ok(!sitemap.includes('https://rochaproauto.com.br/tr4/'));
 assert.ok(fs.readdirSync(root).includes('TR4'),'A caixa da pasta deve corresponder à URL pública no Linux.');
@@ -53,4 +53,4 @@ for(const [search,hash] of [['',''],['?origem=teste','#suporte'],['?kit=KIT10055
 assert.ok(!read('tr4-revisao/index.html').includes('30/11/2026'));
 assert.ok(read('assets/site/site.css').includes('/tr4-revisao/style.css'));
 for(const link of ['https://www.instagram.com/tr4club','https://shre.ink/pajerotr4','https://www.pajeroio.com/'])assert.ok(html.includes(link));
-console.log('Portal OK: 136 materiais, 118 PDFs, 13 kits, fontes, busca por assunto, controle de edição e migração de URLs.');
+console.log('Portal OK: 136 materiais, 118 PDFs, 11 kits, fontes, busca por assunto, controle de edição e migração de URLs.');

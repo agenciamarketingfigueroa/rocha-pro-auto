@@ -130,7 +130,7 @@ class PublicPagesTest(unittest.TestCase):
             self.assertNotIn('"aggregateRating"', text)
 
     def test_catalog_lists_match_visible_products(self):
-        for slug, count in [("troller", 7), ("hilux", 21), ("frontier", 22), ("TR4", 13), ("tr4-revisao", 13)]:
+        for slug, count in [("troller", 7), ("hilux", 21), ("frontier", 22), ("TR4", 11), ("tr4-revisao", 11)]:
             page = self.pages[f"https://{HOST}/{slug}/"]
             graph = page.jsonld[0]["@graph"]
             itemlist = next(x for x in graph if x["@type"] == "ItemList" and "kits" in x.get("@id", ""))

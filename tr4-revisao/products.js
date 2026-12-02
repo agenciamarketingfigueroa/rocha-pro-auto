@@ -21,19 +21,9 @@ window.TR4_PRODUCTS = [
     "category": "estabilizadora"
   },
   {
-    "codigo": "KIT10923",
-    "nome": "Bucha Amortecedor Traseiro Inferior Pajero TR4 2002 a 2015",
-    "category": "suspensao"
-  },
-  {
     "codigo": "KIT10571",
     "nome": "Kit 2 Bucha Do Diferencial Dianteiro Pajero Tr4 2002 a 2015",
     "category": "transmissao"
-  },
-  {
-    "codigo": "KIT10463",
-    "nome": "Buchas Barra Estabilizadora Dianteira Pajero Tr4 2002 a 2015",
-    "category": "estabilizadora"
   },
   {
     "codigo": "KIT10427",

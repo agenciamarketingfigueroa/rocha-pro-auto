@@ -8,6 +8,7 @@ import {createHash} from 'node:crypto';
 import {posts} from '../content/posts.mjs';
 import {librarySections,club,portalFaq} from '../content/tr4-library.mjs';
 import {mercadoLivreButton} from '../content/marketplace.mjs';
+import {selectTR4Products} from '../content/tr4-products.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const base='https://rochaproauto.com.br', route='/TR4/';
@@ -26,7 +27,8 @@ const systems=[...new Map(technical.map(r=>[r.system,r.systemLabel])).entries()]
 const guides=JSON.parse(read('content/tr4-support.json'));
 const scope={window:{}};vm.runInNewContext(read('data/catalogo-publico.js'),scope);
 const labels={estabilizadora:'Estabilizadora',bracos:'Braços e tensor',transmissao:'Câmbio e diferencial',suspensao:'Suspensão e amortecedor'};
-const products=scope.window.ROCHAPRO_CATALOG.filter(p=>/\bTR\s*4\b/i.test(p.nome)).map(p=>({...p,category:/estabilizadora/i.test(p.nome)?'estabilizadora':/braço|tensor/i.test(p.nome)?'bracos':/diferencial|câmbio/i.test(p.nome)?'transmissao':'suspensao'}));
+const products=selectTR4Products(scope.window.ROCHAPRO_CATALOG).map(p=>({...p,category:/estabilizadora/i.test(p.nome)?'estabilizadora':/braço|tensor/i.test(p.nome)?'bracos':/diferencial|câmbio/i.test(p.nome)?'transmissao':'suspensao'}));
+const productsVersion=createHash('sha256').update(JSON.stringify(products)).digest('hex').slice(0,12);
 const phone='https://wa.me/5531991983462';
 const wa=message=>phone+'?text='+encodeURIComponent(message);
 const quote=wa('Olá! Vim da biblioteca Pajero TR4 da RochaPro. Quero confirmar a aplicação e cotar kits.');
@@ -74,7 +76,7 @@ const html=`<!doctype html>
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${description}"><meta name="twitter:image" content="${base+hero}">
 <link rel="icon" href="/assets/identidade-visual/01-marca/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/identidade-visual/01-marca/apple-touch-icon-180.png"><link rel="alternate" type="application/rss+xml" title="Blog RochaPro" href="/blog/feed.xml">
 <link rel="preload" as="image" href="${hero}" fetchpriority="high"><link rel="stylesheet" href="/assets/tr4-portal.css?v=${cssVersion}"><link rel="stylesheet" href="/assets/mercado-livre.css">${interfaceLink}<script type="application/ld+json">${json(seo)}</script>
-<script src="/TR4/products.js" defer></script><script src="/assets/site/models.js" defer></script><script src="/assets/tr4-portal.js?v=${jsVersion}" type="module"></script></head>
+<script src="/TR4/products.js?v=${productsVersion}" defer></script><script src="/assets/site/models.js" defer></script><script src="/assets/tr4-portal.js?v=${jsVersion}" type="module"></script></head>
 <body class="rochapro-site tr4-hub"><a class="skip" href="#conteudo">Ir para o conteúdo</a>
 <header class="hub-header"><div class="hub-shell hub-header-top"><a href="/" aria-label="RochaPro — início"><img class="hub-logo" src="${logo}" width="210" height="53" alt="RochaPro Auto Peças"></a>${contactButton(quote,'hub-contact')}</div><nav class="hub-shell hub-nav" aria-label="Navegação da biblioteca"><a href="#biblioteca">Biblioteca</a><a href="#suporte">Suporte interativo</a><a href="#kits">Kits TR4</a><a href="#blog-tr4">Blog</a><a href="#tr4-club">TR4 Club</a><a href="/tr4-revisao/">Planejar a revisão</a></nav></header>
 <main id="conteudo"><section class="hub-hero" aria-labelledby="hero-title"><img src="${hero}" alt="Cena ilustrativa de uma Pajero TR4 prata com iluminação vermelha" width="1672" height="941" fetchpriority="high" decoding="async"><div class="hub-shell hub-hero-copy"><nav class="hub-breadcrumb" aria-label="Caminho da página"><a href="/">Início</a><span>Pajero TR4</span></nav><p class="eyebrow">O CONHECIMENTO TAMBÉM VAI JUNTO.</p><h1 id="hero-title">PAJERO TR4:<br>MANUAIS E<br><span>SUPORTE.</span></h1><p class="hub-lead">Um lugar para encontrar o manual, entender a referência e preparar o próximo cuidado com a sua TR4.</p><div class="hub-hero-actions"><a class="button" href="#biblioteca">Explorar os materiais</a><a class="button button-outline" href="#suporte">Consultar uma dúvida</a></div><p class="hero-credit">Referências do TR4 Club e manuais técnicos organizados pela RochaPro.</p></div><p class="hero-caption">Cena ilustrativa do veículo.</p></section>

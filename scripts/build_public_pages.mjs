@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { models, vehicleLinks, selectProducts, categoryFor, categoryLabels } from '../content/models.mjs';
 import { posts, sources } from '../content/posts.mjs';
 import { blogVehicles } from '../content/posts-community.mjs';
+import {selectTR4Products} from '../content/tr4-products.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const base = 'https://rochaproauto.com.br';
@@ -57,7 +58,7 @@ function productCard(p) {
 }
 function quoteBar(){return `<aside class="quote-bar" aria-label="Cotação de kits"><div class="shell quote-row"><div><strong id="selected-count">Monte sua cotação</strong><span id="selected-help">Selecione os kits que deseja consultar.</span></div><button id="clear-selection" class="clear" hidden>Limpar seleção</button><a id="quote-link" class="button" href="${quote}" target="_blank" rel="noopener noreferrer">Falar no WhatsApp</a></div></aside><div class="sr-only" id="selection-status" role="status"></div>`;}
 
-const allModelProducts={TR4:catalog.filter(p=>/\btr\s*4\b/i.test(p.nome))};
+const allModelProducts={TR4:selectTR4Products(catalog)};
 for(const model of models){
   const products=selectProducts(model,catalog).map(p=>({...p,category:categoryFor(p.nome)}));
   allModelProducts[model.slug]=products;
