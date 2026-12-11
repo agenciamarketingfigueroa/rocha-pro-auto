@@ -1,11 +1,8 @@
 import { mkdir, readFile, readdir, copyFile, writeFile, unlink } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-<<<<<<< Updated upstream
 import {buildSalesCatalog} from './build_sales_catalog.mjs';
-=======
 import { buildCosts } from './prepare_custos.mjs';
->>>>>>> Stashed changes
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 await buildSalesCatalog();

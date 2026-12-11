@@ -180,13 +180,8 @@ async function privatePage(env, tool = 'consulta') {
     .replaceAll('../assets/', `${publicSite}/assets/`)
     .replaceAll('../index.html', `${publicSite}/`)
     .replace('<script>', `<script nonce="${nonce}">`)
-<<<<<<< Updated upstream
     .replace('</head>', `${appHead}<style>${centeredLayout}${interfaceStyles}.tools-nav{max-width:1080px;margin:20px auto 0;padding:0 20px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.tools-nav a{display:inline-block;padding:11px 18px;border-radius:8px;color:#222;background:#e6e6e6;text-decoration:none;font-weight:700}.tools-nav a[aria-current="page"]{background:#e10606;color:white}.tools-nav a:focus{outline:3px solid #e10606;outline-offset:2px}@media print{.tools-nav{display:none}}</style></head>`)
-    .replace('</header>', `</header>${toolsNav(purchase ? 'pedido' : 'consulta')}`);
-=======
-    .replace('</head>', `${appHead}<style>${centeredLayout}.tools-nav{max-width:1080px;margin:20px auto 0;padding:0 20px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.tools-nav a{display:inline-block;padding:11px 18px;border-radius:8px;color:#222;background:#e6e6e6;text-decoration:none;font-weight:700}.tools-nav a[aria-current="page"]{background:#e10606;color:white}.tools-nav a:focus{outline:3px solid #e10606;outline-offset:2px}@media print{.tools-nav{display:none}}</style></head>`)
-    .replace('</header>', `</header><nav class="tools-nav" aria-label="Ferramentas internas"><a href="/consulta"${tool === 'consulta' ? ' aria-current="page"' : ''}>Consulta</a><a href="/pedido-de-compra"${tool === 'pedido' ? ' aria-current="page"' : ''}>Pedido de compra</a><a href="/custos"${tool === 'custos' ? ' aria-current="page"' : ''}>Custos</a></nav>`);
->>>>>>> Stashed changes
+    .replace('</header>', `</header>${toolsNav(tool)}`);
   return new Response(html, { headers: headers('text/html; charset=utf-8', nonce) });
 }
 
@@ -254,7 +249,6 @@ export default {
       return redirect('/login', `${COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`);
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Método não permitido', { status: 405, headers: headers('text/plain; charset=utf-8') });
-<<<<<<< Updated upstream
     if (['/', '/index.html', '/central', '/central/'].includes(url.pathname)) {
       return new Response(request.method === 'HEAD' ? null : hubPage(appHead), {headers:headers()});
     }
@@ -272,12 +266,8 @@ export default {
       return new Response(request.method === 'HEAD' ? null : meliConnectionPage(appHead,await connectionStatus(env),role,url.searchParams.get('result')), {headers:connectionHeaders});
     }
     if (['/consulta', '/consulta/'].includes(url.pathname)) return privatePage(env);
-    if (['/pedido-de-compra', '/pedido-de-compra/'].includes(url.pathname)) return privatePage(env, true);
-=======
-    if (['/', '/index.html', '/consulta', '/consulta/'].includes(url.pathname)) return privatePage(env);
     if (['/pedido-de-compra', '/pedido-de-compra/'].includes(url.pathname)) return privatePage(env, 'pedido');
     if (['/custos', '/custos/'].includes(url.pathname)) return privatePage(env, 'custos');
->>>>>>> Stashed changes
     if (url.pathname.startsWith('/fotos/')) return privatePhoto(env, url.pathname);
     return new Response('Não encontrado', { status: 404, headers: headers('text/plain; charset=utf-8') });
   },
