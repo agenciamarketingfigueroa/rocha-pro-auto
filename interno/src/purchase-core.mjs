@@ -57,7 +57,7 @@ export function addToOrder(order, parts, multiplier = 1) {
 }
 export function purchaseMessage(order) {
   if (!order.length || !order.every(validItem)) return '';
-  return ['Fala, Tigrinho! Tudo bem, meu amigo?', '', 'Preciso dessas peças da Borrachas Rocha:', '',
+  return ['Fala, Tigrinho! Tudo bem?', '', 'Preciso dessas peças da Borrachas Rocha:', '',
     ...order.map(item => `${item.quantity} ${item.unit} — código ${item.code}`),
     '', 'Consegue separar pra gente e me passar os valores? Valeu!'].join('\n');
 }
