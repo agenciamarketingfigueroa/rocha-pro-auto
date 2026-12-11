@@ -42,8 +42,7 @@ test('WhatsApp message contains only remaining supplier codes and amounts, addre
   const order=addToOrder([],compositionParts(kits[0].composicao).map(parsePart),2).filter(item=>item.code!=='3013');
   order[0].quantity=25;
   const message=purchaseMessage(order),url=new URL(purchaseUrl(order));
-  assert.match(message,/Fala, Tigrinho!/);
-  assert.match(message,/25 PC — código 0811/);
+  assert.equal(message, 'Fala, Tigrinho! Tudo bem?\n\nPreciso dessas peças:\n\n25 PC — código 0811\n\nConsegue separar pra gente? Valeu!');
   assert.doesNotMatch(message,/3013|KIT10051|L200|Pampa/);
   assert.equal(url.pathname,'/5531971606904');
   assert.equal(url.searchParams.get('text'),message);

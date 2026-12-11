@@ -57,8 +57,8 @@ export function addToOrder(order, parts, multiplier = 1) {
 }
 export function purchaseMessage(order) {
   if (!order.length || !order.every(validItem)) return '';
-  return ['Fala, Tigrinho! Tudo bem?', '', 'Preciso dessas peças da Borrachas Rocha:', '',
+  return ['Fala, Tigrinho! Tudo bem?', '', 'Preciso dessas peças:', '',
     ...order.map(item => `${item.quantity} ${item.unit} — código ${item.code}`),
-    '', 'Consegue separar pra gente e me passar os valores? Valeu!'].join('\n');
+    '', 'Consegue separar pra gente? Valeu!'].join('\n');
 }
 export function purchaseUrl(order) { const message = purchaseMessage(order); return message ? `https://wa.me/${PURCHASE_PHONE}?text=${encodeURIComponent(message)}` : ''; }
