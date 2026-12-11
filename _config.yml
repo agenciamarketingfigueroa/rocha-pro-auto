@@ -5,6 +5,7 @@ exclude:
   - content/
   - scripts/
   - output/
+  - private/
   - docs/pesquisa-comunidades-4x4.json
   - docs/pesquisa-comunidades-picapes.json
   - docs/serie-blog-comunidades.json

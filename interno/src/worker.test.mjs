@@ -17,6 +17,7 @@ function setup() {
       async fetch(request) {
         reads++;
         const key = new URL(request.url).pathname;
+        if (key === '/custos.html') return new Response('<html><head></head><body><header>Custos</header><script>const QUOTES = [];</script></body></html>');
         if (key === '/pedido-compra.html') return new Response('<html><head><title>Pedido de compra · RochaPro</title></head><body><header><h1>Pedido de compra</h1></header><main>Pedido para Tigrinho</main><script>const KITS = [];</script></body></html>');
         if (key === '/expedicao.html') return new Response('<html><head><title>Expedição local · RochaPro</title></head><body><header>ÁREA INTERNA · USO LOCAL</header><main><p class="local-note">Somente local.</p><img src="../assets/identidade-visual/01-marca/logo-horizontal-claro.svg"><img src="../private/fotos/kit-1.webp"></main><script>const KITS = [{"imagens":["private/fotos/kit-1.webp"]}];</script></body></html>');
         if (key === '/fotos/kit-1.webp') return new Response(new Uint8Array([1, 2, 3]));
@@ -45,6 +46,21 @@ test('private data and photos require a valid session', async () => {
   assert.equal(photo.status, 303);
   assert.equal(rawPage.status, 303);
   assert.equal(state.reads(), 0);
+});
+
+test('preços usam a rota interna com sessão e resposta privada', async () => {
+  const state = setup();
+  assert.equal((await worker.fetch(request('/custos'), state.env)).status, 303);
+  assert.equal(state.reads(), 0);
+  const session = await login(state.env, 'staff-example');
+  const headers = { Cookie: session.headers.get('Set-Cookie').split(';')[0] };
+  const response = await worker.fetch(request('/custos', { headers }), state.env);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
+  const html = await response.text();
+  assert.match(html, /href="\/custos" aria-current="page"/);
+  assert.match(html, /<script nonce="/);
+  assert.equal((await worker.fetch(request('/custos.html', { headers }), state.env)).status, 404);
 });
 
 test('purchase tool uses the same authentication and has navigation to Consulta', async () => {

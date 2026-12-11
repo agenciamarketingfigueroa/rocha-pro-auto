@@ -34,6 +34,14 @@ Os estilos de `content/interface.mjs` são incorporados no HTML pelo Worker: can
 
 O pedido é um rascunho salvo no armazenamento local do navegador deste aparelho, sem histórico de compras no servidor. O botão Fazer pedido pelo WhatsApp abre uma mensagem para Tigrinho, da Borrachas Rocha, no número +55 31 97160-6904. A mensagem contém saudação informal e apenas os códigos do fornecedor, quantidades e unidades; não inclui códigos ou nomes dos kits. O operador revisa e envia no WhatsApp. Nenhuma mensagem é enviada automaticamente e o rascunho não é apagado ao abrir o WhatsApp.
 
+<<<<<<< Updated upstream
 ## Prévia sem dados reais
 
 Execute `node scripts/preview_interno.mjs` na raiz e abra http://127.0.0.1:4185. O servidor escuta apenas neste computador, usa credenciais sintéticas e carrega somente kits fictícios. O botão Ver demonstração do painel identifica explicitamente todos os valores como fictícios. A prévia não lê senhas, tokens ou composições reais.
+=======
+### Custos de peças e kits
+
+A rota interna `/custos` consulta o preço unitário mais recente por referência e unidade de venda da Borrachas Rocha. Para cada kit, usa a quantidade da ficha de expedição para calcular o subtotal de cada componente. Pendências de código, quantidade, fornecedor ou unidade deixam o total em aberto.
+
+O preparo usa `private/orcamentos-borrachas-rocha.json` e a mesma base de kits da consulta. Para gerar a ferramenta local, execute `node scripts/prepare_custos.mjs` e abra `private/consulta-custos.html`. Sem a ficha completa, o gerador usa `private/composicoes-conferidas.json`. O HTML funciona offline e também permite carregar uma cópia de `expedicao.html` na aba ou colar a composição de um kit. Mantenha o HTML gerado e os dados de custo na pasta privada.
+>>>>>>> Stashed changes

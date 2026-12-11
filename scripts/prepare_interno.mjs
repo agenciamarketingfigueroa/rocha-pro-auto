@@ -1,7 +1,11 @@
 import { mkdir, readFile, readdir, copyFile, writeFile, unlink } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+<<<<<<< Updated upstream
 import {buildSalesCatalog} from './build_sales_catalog.mjs';
+=======
+import { buildCosts } from './prepare_custos.mjs';
+>>>>>>> Stashed changes
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 await buildSalesCatalog();
@@ -29,6 +33,7 @@ if (purchaseTemplate.split('/*__KITS__*/ []').length !== 2 || purchaseTemplate.s
 const purchaseHtml = purchaseTemplate.replace('/*__KITS__*/ []', JSON.stringify(kits).replaceAll('<', '\\u003c'))
   .replace('/*__PURCHASE_CORE__*/', purchaseCore.replace(/^export /gm, ''));
 await writeFile(path.join(destination, 'pedido-compra.html'), purchaseHtml);
+await writeFile(path.join(destination, 'custos.html'), await buildCosts(kits));
 let photos = 0;
 const currentPhotos = new Set();
 for (const entry of await readdir(path.join(source, 'fotos'), { withFileTypes: true })) {

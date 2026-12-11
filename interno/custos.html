@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Custos de peças e kits · RochaPro</title>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color:#1a1b1d;background:#f4f4f2}*{box-sizing:border-box}
+body{margin:0}header{background:#171819;color:#fff;border-bottom:4px solid #d81721;padding:18px max(18px,calc((100vw - 960px)/2))}
+header img{height:44px;display:block}main{max-width:1000px;margin:30px auto;padding:0 20px}
+h1{font-size:clamp(1.8rem,5vw,2.5rem);letter-spacing:-.04em;margin:0}h2,h3,p{margin:0 0 10px}
+.lead{color:#515257}.panel,details.tools{background:white;border:1px solid #d7d7d5;border-radius:12px;padding:clamp(16px,3vw,28px);margin:18px 0}
+form{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.field{display:grid;gap:5px;flex:1;min-width:160px}
+label,summary{font-weight:650}input,select,button,textarea{font:inherit;border-radius:6px;padding:10px 12px}input,select,textarea{width:100%;border:1px solid #96979b;background:white;color:inherit}
+button{border:0;background:#c51721;color:white;font-weight:700;cursor:pointer}button:hover{background:#a40f18}
+:focus-visible{outline:3px solid #c51721;outline-offset:2px}.meta,small{color:#53545a;font-size:.9rem}.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.94rem}th,td{padding:12px 9px;text-align:left;vertical-align:top;border-bottom:1px solid #ddd}th{background:#f4f4f2;font-size:.83rem}td small{display:block}
+.price{font-size:1.8rem;font-weight:750;margin:6px 0}.sum{margin-top:16px;font-weight:700}
+.issue{color:#743a00}.examples{margin:12px 0 0;color:#606166;font-size:.9rem}
+summary{cursor:pointer}details>p{margin:12px 0}textarea{min-height:85px;display:block}#manual-form{display:block}#manual-form button{margin-top:8px}
+@media(max-width:580px){main{padding:0 12px}.field,form>button{flex-basis:100%}th,td{padding:9px 5px}.scroll table{min-width:480px}}
+</style>
+</head>
+<body>
+<header><img src="../assets/identidade-visual/01-marca/logo-horizontal-claro.svg" alt="RochaPro Auto Peças"></header>
+<main>
+<h1>Custos de peças e kits</h1>
+<p class="lead">Borrachas Rocha · Preços unitários dos orçamentos de novembro de 2026.</p>
+<section class="panel">
+<form id="search"><div class="field"><label for="type">Buscar por</label><select id="type"><option value="auto">Peça ou kit</option><option value="piece">Código do fornecedor</option><option value="kit">Código do kit</option></select></div>
+<div class="field"><label for="code">Código</label><input id="code" placeholder="Ex.: 0912, 0805 PU ou KIT10006" required autocomplete="off"></div><button>Buscar custo</button></form>
+<p class="examples" id="coverage"></p></section>
+<div id="result" aria-live="polite"></div>
+<details class="tools" id="manual"><summary>Calcular pela composição do kit</summary>
+<p>Cole os componentes da ficha de expedição, um por linha ou separados por barra.</p>
+<form id="manual-form"><label for="parts">Código do fornecedor, quantidade e unidade</label><textarea id="parts" placeholder="5007: 4 PC&#10;5008: 2 PC" required></textarea><button>Calcular composição</button></form></details>
+<details class="tools" id="localImport"><summary>Carregar fichas de expedição neste aparelho</summary>
+<p>Selecione o arquivo interno expedicao.html ou uma cópia HTML da página Consulta salva após o login. As fichas ficam nesta aba até ela ser fechada ou recarregada.</p>
+<label for="file">Arquivo de expedição</label><input type="file" id="file" accept=".html,.htm"><p id="fileStatus" role="status"></p></details>
+</main>
+<script>
+/*__CORE__*/
+/*__COSTS__*/
+const QUOTES = /*__QUOTES__*/ [];
+let kits = /*__KITS__*/ [];
+let partial = /*__PARTIAL__*/ true;
+const index = quoteIndex(QUOTES);
+const fmt = new Intl.NumberFormat('pt-BR', {style:'currency',currency:'BRL'});
+const money = cents => fmt.format(cents/100);
+const date = iso => iso.split('-').reverse().join('/');
+const byId = id => document.getElementById(id);
+const result = byId('result');
+function el(tag, text, className) {
+  const element = document.createElement(tag);
+  if (text != null) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+function panel(title) {
+  const box = el('section', null, 'panel');
+  box.append(el('h2',title));
+  result.append(box);
+  return box;
+}
+function coverage() {
+  const count = kits.filter(k => k.composicao?.trim()).length;
+  byId('coverage').textContent = index.size+' peças cotadas · '+count+' kits com composição carregada.'+
+    (partial ? ' Base local parcial. Carregue a ficha de expedição para consultar outros kits por código.' : '');
+}
+function table(box, headings, rows) {
+  const scroll = el('div',null,'scroll');
+  const table = el('table');
+  const head = table.createTHead().insertRow();
+  headings.forEach(title => {const th=el('th',title);th.scope='col';head.append(th);});
+  const body = table.createTBody();
+  rows.forEach(cells => {
+    const row = body.insertRow();
+    cells.forEach(value => {
+      const cell=row.insertCell();
+      if (typeof value === 'string') cell.textContent=value;
+      else cell.append(value);
+    });
+  });
+  scroll.append(table);
+  box.append(scroll);
+}
+function pieceView(history) {
+  const latest=history[0];
+  const box=panel('Peça '+latest.codigo);
+  box.append(el('p',latest.descricao),el('p',money(latest.centavos)+' / '+latest.unidade,'price'),
+    el('p','Última cotação · '+date(latest.data)+' · Orçamento '+latest.documento+' · Foto '+latest.foto+' · Quantidade cotada: '+latest.quantidadeCotada+' '+latest.unidade,'meta'));
+  if(history.length>1) {
+    const details=el('details');
+    details.append(el('summary','Histórico de cotações'));
+    table(details,['Data','Orçamento','Foto','Qtd. cotada','Custo unitário'], history.map(q=>[date(q.data),q.documento,String(q.foto),q.quantidadeCotada+' '+q.unidade,money(q.centavos)+' / '+q.unidade]));
+    box.append(details);
+  }
+}
+function kitView(title, description, composition) {
+  const box=panel(title);
+  if(description) box.append(el('p',description));
+  const calc=costOfKit(composition,index);
+  if(!calc.lines.length){box.append(el('p','Ficha sem composição cadastrada.','issue'));return;}
+  const rows=calc.lines.map(line=>{
+    const q=line.quote;
+    const item=el('div',line.code || line.raw);
+    if(q) item.append(el('small',q.descricao),el('small',date(q.data)+' · Orç. '+q.documento+' · Foto '+q.foto));
+    if(line.issue) item.append(el('small',line.raw+' · '+line.issue,'issue'));
+    return [item,line.quantity ? line.quantity+' '+line.unit : 'A conferir',q ? money(q.centavos)+' / '+q.unidade : '—',line.subtotal===null ? 'Pendente' : money(line.subtotal)];
+  });
+  table(box,['Peça','Qtd. no kit','Unitário cotado','Custo no kit'],rows);
+  const total=calc.complete?'Custo de 1 kit':'Subtotal das peças calculadas';
+  if(calc.lines.some(line=>line.subtotal!==null)) box.append(el('p',total+' · '+money(calc.subtotal),'sum'));
+  if(calc.pending) box.append(el('p','Total do kit pendente. Componentes a conferir: '+calc.pending+'.','issue'));
+}
+function search() {
+  const code=byId('code').value.trim();
+  result.replaceChildren();
+  if(!code) return;
+  const mode=byId('type').value;
+  const history=mode==='kit' ? [] : pricesFor(index,code);
+  const kit=mode==='piece' ? null : resolveKit(code,kits);
+  if(history.length) pieceView(history);
+  if(kit) kitView(kit.codigo,kit.descricao,kit.composicao);
+  if(!history.length && !kit) {
+    const box=panel('Código não encontrado');
+    box.append(el('p',mode==='piece'?'Confira o código e o sufixo na tabela do fornecedor.':'Confira o código. Você também pode colar a composição abaixo ou carregar a ficha de expedição.'));
+  }
+}
+byId('search').addEventListener('submit',event=>{event.preventDefault();search();});
+byId('type').addEventListener('change',search);
+byId('code').addEventListener('input',()=>result.replaceChildren());
+byId('manual-form').addEventListener('submit',event=>{
+  event.preventDefault();
+  result.replaceChildren();
+  kitView('Custo da composição informada','',byId('parts').value);
+  result.scrollIntoView({block:'start'});
+});
+byId('file').addEventListener('change',async event=>{
+  const file=event.target.files[0];
+  if(!file) return;
+  try {
+    const text=await file.text();
+    const match=text.match(/\bconst KITS = (\[[^\n]*\]);/);
+    if(!match) throw new Error();
+    const imported=JSON.parse(match[1]);
+    if(!Array.isArray(imported)||!imported.length||!imported.every(k=>typeof k?.codigo==='string' && typeof k.composicao==='string')) throw new Error();
+    kits=imported;partial=false;coverage();search();
+    byId('fileStatus').textContent=imported.length+' fichas carregadas.';
+  } catch {
+    byId('fileStatus').textContent='Arquivo sem uma base de kits reconhecida. Confira se selecionou a consulta interna salva após o login.';
+  }
+});
+coverage();
+</script></body></html>
