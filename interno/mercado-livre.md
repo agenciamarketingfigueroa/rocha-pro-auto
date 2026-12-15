@@ -1,5 +1,7 @@
 # Painel de vendas e estoque · Mercado Livre
 
+Para a nova fonte da planilha privada, veja [Supabase privado](supabase.md). Essa opção reaproveita as telas e o Worker, com login individual e estoque/reposição ocultos. A documentação abaixo continua descrevendo a conexão Mercado Livre existente; não significa que ela já tenha sido autorizada ou substituída.
+
 Decisões confirmadas em 02/12/2026: identidade RochaPro (vermelho #E10606, preto #080808, cinza #D9D9D9 e branco), índices positivos verdes e negativos vermelhos; estoque exclusivamente do Mercado Livre; somente kits e produtos da linha RochaPro, excluindo o legado de estética automotiva. A Central após o login reúne Painel de vendas, Consulta de kits e Pedido de compra.
 
 ## Estado desta entrega

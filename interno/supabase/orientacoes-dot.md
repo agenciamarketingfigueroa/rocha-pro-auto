@@ -1,0 +1,47 @@
+# Informações para atualizar a base da Rocha Pro
+
+O painel usa a planilha privada **Rocha Pro | Base privada de vendas**, aba **Pedidos**. A linha 5 hoje contém Data e hora, Pedido ML, SKU, Produto, Situação no ML, Qtd., Bruto, Tarifa ML, Frete, Após tarifas, Líquido ML e Conta no total?. Não alterar as colunas originais nem inserir dados reais no repositório. O importador atual ainda usa CSV canônico; a leitura direta/agendada do Google Sheets ainda não está implementada.
+
+## Vendas — uma linha por item identificável
+
+| Informação | Regra |
+| --- | --- |
+| Data e hora da venda | Data original, no horário de Brasília. Alterações de status não mudam a data. |
+| ID do pedido ML | Texto integral, sem notação científica, mantendo zeros e dígitos. Não converter para número. |
+| ID estável da linha do pedido | Criar novo campo se a origem o fornecer. Deve identificar a mesma linha em toda atualização; posição da linha na planilha não serve. Se não existir, documentar e confirmar como distinguir itens repetidos; não inventar ID. |
+| SKU e produto | Identidade exata do kit RochaPro e nome descritivo. |
+| Quantidade | Unidades correspondentes à linha. |
+| Situação | Estado atual de cada linha, distinguindo venda válida, pendente, cancelada e devolvida/estornada. Mapear textos originais para `paid`, `pending`, `cancelled`, `returned` e `refunded`. |
+| Bruto | Valor total da linha, não preço unitário. |
+| Tarifa ML e frete do vendedor | Valores totais efetivamente atribuídos à linha. Se forem informados apenas por pedido com vários itens, não repetir nem ratear por suposição. |
+| Líquido após tarifas e frete | Bruto menos tarifa e frete da linha. Não chamar de lucro nem presumir que já está liberado. Os campos “Após tarifas” e “Líquido ML” precisam ter seus significados confirmados. |
+| Conta no total? | Informar a regra de origem; status e inclusão precisam ser reconciliados. Não usar para incluir cancelamento/devolução nas vendas válidas. |
+| Data/hora da extração | Registrar instante UTC do lote, não apenas da tentativa de importação; reenvios do mesmo lote usam a mesma data. |
+
+Valores desconhecidos ficam vazios, não zero. Usar texto com duas casas decimais no CSV canônico, sem símbolo ou separador de milhar. Se os três componentes forem conhecidos, o importador calcula líquido ausente; se um componente for desconhecido não o presume zero. Preservar cancelamentos e devoluções atualizando a linha original. Para devoluções parciais, determinar como a origem discrimina cada parcela antes de importar; o modelo atual trata o estado integral da linha.
+
+## Estoque — captura completa por anúncio e variação
+
+Coletar **somente leitura** da conta vendedora no Mercado Livre. Uma linha por anúncio e variação identificados como RochaPro: `listing_id` (ex.: `MLB...`, texto), `variation_id` (texto ou `null`), `sku`, `product`, `quantity` (inteiro de kits disponíveis ou `null`), `status` (`active`, `paused`, `closed`, `unknown`) e `components`. Informar também `observed_at` UTC do instante da consulta completa. ID de variação também deve permanecer texto.
+
+`components` é `null` se a composição for desconhecida; caso confirmada, é uma lista de `{code, name, quantity}` para cada peça e sua quantidade **necessária para montar um kit**. Isso não é saldo individual de peças. Usar `[]` somente se foi confirmado que não há componentes. A composição deve vir da fonte de composições já existente e ser ligada por identidade exata. Não inventar nome, quantidade ou código. A tela usa somente quantidade de kits do anúncio; não calcula estoque de componentes.
+
+Exemplo local fictício: `node scripts/import_stock.mjs interno/supabase/fixtures/stock.synthetic.json --observed-at 2026-12-03T04:00:00Z`. Esse comando só valida, não faz conexão. Arquivos reais precisam ficar em `private/` ou fora do checkout.
+
+Não somar saldos de anúncios diferentes só porque têm o mesmo SKU: podem compartilhar estoque. A TV lista anúncios/variações individualmente; no ranking, o estoque aparece apenas se houver exatamente um anúncio/variação ativo ou pausado identificado para o SKU. Caso contrário, aparece indisponível. Não confundir saldo do anúncio com inventário físico; marcar quantidade ausente como `null`. Se o Mercado Livre devolver saldo agregado ou outra forma de estoque, validar sua precisão antes de usá-lo como saldo exato.
+
+Enviar a captura **completa** da lista, nunca parcial. Uma consulta incompleta invalida o lote e deve manter o último snapshot. Não incluir dados pessoais, dados de compradores, credenciais ou tokens no JSON. O arquivo [fictício](fixtures/stock.synthetic.json) ilustra o formato esperado: é um array, com `observed_at` fornecido separadamente na execução. Cada atualização substitui atomicamente o snapshot completo; repetição é idempotente e uma captura antiga é rejeitada.
+
+## Cores na TV
+
+Na ausência de resposta sobre exatamente duas unidades, a prévia usa o critério sugerido: **0 vermelho, 1 ou 2 amarelo, 3 ou mais verde, desconhecido cinza**. Confirmar antes da publicação. A composição pode ser longa: a TV divide kits em páginas; não reduzir a composição nem esconder peças por conveniência.
+
+## Primeira atualização
+
+1. Identificar apenas os kits RochaPro e verificar o mapeamento de vendas e estoque, sem transferir informações de comprador.
+2. Primeiro executar o importador em modo de simulação, com arquivo privado fora do Git. Os scripts `scripts/import_sales.mjs` e `scripts/import_stock.mjs` usam dry-run por padrão.
+3. Validar ID da linha, status, valor por item, descontos, devoluções parciais, duplicação de frete, data e SKU. Para estoque, confirmar que a coleta é completa e que os saldos são exatos.
+4. O banco real ainda precisa receber a migração `002_stock_snapshot.sql` e as credenciais separadas de leitor e importador precisam ser configuradas com segurança. Não colocar credenciais em Git, logs, arquivos públicos, chat ou navegador; o escritor só pode executar as funções de importação.
+5. Concluída a conciliação e configuradas as credenciais, o Dot poderá executar a primeira carga de teste com `--apply`, conforme solicitado pelo usuário; não usar segredos como argumentos. A publicação do painel continua pendente.
+
+O acesso do Dot à planilha e à conta Mercado Livre não faz a sincronização acontecer automaticamente. A frequência e o serviço responsável precisam ser definidos e configurados separadamente. Não criar nem divulgar acesso administrativo amplo ao projeto Supabase para preencher estes dados.

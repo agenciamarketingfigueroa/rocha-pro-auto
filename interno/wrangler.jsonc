@@ -22,6 +22,6 @@
     "simple": { "limit": 5, "period": 60 }
   }],
   "secrets": {
-    "required": ["ADMIN_PASSWORD", "STAFF_PASSWORD", "SESSION_SECRET"]
+    "required": ["SESSION_SECRET"]
   }
 }

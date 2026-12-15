@@ -1,5 +1,7 @@
 # Área interna online
 
+Preparação local da nova fonte privada de vendas e login individual: veja [Supabase privado](supabase.md). A ativação é explícita; nenhuma carga real ou publicação foi feita nesta etapa. O caminho existente descrito abaixo permanece disponível sem essa ativação.
+
 A área interna em https://interno.rochaproauto.com.br usa o Worker rochapro-interno. Após entrar, a raiz abre a Central de ferramentas. Composições e fotos são arquivos estáticos vinculados ao Worker. Todas as requisições passam pelo login no servidor, inclusive as fotos: assets.run_worker_first deve permanecer true. Não é necessário ativar R2.
 
 Os papéis admin e staff podem consultar todas as fichas nesta versão. As senhas ficam nos segredos ADMIN_PASSWORD e STAFF_PASSWORD da Cloudflare. SESSION_SECRET é uma chave aleatória de pelo menos 32 caracteres. Nunca grave esses valores no HTML, no código ou no Git. As sessões duram oito horas. A interface não exibe botão de saída. O login limita tentativas por IP a cinco por minuto.

@@ -1,7 +1,7 @@
 // Embedded by internal-ui.mjs with the shared sales-core functions.
-export function salesDashboardClient() {
+export function salesDashboardClient(privateSales=false) {
   const $=id=>document.getElementById(id);
-  const money=value=>value===null || value===undefined?'—':value.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  const money=formatSalesMoney;
   const number=value=>value===null || value===undefined?'—':value.toLocaleString('pt-BR',{maximumFractionDigits:0});
   const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const shortDate=day=>`${day.slice(8,10)}/${day.slice(5,7)}`;
@@ -21,8 +21,9 @@ export function salesDashboardClient() {
   }
 
   function chart(start,end) {
-    const daily=dailySales(data.orders,start,end);
-    const before=dailySales(data.orders,shiftDay(start,-days),shiftDay(start,-1));
+    const daily=dailySales(data.orders,start,end,privateSales);
+    const before=dailySales(data.orders,shiftDay(start,-days),shiftDay(start,-1),privateSales);
+    if([...daily,...before].some(row=>row.gross===null)) {$('sales-chart').innerHTML='<p class="chart-empty">Bruto indisponível em parte do período. Confira a carga.</p>';return;}
     const style=getComputedStyle($('sales-chart'));
     const width=Math.max(240,$('sales-chart').clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight));
     const height=230,left=60,right=12,top=18,bottom=35;
@@ -52,6 +53,8 @@ export function salesDashboardClient() {
   }
 
   function renderStock() {
+    $('estoque').hidden=privateSales;
+    $('export').hidden=privateSales;
     if(!data.stock) {
       $('stock-zero').textContent='—';$('stock-low').textContent='—';
       $('stock-body').innerHTML='<tr><td colspan="5" class="empty-row">O estoque aparecerá após a conexão da conta.</td></tr>';
@@ -75,16 +78,16 @@ export function salesDashboardClient() {
     const ready=['demo','live'].includes(data.mode);
     $('connection').className='connection '+data.mode;
     $('connection-title').textContent=demo?'Demonstração · dados fictícios':data.mode==='live'?'Conta conectada · '+data.account:data.mode==='error'?'Atualização indisponível':'Conexão pendente';
-    $('connection-copy').textContent=demo?'Os valores abaixo são exemplos para conferir o painel e não representam vendas da RochaPro.':data.mode==='live'?'Consulta automática a cada minuto enquanto o painel estiver aberto. Estoque consultado na conta vendedora.':data.message||'Autorize a conta vendedora do Mercado Livre para acompanhar os dados reais.';
+    $('connection-copy').textContent=demo?'Os valores abaixo são exemplos para conferir o painel e não representam vendas da RochaPro.':data.mode==='live'?privateSales?'Consulta automática a cada minuto. Valores desconhecidos aparecem como indisponíveis.':'Consulta automática a cada minuto enquanto o painel estiver aberto. Estoque consultado na conta vendedora.':data.message||'Aguardando configuração da fonte de vendas.';
     if(data.mode==='live' && updateError) {
       $('connection').className='connection error';$('connection-title').textContent='Atualização falhou · dados anteriores';$('connection-copy').textContent=updateError+' A data da última consulta permanece abaixo.';
     }
     $('demo').hidden=data.mode==='live';$('demo').textContent=demo?'Voltar à conexão':'Ver demonstração';
-    $('scope-status').textContent=data.mode==='live' && data.scope && (data.scope.excludedStock || data.scope.excludedLines)?`${number(data.scope.excludedStock)} anúncios e ${number(data.scope.excludedLines)} itens de pedido fora do recorte ou sem vínculo com a linha RochaPro.`:'Produtos de estética automotiva ficam fora dos indicadores e da reposição.';
+    $('scope-status').textContent=privateSales?'Somente kits RochaPro da carga validada. Cancelamentos e devoluções ficam fora das vendas válidas.':data.mode==='live' && data.scope && (data.scope.excludedStock || data.scope.excludedLines)?`${number(data.scope.excludedStock)} anúncios e ${number(data.scope.excludedLines)} itens de pedido fora do recorte ou sem vínculo com a linha RochaPro.`:'Produtos de estética automotiva ficam fora dos indicadores e da reposição.';
     $('export').disabled=!ready;
     if(ready) {
-      const summary=salesSummary(data.orders,range.start,range.end);
-      const previous=salesSummary(data.orders,shiftDay(range.start,-days),shiftDay(range.start,-1));
+      const summary=salesSummary(data.orders,range.start,range.end,privateSales);
+      const previous=salesSummary(data.orders,shiftDay(range.start,-days),shiftDay(range.start,-1),privateSales);
       kpi('gross',summary.gross,previous.gross,true);kpi('orders',summary.orders,previous.orders);kpi('ticket',summary.ticket,previous.ticket,true);
       $('units').textContent=number(summary.units)+' unidades';
       chart(range.start,range.end);
@@ -99,8 +102,13 @@ export function salesDashboardClient() {
     // A paid order is not proof that the proceeds have been released.
     $('received-value').textContent='—';$('received-delta').textContent='';
     $('received-comparison').textContent=ready?'Aguardando conciliação financeira':'Aguardando dados';
+    if(privateSales) {
+      const summary=ready?salesSummary(data.orders,range.start,range.end,true):{};
+      const previous=ready?salesSummary(data.orders,shiftDay(range.start,-days),shiftDay(range.start,-1),true):{};
+      kpi('received',summary.net??null,previous.net??null,true);kpi('fee',summary.fee??null,previous.fee??null,true);kpi('shipping',summary.sellerShipping??null,previous.sellerShipping??null,true);
+    }
     renderStock();
-    $('last-update').textContent=demo?'Demonstração com dados fictícios · nenhuma sincronização realizada':data.asOf?'Dados consultados em '+new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'medium',timeZone:'America/Sao_Paulo'}).format(new Date(data.asOf))+' · Brasília':'Nenhuma sincronização realizada';
+    $('last-update').textContent=demo?'Demonstração com dados fictícios · nenhuma sincronização realizada':data.asOf?(privateSales?'Dados da planilha atualizados em ':'Dados consultados em ')+new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'medium',timeZone:'America/Sao_Paulo'}).format(new Date(data.asOf))+' · Brasília':'Nenhuma sincronização realizada';
   }
 
   async function refresh() {
@@ -114,10 +122,10 @@ export function salesDashboardClient() {
       if(response.status===401 || response.status===403 || response.type==='opaqueredirect') {location.assign('/login');return;}
       if(!response.ok) throw new Error('unavailable');
       const next=await response.json();
-      if(!['live','disconnected','error'].includes(next.mode) || next.mode==='live'&&(!Array.isArray(next.orders)||!Array.isArray(next.stock))) throw new Error('invalid');
+      if(!['live','disconnected','error'].includes(next.mode) || next.mode==='live'&&(!Array.isArray(next.orders)||(next.stock!==null&&!Array.isArray(next.stock)))) throw new Error('invalid');
       liveData=next;
       if(id!==requestId || data.mode==='demo') return;
-      if(next.mode==='error' && data.mode==='live') {
+      if(next.mode!=='live' && data.mode==='live') {
         updateError=next.message;render();
       } else {data=next;updateError='';render();}
     } catch {
@@ -133,7 +141,7 @@ export function salesDashboardClient() {
     render();
   }));
   for(const id of ['stock-search','stock-filter','stock-minimum']) $(id).addEventListener(id==='stock-filter'?'change':'input',renderStock);
-  $('demo').addEventListener('click',()=>{requestId++;data=data.mode==='demo'?liveData:demoSales();$('refresh').disabled=data.mode==='demo';render();});
+  $('demo').addEventListener('click',()=>{requestId++;data=data.mode==='demo'?liveData:demoSales(undefined,privateSales);$('refresh').disabled=data.mode==='demo';render();});
   $('refresh').addEventListener('click',refresh);
   $('export').addEventListener('click',()=>{
     if(!['live','demo'].includes(data.mode)) return;

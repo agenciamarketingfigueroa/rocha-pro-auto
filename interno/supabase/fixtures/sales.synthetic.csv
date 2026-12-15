@@ -1,0 +1,4 @@
+sold_at_local;order_id;line_id;sku;product;quantity;status;gross;fee;seller_shipping;net
+2026-12-02T23:30:00;000900719925474099312345;1;DEMO-KIT-A;Kit fictício A;2;paid;100,10;10,01;5,02;85,07
+2026-12-01T10:00:00;DEMO-ORDER-B;1;DEMO-KIT-B;Kit fictício B;1;paid;200,20;;;
+2026-12-02T12:00:00;DEMO-RETURNED;1;DEMO-KIT-A;Kit fictício A;1;returned;50,00;5,00;3,00;42,00

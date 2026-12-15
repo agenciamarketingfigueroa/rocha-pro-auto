@@ -1,0 +1,6 @@
+[
+  {"listing_id":"MLB123456789","variation_id":null,"sku":"DEMO-001","product":"Kit fictício A","quantity":0,"status":"paused","components":[{"code":"DEMO-P1","name":"Peça fictícia","quantity":2}]},
+  {"listing_id":"MLB123456790","variation_id":"12345678901234567890","sku":"DEMO-002","product":"Kit fictício B","quantity":2,"status":"active","components":null},
+  {"listing_id":"MLB123456791","variation_id":null,"sku":"DEMO-003","product":"Kit fictício C","quantity":3,"status":"active","components":[]},
+  {"listing_id":"MLB123456792","variation_id":null,"sku":"DEMO-004","product":"Kit fictício D","quantity":null,"status":"unknown","components":null}
+]

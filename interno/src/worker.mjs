@@ -4,6 +4,9 @@ import {salesData} from './sales-api.mjs';
 import {tvPage} from './sales-tv.mjs';
 import {connectionStatus,startMeliAuthorization,finishMeliAuthorization} from './meli-oauth.mjs';
 import {meliConnectionPage} from './meli-ui.mjs';
+import {authenticateUser,allowedUser,supabaseOrigin,acceptInvitation} from './supabase-server.mjs';
+import {invitationPage} from './invitation.mjs';
+import {selectedKitPhotos} from './kit-photos.mjs';
 export {MercadoLivreConnection} from './meli-oauth.mjs';
 const COOKIE = '__Host-rochapro_session';
 const SESSION_SECONDS = 8 * 60 * 60;
@@ -85,7 +88,8 @@ function page(title, body, status = 200) {
   return new Response(html.replace('</head>', `${appHead}<style>${centeredLayout}${interfaceStyles}</style></head>`), { status, headers: headers() });
 }
 
-function loginPage(error = false) {
+function loginPage(error = false, realLogin = false) {
+  if(realLogin) return page('Área interna', `<img src="/brand/logo-horizontal-escuro.svg" width="246" height="62" alt="RochaPro Auto Peças" style="display:block;max-width:100%;height:auto;margin:0 0 24px"><h1>Área interna</h1><p>Entre com seu e-mail e senha individuais.</p>${error?'<p class="error" role="alert">Não foi possível entrar. Confira suas credenciais ou tente novamente.</p>':''}<form method="post" action="/login"><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required autofocus maxlength="254"><label for="password">Senha</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128"><button type="submit">Entrar</button></form>`);
   return page('Área interna', `<img src="/brand/logo-horizontal-escuro.svg" width="246" height="62" alt="RochaPro Auto Peças" style="display:block;max-width:100%;height:auto;margin:0 0 24px"><h1>Área interna</h1><p>Entre com a senha de administrador ou da equipe.</p>${error ? '<p class="error" role="alert">Senha inválida. Tente novamente.</p>' : ''}<form method="post" action="/login"><label for="password">Senha</label><input id="password" name="password" type="password" inputmode="numeric" autocomplete="current-password" required autofocus maxlength="128"><button type="submit">Entrar</button></form>`);
 }
 
@@ -122,15 +126,15 @@ async function signingKey(secret) {
   return crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 }
 
-async function createSession(role, secret) {
-  const payload = base64url(encoder.encode(JSON.stringify({ role, expires: Date.now() + SESSION_SECONDS * 1000, nonce: base64url(crypto.getRandomValues(new Uint8Array(16))) })));
+async function createSession(identity, secret) {
+  const payload = base64url(encoder.encode(JSON.stringify({ ...(typeof identity==='string'?{role:identity}:identity), expires: Date.now() + SESSION_SECONDS * 1000, nonce: base64url(crypto.getRandomValues(new Uint8Array(16))) })));
   const signature = base64url(new Uint8Array(await crypto.subtle.sign('HMAC', await signingKey(secret), encoder.encode(payload))));
   return `${payload}.${signature}`;
 }
 
-async function readSession(request, secret) {
+async function readSession(request, secret, env) {
   const raw = request.headers.get('Cookie')?.match(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`))?.[1];
-  if (!raw || raw.length > 512) return null;
+  if (!raw || raw.length > 1024) return null;
   const pieces = raw.split('.');
   if (pieces.length !== 2) return null;
   try {
@@ -139,6 +143,11 @@ async function readSession(request, secret) {
     if (!valid) return null;
     const payload = JSON.parse(new TextDecoder().decode(unbase64url(pieces[0])));
     if (!['admin', 'staff'].includes(payload.role) || !Number.isSafeInteger(payload.expires) || payload.expires <= Date.now()) return null;
+    if(env.AUTH_PROVIDER==='supabase') {
+      if(payload.provider!=='supabase' || payload.project!==supabaseOrigin(env))return null;
+      return allowedUser(env,payload.sub);
+    }
+    if(payload.provider)return null;
     return payload.role;
   } catch {
     return null;
@@ -195,7 +204,9 @@ async function privatePhoto(env, path) {
 
 export default {
   async fetch(request, env) {
-    if (!env.ADMIN_PASSWORD || !env.STAFF_PASSWORD || env.ADMIN_PASSWORD === env.STAFF_PASSWORD || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32 || !env.PRIVATE_ASSETS || !env.LOGIN_LIMITER) {
+    const realLogin=env.AUTH_PROVIDER==='supabase';
+    const authConfigured=realLogin?env.SUPABASE_URL&&env.SUPABASE_API_KEY&&env.AUTH_USERS_JSON:!env.AUTH_PROVIDER&&env.ADMIN_PASSWORD&&env.STAFF_PASSWORD&&env.ADMIN_PASSWORD!==env.STAFF_PASSWORD;
+    if (!authConfigured || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32 || !env.PRIVATE_ASSETS || !env.LOGIN_LIMITER) {
       return new Response('Configuração incompleta', { status: 503, headers: headers('text/plain; charset=utf-8') });
     }
     const url = new URL(request.url);
@@ -213,29 +224,52 @@ export default {
       if (!asset.ok) return new Response('Não encontrado', { status: 404, headers: headers('text/plain; charset=utf-8') });
       return new Response(request.method === 'HEAD' ? null : asset.body, { headers: { ...headers(brandFiles.get(url.pathname)), 'Cache-Control': 'public, max-age=3600' } });
     }
-    if (url.pathname === '/login' && request.method === 'GET') return loginPage();
+    if (url.pathname === '/convite' && realLogin) {
+      const responseHeaders = headers('text/html; charset=utf-8');
+      responseHeaders['Referrer-Policy'] = 'same-origin';
+      if (request.method === 'GET') {
+        const nonce = base64url(crypto.getRandomValues(new Uint8Array(16)));
+        return new Response(invitationPage(nonce), {headers:{...headers('text/html; charset=utf-8',nonce),'Referrer-Policy':'same-origin'}});
+      }
+      if (request.method !== 'POST') return new Response(null,{status:405,headers:responseHeaders});
+      if (request.headers.get('Origin') !== url.origin || !sameOrigin(request)) return new Response(null,{status:403,headers:responseHeaders});
+      const {success} = await env.LOGIN_LIMITER.limit({key:request.headers.get('CF-Connecting-IP') || 'unknown'});
+      if (!success) return new Response(null,{status:429,headers:responseHeaders});
+      if (!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json') || Number(request.headers.get('Content-Length')) > 2048) return new Response(null,{status:400,headers:responseHeaders});
+      const body = await request.text();
+      if (body.length > 2048) return new Response(null,{status:400,headers:responseHeaders});
+      let data; try { data = JSON.parse(body); } catch { return new Response(null,{status:400,headers:responseHeaders}); }
+      if (!data || typeof data.token_hash !== 'string' || typeof data.password !== 'string') return new Response(null,{status:400,headers:responseHeaders});
+      const ok = await acceptInvitation(env,data.token_hash,data.password);
+      return new Response(null,{status:ok ? 204 : 400,headers:responseHeaders});
+    }
+    if (url.pathname === '/login' && request.method === 'GET') return loginPage(false,realLogin);
     if (url.pathname === '/login' && request.method === 'POST') {
       if (!sameOrigin(request)) return new Response('Origem inválida', { status: 403, headers: headers('text/plain; charset=utf-8') });
       const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
       const { success } = await env.LOGIN_LIMITER.limit({ key: ip });
       if (!success) return page('Aguarde', '<h1>Muitas tentativas</h1><p>Aguarde um minuto e tente novamente.</p>', 429);
-      if (!request.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded')) return loginPage(true);
-      if (Number(request.headers.get('Content-Length')) > 1024) return loginPage(true);
+      if (!request.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded')) return loginPage(true,realLogin);
+      if (Number(request.headers.get('Content-Length')) > 2048) return loginPage(true,realLogin);
       const body = await request.text();
-      if (body.length > 1024) return loginPage(true);
+      if (body.length > 2048) return loginPage(true,realLogin);
       const password = new URLSearchParams(body).get('password') || '';
-      if (!password || password.length > 128) return loginPage(true);
-      const role = await passwordRole(password, env);
-      if (!role) return loginPage(true);
+      if (!password || password.length > 128) return loginPage(true,realLogin);
+      const email=new URLSearchParams(body).get('email')?.trim()||'';
+      if(realLogin && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254))return loginPage(true,true);
+      const role = realLogin?await authenticateUser(env,email,password):await passwordRole(password, env);
+      if (!role) return loginPage(true,realLogin);
       const token = await createSession(role, env.SESSION_SECRET);
       return redirect('/', `${COOKIE}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${SESSION_SECONDS}`);
     }
-    const role = await readSession(request, env.SESSION_SECRET);
+    const role = await readSession(request, env.SESSION_SECRET,env);
     if (url.pathname === '/api/vendas') {
       const jsonHeaders = headers('application/json; charset=utf-8');
       if (!role) return new Response(JSON.stringify({error:'Sessão expirada. Entre novamente.'}), {status:401,headers:jsonHeaders});
       if (request.method !== 'GET') return new Response(JSON.stringify({error:'Método não permitido.'}), {status:405,headers:{...jsonHeaders,Allow:'GET'}});
-      return new Response(JSON.stringify(await salesData(env)), {headers:jsonHeaders});
+      const data=await salesData(env);
+      if(data.mode==='live' && env.SALES_SOURCE==='supabase')data.photos=await selectedKitPhotos(env,data);
+      return new Response(JSON.stringify(data), {headers:jsonHeaders});
     }
     if (!role) return redirect('/login');
     if (url.pathname === '/mercado-livre/conectar' && request.method === 'POST') {
@@ -254,11 +288,11 @@ export default {
     }
     if (['/painel-vendas', '/painel-vendas/'].includes(url.pathname)) {
       const nonce = base64url(crypto.getRandomValues(new Uint8Array(16)));
-      return new Response(request.method === 'HEAD' ? null : dashboardPage(appHead,nonce), {headers:headers('text/html; charset=utf-8',nonce)});
+      return new Response(request.method === 'HEAD' ? null : dashboardPage(appHead,nonce,{privateSales:env.SALES_SOURCE==='supabase'}), {headers:headers('text/html; charset=utf-8',nonce)});
     }
     if (['/painel-vendas/tv','/painel-vendas/tv/'].includes(url.pathname)) {
       const nonce = base64url(crypto.getRandomValues(new Uint8Array(16)));
-      return new Response(request.method === 'HEAD' ? null : tvPage(appHead,nonce), {headers:headers('text/html; charset=utf-8',nonce)});
+      return new Response(request.method === 'HEAD' ? null : tvPage(appHead,nonce,{privateSales:env.SALES_SOURCE==='supabase'}), {headers:headers('text/html; charset=utf-8',nonce)});
     }
     if (['/mercado-livre','/mercado-livre/'].includes(url.pathname)) {
       const connectionHeaders=headers();

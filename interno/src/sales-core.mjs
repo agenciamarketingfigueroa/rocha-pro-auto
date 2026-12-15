@@ -16,9 +16,17 @@ export function periodRange(days, end = dayInSaoPaulo()) {
   return {start:shiftDay(end,1-Number(days)),end};
 }
 
-export function salesSummary(orders, start, end) {
+export function salesSummary(orders, start, end, exact=false) {
   const selected = orders.filter(o => o.day >= start && o.day <= end && o.currency === 'BRL');
   const paid = selected.filter(o => o.status === 'paid');
+  if (exact || orders.some(o=>Object.hasOwn(o,'fee'))) {
+    const gross=exactMoneySum(paid.map(o=>o.gross));
+    const count=new Set(paid.map(o=>o.id)).size;
+    return {gross,fee:exactMoneySum(paid.map(o=>o.fee)),sellerShipping:exactMoneySum(paid.map(o=>o.sellerShipping)),net:exactMoneySum(paid.map(o=>o.net)),
+      orders:count,units:paid.reduce((sum,o)=>sum+o.items.reduce((n,i)=>n+i.quantity,0),0),
+      ticket:gross===null||!count?null:centsDecimal((BigInt(gross.replace('.',''))+BigInt(Math.floor(count/2)))/BigInt(count)),
+      cancelled:new Set(selected.filter(o=>['cancelled','returned','refunded'].includes(o.status)).map(o=>o.id)).size};
+  }
   const gross = paid.reduce((sum,o) => sum + o.gross,0);
   return {
     gross, orders:paid.length, units:paid.reduce((sum,o) => sum + o.items.reduce((n,i) => n+i.quantity,0),0),
@@ -28,6 +36,8 @@ export function salesSummary(orders, start, end) {
 }
 
 export function percentChange(current, previous) {
+  if(typeof current==='string')current=Number(current);
+  if(typeof previous==='string')previous=Number(previous);
   return Number.isFinite(current) && Number.isFinite(previous) && previous > 0 ? (current-previous)/previous*100 : null;
 }
 
@@ -38,13 +48,51 @@ export function productRanking(orders, start, end) {
     for (const item of order.items) {
       // Keep listing/variation identities separate: equal SKUs do not prove shared stock.
       const key = `${item.id}:${item.variation ?? ''}`;
-      const row = products.get(key) || {key,id:item.id,sku:item.sku,title:item.title,units:0,gross:0};
+      const row = products.get(key) || {key,id:item.id,sku:item.sku,title:item.title,units:0,gross:0,...(Object.hasOwn(item,'gross')?{net:'0.00'}:{})};
       row.units += item.quantity;
-      row.gross += item.quantity * item.unitPrice;
+      row.gross = Object.hasOwn(item,'gross') ? exactMoneySum([row.gross===0?'0.00':row.gross,item.gross]) : row.gross + item.quantity * item.unitPrice;
+      if(Object.hasOwn(item,'gross'))row.net=exactMoneySum([row.net,order.items.length===1?order.net:null]);
       products.set(key,row);
     }
   }
-  return [...products.values()].sort((a,b) => b.units-a.units || b.gross-a.gross);
+  return [...products.values()].sort((a,b) => {
+    if(a.units!==b.units)return b.units-a.units;
+    if(a.gross===null || b.gross===null)return a.gross===b.gross?0:a.gross===null?1:-1;
+    if(typeof a.gross==='string' && typeof b.gross==='string') {
+      const diff=BigInt(b.gross.replace('.',''))-BigInt(a.gross.replace('.',''));
+      return diff>0n?1:diff<0n?-1:0;
+    }
+    return b.gross-a.gross;
+  });
+}
+
+export function tvStockState(quantity) {
+  return quantity===null||quantity===undefined?'unknown':quantity===0?'zero':quantity<=2?'low':'ok';
+}
+
+export function tvStockForSku(stock,sku) {
+  if(!Array.isArray(stock)||!sku)return null;
+  const matches=stock.filter(row=>row.sku===sku && !['closed','deleted'].includes(row.status));
+  return matches.length===1?matches[0].quantity:null;
+}
+
+export function centsDecimal(cents) {
+  const sign=cents<0n?'-':'';
+  const abs=cents<0n?-cents:cents;
+  return `${sign}${abs/100n}.${String(abs%100n).padStart(2,'0')}`;
+}
+
+export function exactMoneySum(values) {
+  if(values.some(v=>v===null||v===undefined))return null;
+  return centsDecimal(values.reduce((sum,v)=>sum+BigInt(v.replace('.','')),0n));
+}
+
+export function formatSalesMoney(value) {
+  if(value===null||value===undefined)return '—';
+  if(typeof value==='number')return value.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  const [whole,fraction]=value.split('.');
+  const negative=whole.startsWith('-');
+  return `${negative?'-':''}R$ ${BigInt(negative?whole.slice(1):whole).toLocaleString('pt-BR')},${fraction}`;
 }
 
 export function inventoryRows(stock, orders, end, minimum = 3) {
@@ -58,15 +106,15 @@ export function inventoryRows(stock, orders, end, minimum = 3) {
   }).sort((a,b) => ({zero:0,low:1,unknown:2,ok:3}[a.state]-{zero:0,low:1,unknown:2,ok:3}[b.state]) || b.sold-a.sold || a.title.localeCompare(b.title,'pt-BR'));
 }
 
-export function dailySales(orders, start, end) {
+export function dailySales(orders, start, end, exact=false) {
   const rows = [];
   for (let day = start; day <= end; day = shiftDay(day,1)) {
-    rows.push({day,...salesSummary(orders,day,day)});
+    rows.push({day,...salesSummary(orders,day,day,exact)});
   }
   return rows;
 }
 
-export function demoSales(end = dayInSaoPaulo()) {
+export function demoSales(end = dayInSaoPaulo(), privateSales=false) {
   const products = [
     {id:'DEMO-TR4',sku:'DEMO-001',title:'Kit de buchas · Pajero TR4',quantity:0},
     {id:'DEMO-HILUX',sku:'DEMO-002',title:'Kit de suspensão · Hilux',quantity:2},
@@ -85,7 +133,12 @@ export function demoSales(end = dayInSaoPaulo()) {
       orders.push({id:`DEMO-${d}-${n}`,day:shiftDay(end,-d),currency:'BRL',status:n===5 && d%4===0?'cancelled':'paid',gross:quantity*unitPrice,items:[{...product,quantity,unitPrice}]});
     }
   }
-  return {mode:'demo',account:'RochaPro · demonstração',asOf:new Date().toISOString(),start:shiftDay(end,-59),end,orders,stock:products.map(p=>({...p,key:`${p.id}:`,status:'active'})),scope:{name:'Somente produtos RochaPro',includedStock:products.length,excludedStock:0,excludedLines:0},financial:null};
+  if(privateSales)for(const order of orders) {
+    const gross=BigInt(order.gross)*100n;
+    order.gross=centsDecimal(gross);order.fee=centsDecimal(gross*12n/100n);order.sellerShipping='10.00';order.net=centsDecimal(gross-gross*12n/100n-1000n);
+    order.items=order.items.map(item=>({...item,gross:order.gross}));
+  }
+  return {mode:'demo',...(privateSales?{source:'supabase',stockAsOf:new Date().toISOString()}:{}),account:'RochaPro · demonstração',asOf:new Date().toISOString(),start:shiftDay(end,-59),end,orders,stock:products.map(p=>({...p,key:`${p.id}:`,status:'active',...(privateSales?{components:[{code:'DEMO-PECA',name:'Peça fictícia',quantity:2}]}:{})})),scope:{name:'Somente produtos RochaPro',includedStock:products.length,excludedStock:0,excludedLines:0},financial:privateSales||null};
 }
 
 export function csvCell(value) {

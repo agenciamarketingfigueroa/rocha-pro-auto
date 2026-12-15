@@ -1,6 +1,7 @@
 import {dayInSaoPaulo,shiftDay} from './sales-core.mjs';
 import {rochaOnly} from './sales-scope.mjs';
 import {connectedAccessToken} from './meli-oauth.mjs';
+import {supabaseSalesData} from './supabase-sales.mjs';
 
 // Read-only first connection. No credentials or buyer data are returned to the browser.
 const snapshots = new Map();
@@ -81,6 +82,7 @@ async function readStock(seller, token, fetcher) {
 }
 
 export async function salesData(env, fetcher = fetch) {
+  if (env.SALES_SOURCE === 'supabase') return supabaseSalesData(env,fetcher);
   let token;
   try {token=await connectedAccessToken(env);}
   catch(error) {return {mode:'error',message:error.message==='MELI_AUTH'?'A conta precisa ser autorizada novamente. Abra a página de conexão do Mercado Livre.':'Não foi possível verificar a conexão. Tente novamente.',orders:null,stock:null,financial:null,asOf:null};}

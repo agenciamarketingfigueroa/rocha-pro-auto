@@ -1,0 +1,41 @@
+import {dayInSaoPaulo, shiftDay} from './sales-core.mjs';
+import {supabaseRpc} from './supabase-server.mjs';
+
+export async function supabaseSalesData(env, fetcher = fetch) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_API_KEY || !env.SUPABASE_READER_TOKEN) return {mode:'disconnected',message:'A fonte privada de vendas ainda não foi configurada.',orders:null,stock:null,asOf:null};
+  try {
+    const end = dayInSaoPaulo();
+    const start = shiftDay(end,-59);
+    const result = await supabaseRpc(env,'rocha_sales_snapshot',{p_start:start,p_end:end},env.SUPABASE_READER_TOKEN,fetcher);
+    if (!result || !Array.isArray(result.rows) || !result.as_of || !Number.isFinite(Date.parse(result.as_of))) throw new Error('INVALID');
+    const orders = result.rows.map(row => {
+      if (typeof row.order_id !== 'string' || typeof row.line_id !== 'string' || typeof row.sku !== 'string' || typeof row.product !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.sale_day) || row.sale_day < start || row.sale_day > end || !Number.isSafeInteger(row.quantity) || row.quantity < 1 || !['paid','cancelled','returned','refunded','pending'].includes(row.status)) throw new Error('INVALID');
+      const amounts = {};
+      for (const field of ['gross','fee','seller_shipping','net']) {
+        const value = row[field];
+        if (value !== null && (typeof value !== 'string' || !/^-?\d{1,12}\.\d{2}$/.test(value))) throw new Error('INVALID');
+        amounts[field] = value;
+      }
+      // One order may contain several lines. Shared calculators deduplicate orders
+      // and aggregate exact decimal strings with integer cents.
+      return {id:row.order_id,day:row.sale_day,status:row.status,currency:'BRL',gross:amounts.gross,fee:amounts.fee,sellerShipping:amounts.seller_shipping,net:amounts.net,
+        items:[{id:row.sku,sku:row.sku,title:row.product,quantity:row.quantity,gross:amounts.gross}]};
+    });
+    let stock=null,stockAsOf=null,stockError='';
+    try {
+      const snapshot=await supabaseRpc(env,'rocha_stock_snapshot',{},env.SUPABASE_READER_TOKEN,fetcher);
+      if(snapshot.as_of===null && snapshot.rows===null) stockError='Estoque ainda não sincronizado.';
+      else {
+        if(!Array.isArray(snapshot.rows)||!snapshot.as_of||!Number.isFinite(Date.parse(snapshot.as_of)))throw new Error('INVALID_STOCK');
+        stock=snapshot.rows.map(r=>{
+          if(!/^MLB\d+$/.test(r.listing_id)||!(r.variation_id===null||typeof r.variation_id==='string'&&/^\d+$/.test(r.variation_id))||typeof r.sku!=='string'||!r.sku||typeof r.product!=='string'||!r.product||!(r.quantity===null||Number.isSafeInteger(r.quantity)&&r.quantity>=0)||!['active','paused','closed','unknown'].includes(r.status)||!(r.components===null||Array.isArray(r.components)&&r.components.every(p=>typeof p.code==='string'&&typeof p.name==='string'&&Number.isSafeInteger(p.quantity)&&p.quantity>0)))throw new Error('INVALID_STOCK');
+          return {key:`${r.listing_id}:${r.variation_id??''}`,id:r.listing_id,variation:r.variation_id,sku:r.sku,title:r.product,quantity:r.quantity,status:r.status,components:r.components};
+        });
+        stockAsOf=snapshot.as_of;
+      }
+    }catch {stock=null;stockError='Estoque temporariamente indisponível.';}
+    return {mode:'live',source:'supabase',account:'RochaPro · fonte privada',asOf:result.as_of,queriedAt:new Date().toISOString(),start,end,orders,stock,stockAsOf,stockError,financial:true};
+  } catch {
+    return {mode:'error',message:'Não foi possível atualizar a fonte privada. Os últimos dados válidos permanecem na tela.',orders:null,stock:null,asOf:null};
+  }
+}

@@ -1,0 +1,62 @@
+// npm install --prefix .tmp/sales-test-tools --no-save playwright
+import {createRequire} from 'node:module';
+import {mkdir} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import {createSalesPreview} from './preview_sales_private.mjs';
+
+const require=createRequire(import.meta.url);
+const {chromium}=require(process.env.ROCHA_PLAYWRIGHT_PATH||'../.tmp/sales-test-tools/node_modules/playwright');
+const {server,state,restore}=await createSalesPreview();
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const base='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({headless:true,...(process.env.ROCHA_CHROME_PATH?{executablePath:process.env.ROCHA_CHROME_PATH}:{})});
+try {
+  const context=await browser.newContext({viewport:{width:1440,height:1000}});
+  const page=await context.newPage();const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  const requests=[];page.on('request',request=>requests.push(request.url()));
+  await page.goto(base+'/painel-vendas');assert.match(page.url(),/\/login$/);
+  assert.equal((await context.request.get(base+'/api/vendas')).status(),401);
+  assert.equal((await context.request.get(base+'/fotos/demo.webp',{maxRedirects:0})).status(),303);
+  await page.locator('#email').fill('preview@example.test');await page.locator('#password').fill('preview-only');await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.waitForURL(base+'/');
+  await page.goto(base+'/painel-vendas');await page.waitForFunction(()=>document.getElementById('gross-value').textContent.includes('100,10'));
+  for(const [id,value] of [['received','85,07'],['fee','10,01'],['shipping','5,02']])assert.match(await page.locator('#'+id+'-value').innerText(),new RegExp(value));
+  assert.equal(await page.locator('#orders-value').innerText(),'1');assert.equal(await page.locator('#estoque').isVisible(),false);assert.equal(await page.locator('#export').isVisible(),false);
+  await page.getByRole('button',{name:'30 dias',exact:true}).click();assert.match(await page.locator('#gross-value').innerText(),/300,30/);
+  await page.getByRole('button',{name:'Hoje',exact:true}).click();assert.match(await page.locator('#gross-value').innerText(),/100,10/);
+  state.fail=true;await page.locator('#refresh').click();await page.waitForFunction(()=>document.getElementById('connection-title').textContent.includes('falhou'));
+  assert.match(await page.locator('#gross-value').innerText(),/100,10/);assert.match(await page.locator('#last-update').innerText(),/Brasília/);state.fail=false;
+  await mkdir('.tmp/sales-private-qa',{recursive:true});await page.screenshot({path:'.tmp/sales-private-qa/dashboard-desktop.png',fullPage:true});
+  await page.setViewportSize({width:390,height:844});await page.screenshot({path:'.tmp/sales-private-qa/dashboard-mobile.png',fullPage:true});
+  await page.setViewportSize({width:1920,height:1080});await page.goto(base+'/painel-vendas/tv');
+  await page.waitForFunction(()=>document.getElementById('status').textContent.includes('CONECTADA'));
+  assert.match(await page.locator('#board').innerText(),/85,07/);assert.doesNotMatch(await page.locator('#board').innerText(),/Estoque|Reposição|Receita recebida/);
+  assert.equal(await page.locator('#tabs button').count(),3);
+  await page.locator('#next').click();assert.match(await page.locator('#board').innerText(),/Kit fictício A/);assert.match(await page.locator('#board').innerText(),/85,07/);assert.match(await page.locator('#board').innerText(),/ESTOQUE/);assert.doesNotMatch(await page.locator('#board').innerText(),/DEMO-RETURNED|999,99/);assert.equal(await page.locator('.champion-photo img').getAttribute('src'),'/fotos/demo.webp');await page.waitForFunction(()=>document.querySelector('.champion-photo img')?.naturalWidth>0);await page.screenshot({path:'.tmp/sales-private-qa/tv-ranking.png'});
+  await page.locator('#next').click();assert.match(await page.locator('#board').innerText(),/Peça fictícia/);assert.match(await page.locator('#board').innerText(),/BAIXO/);assert.equal(await page.locator('.inventory-photo img').getAttribute('src'),'/fotos/demo.webp');await page.screenshot({path:'.tmp/sales-private-qa/tv-inventory.png'});
+  await page.locator('#previous').click();
+  await page.locator('#previous').click();await page.screenshot({path:'.tmp/sales-private-qa/tv-1920.png',fullPage:true});
+  // Trigger the same refresh path used by the minute timer, then prove retention.
+  state.fail=true;await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await page.waitForFunction(()=>document.getElementById('status').textContent.includes('FALHOU'));
+  assert.match(await page.locator('#board').innerText(),/85,07/);
+  state.fail=false;state.stockFail=true;await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await page.waitForFunction(()=>document.getElementById('update').textContent.includes('Falha no estoque'));await page.locator('#next').click();assert.match(await page.locator('#board').innerText(),/Kit fictício A/);await page.locator('#next').click();assert.match(await page.locator('#board').innerText(),/Peça fictícia/);
+  state.stockFail=false;
+  const baseRow=state.rows[0], baseStock=state.stock[0];
+  state.rows=Array.from({length:12},(_,i)=>({...baseRow,order_id:'DEMO-'+i,sku:i===0?'KITDEMOA':'KITTEST'+i,product:'Kit fictício '+i}));
+  state.stock=Array.from({length:17},(_,i)=>({...baseStock,listing_id:'MLB'+(100000000+i),sku:i===0?'KITDEMOA':'KITTEST'+i,product:'Kit fictício '+i,components:Array.from({length:5},(_,j)=>({code:'DEMO-'+j,name:'Componente fictício com identificação longa para teste '+j,quantity:j+1}))}));
+  for(const viewport of [{width:1920,height:1080},{width:1280,height:720}]) {
+    await page.setViewportSize(viewport);await page.goto(base+'/painel-vendas/tv');await page.waitForFunction(()=>document.getElementById('status').textContent.includes('CONECTADA'));
+    const tabs=await page.locator('#tabs button').count();assert.ok(tabs>5);
+    let inventoryRows=0;
+    for(let i=0;i<tabs;i++) {
+      const result=await page.evaluate(()=>{const board=document.querySelector('#board'),card=board.querySelector('.list-card'),list=board.querySelector('.product-list');return {height:document.documentElement.scrollHeight,viewport:innerHeight,cardOverflow:card?card.scrollHeight-card.clientHeight:0,listOverflow:list?list.scrollHeight-list.clientHeight:0,count:board.querySelectorAll('.inventory-row').length};});
+      assert.ok(result.height<=result.viewport+1,`page scroll at ${viewport.width}x${viewport.height}`);
+      assert.ok(result.cardOverflow<=1&&result.listOverflow<=1,`clipped content at ${viewport.width}x${viewport.height}: ${JSON.stringify(result)}`);
+      inventoryRows+=result.count;await page.locator('#next').click();
+    }
+    assert.ok(inventoryRows>=17,'all inventory entries must have a visible slide');
+  }
+  assert.deepEqual(errors,[]);assert.ok(requests.every(url=>url.startsWith(base+'/')));
+  await context.clearCookies();await page.goto(base+'/painel-vendas/tv');assert.match(page.url(),/\/login$/);
+  console.log('Browser OK: login, 401, exact totals, returns excluded, periods, dashboard/mobile, TV totals/rankings, failure retention, same-origin requests, expired session.');
+} finally {await browser.close();await new Promise(resolve=>server.close(resolve));restore();}
