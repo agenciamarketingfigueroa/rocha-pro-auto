@@ -31,7 +31,7 @@ export function extractSheetRows(sharedXml,sheetXml) {
       const raw=c[2]?.match(/<v>([\s\S]*?)<\/v>/)?.[1];if(raw===undefined||raw==='')continue;
       const type=attr(c[1],'t')||'';let value;
       if(type==='s') {if(!/^\d+$/.test(raw)||Number(raw)>=shared.length)throw new Error('SHARED_INDEX');value=shared[Number(raw)];}
-      else if(type==='str') value=textXml(raw);
+      else if(type==='str') {if(col==='C'||col==='N')throw new Error('ID_NAO_TEXTO');value=textXml(raw);}
       else if(type==='') {if(col==='C'||col==='N')throw new Error('ID_NAO_TEXTO');value=col==='B'?dateSerial(raw):'HIJKL'.includes(col)?decimal(raw):col==='G'&&/^\d+\.0+$/.test(raw)?raw.split('.')[0]:raw;}
       else throw new Error('CELL_TYPE');
       mapped[col]=value;

@@ -11,4 +11,5 @@ test('extração aceita texto e centavos exatos e recusa ID numérico',()=>{
   const xml=`<worksheet><row r="5">${header}</row><row r="6">${cells}</row></worksheet>`;
   const rows=extractSheetRows(shared,xml);const result=normalizeSheetSales(rows,'2026-12-15T20:00:00Z');assert.equal(result.rows[0].order_id,values[13]);assert.equal(result.rows[0].net,'11.00');
   assert.throws(()=>extractSheetRows(shared,xml.replace('t="s"><v>13</v>','><v>13</v>')),/ID_NAO_TEXTO/);
+  assert.throws(()=>extractSheetRows(shared,xml.replace('t="s"><v>13</v>','t="str"><v>13</v>')),/ID_NAO_TEXTO/);
 });
