@@ -2,6 +2,8 @@
 
 O painel usa a planilha privada **Rocha Pro | Base privada de vendas**, aba **Pedidos**. A linha 5 hoje contém Data e hora, Pedido ML, SKU, Produto, Situação no ML, Qtd., Bruto, Tarifa ML, Frete, Após tarifas, Líquido ML e Conta no total?. Não alterar as colunas originais nem inserir dados reais no repositório. O importador atual ainda usa CSV canônico; a leitura direta/agendada do Google Sheets ainda não está implementada.
 
+O adaptador local `interno/src/sheets-sales.mjs` prepara um lote a partir dos valores formatados B:N da aba Pedidos, com `ID estável da linha` na coluna N. Antes de usá-lo, o processo que lê a planilha deve verificar pelos metadados de célula que os IDs de pedido e linha são texto na origem: valores formatados, sozinhos, não comprovam isso. O adaptador valida os estados e a coluna de inclusão, valores, datas, identidades duplicadas e a aritmética; ele não busca a planilha e não faz carga. Novas situações são recusadas até revisão. `scripts/extract_sheet_xlsx.mjs` extrai somente as colunas necessárias de uma cópia XLSX privada, verifica cabeçalhos e recusa IDs numéricos e centavos inexatos. A extração não faz carga; manter os arquivos de entrada e saída fora do Git e reconciliar a origem antes de aplicar o lote.
+
 ## Vendas — uma linha por item identificável
 
 | Informação | Regra |
