@@ -6,7 +6,7 @@ export async function supabaseSalesData(env, fetcher = fetch) {
   try {
     const end = dayInSaoPaulo();
     const start = shiftDay(end,-59);
-    const result = await supabaseRpc(env,'rocha_sales_snapshot',{p_start:start,p_end:end},env.SUPABASE_READER_TOKEN,fetcher);
+    const result = await supabaseRpc(env,env.AUTH_SESSION_STORE==='durable'?'rocha_authenticated_sales_snapshot':'rocha_sales_snapshot',{p_start:start,p_end:end},env.SUPABASE_READER_TOKEN,fetcher);
     if (!result || !Array.isArray(result.rows) || !result.as_of || !Number.isFinite(Date.parse(result.as_of))) throw new Error('INVALID');
     const orders = result.rows.map(row => {
       if (typeof row.order_id !== 'string' || typeof row.line_id !== 'string' || typeof row.sku !== 'string' || typeof row.product !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.sale_day) || row.sale_day < start || row.sale_day > end || !Number.isSafeInteger(row.quantity) || row.quantity < 1 || !['paid','cancelled','returned','refunded','pending'].includes(row.status)) throw new Error('INVALID');
@@ -23,7 +23,7 @@ export async function supabaseSalesData(env, fetcher = fetch) {
     });
     let stock=null,stockAsOf=null,stockError='';
     try {
-      const snapshot=await supabaseRpc(env,'rocha_stock_snapshot',{},env.SUPABASE_READER_TOKEN,fetcher);
+      const snapshot=await supabaseRpc(env,env.AUTH_SESSION_STORE==='durable'?'rocha_authenticated_stock_snapshot':'rocha_stock_snapshot',{},env.SUPABASE_READER_TOKEN,fetcher);
       if(snapshot.as_of===null && snapshot.rows===null) stockError='Estoque ainda não sincronizado.';
       else {
         if(!Array.isArray(snapshot.rows)||!snapshot.as_of||!Number.isFinite(Date.parse(snapshot.as_of)))throw new Error('INVALID_STOCK');

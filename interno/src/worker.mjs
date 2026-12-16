@@ -7,7 +7,10 @@ import {meliConnectionPage} from './meli-ui.mjs';
 import {authenticateUser,allowedUser,supabaseOrigin,acceptInvitation} from './supabase-server.mjs';
 import {invitationPage} from './invitation.mjs';
 import {selectedKitPhotos} from './kit-photos.mjs';
+import {importForm,importSalesOnce} from './sales-import-once.mjs';
 export {MercadoLivreConnection} from './meli-oauth.mjs';
+export {SupabaseSession} from './supabase-session.mjs';
+import {storeSupabaseSession, checkSupabaseSession, getSupabaseToken, deleteSupabaseSession} from './supabase-session.mjs';
 const COOKIE = '__Host-rochapro_session';
 const SESSION_SECONDS = 8 * 60 * 60;
 const encoder = new TextEncoder();
@@ -145,10 +148,13 @@ async function readSession(request, secret, env) {
     if (!['admin', 'staff'].includes(payload.role) || !Number.isSafeInteger(payload.expires) || payload.expires <= Date.now()) return null;
     if(env.AUTH_PROVIDER==='supabase') {
       if(payload.provider!=='supabase' || payload.project!==supabaseOrigin(env))return null;
-      return allowedUser(env,payload.sub);
+      const role=allowedUser(env,payload.sub);
+      if (!role || (env.AUTH_SESSION_STORE==='durable' && !/^[A-Za-z0-9_-]{43}$/.test(payload.sid||''))) return null;
+      if (env.AUTH_SESSION_STORE==='durable' && !(await checkSupabaseSession(env,payload.sid,payload.sub))) return null;
+      return {role, sid:payload.sid, sub:payload.sub};
     }
     if(payload.provider)return null;
-    return payload.role;
+    return {role:payload.role};
   } catch {
     return null;
   }
@@ -224,12 +230,13 @@ export default {
       if (!asset.ok) return new Response('Não encontrado', { status: 404, headers: headers('text/plain; charset=utf-8') });
       return new Response(request.method === 'HEAD' ? null : asset.body, { headers: { ...headers(brandFiles.get(url.pathname)), 'Cache-Control': 'public, max-age=3600' } });
     }
-    if (url.pathname === '/convite' && realLogin) {
+    if (['/convite','/recuperar-senha'].includes(url.pathname) && realLogin) {
+      const recovery = url.pathname === '/recuperar-senha';
       const responseHeaders = headers('text/html; charset=utf-8');
       responseHeaders['Referrer-Policy'] = 'same-origin';
       if (request.method === 'GET') {
         const nonce = base64url(crypto.getRandomValues(new Uint8Array(16)));
-        return new Response(invitationPage(nonce), {headers:{...headers('text/html; charset=utf-8',nonce),'Referrer-Policy':'same-origin'}});
+        return new Response(invitationPage(nonce,recovery), {headers:{...headers('text/html; charset=utf-8',nonce),'Referrer-Policy':'same-origin'}});
       }
       if (request.method !== 'POST') return new Response(null,{status:405,headers:responseHeaders});
       if (request.headers.get('Origin') !== url.origin || !sameOrigin(request)) return new Response(null,{status:403,headers:responseHeaders});
@@ -240,7 +247,7 @@ export default {
       if (body.length > 2048) return new Response(null,{status:400,headers:responseHeaders});
       let data; try { data = JSON.parse(body); } catch { return new Response(null,{status:400,headers:responseHeaders}); }
       if (!data || typeof data.token_hash !== 'string' || typeof data.password !== 'string') return new Response(null,{status:400,headers:responseHeaders});
-      const ok = await acceptInvitation(env,data.token_hash,data.password);
+      const ok = await acceptInvitation(env,data.token_hash,data.password,fetch,recovery?'recovery':'invite');
       return new Response(null,{status:ok ? 204 : 400,headers:responseHeaders});
     }
     if (url.pathname === '/login' && request.method === 'GET') return loginPage(false,realLogin);
@@ -259,15 +266,46 @@ export default {
       if(realLogin && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254))return loginPage(true,true);
       const role = realLogin?await authenticateUser(env,email,password):await passwordRole(password, env);
       if (!role) return loginPage(true,realLogin);
+      if (realLogin && env.AUTH_SESSION_STORE==='durable') {
+        if (!env.SUPABASE_SESSIONS || !/^[a-f0-9]{64}$/.test(env.SUPABASE_WORKER_KEY||'')) return loginPage(true,true);
+        const sid=base64url(crypto.getRandomValues(new Uint8Array(32)));
+        try { await storeSupabaseSession(env,sid,role.sub,role.upstream,Date.now()+SESSION_SECONDS*1000); } catch { return loginPage(true,true); }
+        delete role.upstream;
+        role.sid=sid;
+      }
       const token = await createSession(role, env.SESSION_SECRET);
       return redirect('/', `${COOKIE}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${SESSION_SECONDS}`);
     }
-    const role = await readSession(request, env.SESSION_SECRET,env);
+    const identity = await readSession(request, env.SESSION_SECRET,env);
+    const role = identity?.role || null;
+    if (url.pathname === '/admin/importacao') {
+      if (env.ONE_TIME_SALES_IMPORT!=='enabled' || env.AUTH_PROVIDER!=='supabase' || env.AUTH_SESSION_STORE!=='durable') return new Response('Não encontrado',{status:404,headers:headers('text/plain; charset=utf-8')});
+      if (!role) return redirect('/login');
+      if (role!=='admin') return new Response('Acesso não permitido',{status:403,headers:headers('text/plain; charset=utf-8')});
+      if (request.method==='GET') return page('Importação única',importForm);
+      if (request.method!=='POST') return new Response('Método não permitido',{status:405,headers:{...headers('text/plain; charset=utf-8'),Allow:'GET, POST'}});
+      if (!sameOrigin(request) || (!request.headers.get('Origin') && request.headers.get('Sec-Fetch-Site')!=='same-origin')) return new Response('Origem inválida',{status:403,headers:headers('text/plain; charset=utf-8')});
+      try {
+        const token=await getSupabaseToken(env,identity.sid,identity.sub);
+        const result=await importSalesOnce(request,env,token);
+        const message=result.replayed?'Este lote já havia sido importado.':`Registros aplicados: ${result.applied}.`;
+        return page('Importação concluída',`<h1>Importação concluída</h1><p>${message}</p>`);
+      } catch {return page('Importação indisponível','<h1>Importação não concluída</h1><p>Confira o arquivo e tente novamente.</p>',400);}
+    }
     if (url.pathname === '/api/vendas') {
       const jsonHeaders = headers('application/json; charset=utf-8');
       if (!role) return new Response(JSON.stringify({error:'Sessão expirada. Entre novamente.'}), {status:401,headers:jsonHeaders});
       if (request.method !== 'GET') return new Response(JSON.stringify({error:'Método não permitido.'}), {status:405,headers:{...jsonHeaders,Allow:'GET'}});
-      const data=await salesData(env);
+      let salesEnv=env;
+      if (env.SALES_SOURCE==='supabase' && env.AUTH_SESSION_STORE==='durable') {
+        try {
+          const token=await getSupabaseToken(env,identity.sid,identity.sub);
+          salesEnv={...env,SUPABASE_READER_TOKEN:token};
+        } catch {
+          return new Response(JSON.stringify({mode:'error',message:'Não foi possível atualizar a fonte privada. Entre novamente se a sessão tiver expirado.',orders:null,stock:null,asOf:null}),{headers:jsonHeaders});
+        }
+      }
+      const data=await salesData(salesEnv);
       if(data.mode==='live' && env.SALES_SOURCE==='supabase')data.photos=await selectedKitPhotos(env,data);
       return new Response(JSON.stringify(data), {headers:jsonHeaders});
     }
@@ -280,6 +318,7 @@ export default {
     }
     if (url.pathname === '/logout' && request.method === 'POST') {
       if (!sameOrigin(request)) return new Response('Origem inválida', { status: 403, headers: headers('text/plain; charset=utf-8') });
+      if (env.AUTH_SESSION_STORE==='durable' && identity.sid) { try { await deleteSupabaseSession(env,identity.sid); } catch {} }
       return redirect('/login', `${COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`);
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Método não permitido', { status: 405, headers: headers('text/plain; charset=utf-8') });
