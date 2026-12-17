@@ -44,7 +44,7 @@ test('login oferece recuperação pública; confirmação não repete o envio e 
   assert.equal(endpoint.searchParams.get('redirect_to'),origin + '/recuperar-senha');
   assert.deepEqual(JSON.parse(calls[0].init.body),{email:'user@example.test'});
   assert.equal(calls[0].init.headers.apikey,env.SUPABASE_API_KEY);
-  assert.equal(calls[0].init.redirect,'error');
+  assert.equal(calls[0].init.redirect,'manual');
   const confirmation = await worker.fetch(new Request(origin + sent.headers.get('Location')),env);
   const html = await confirmation.text();
   assert.match(html,/Se este e-mail tiver uma conta/);
@@ -72,20 +72,31 @@ test('solicitação recusa origem externa, campos inválidos, excesso de tentati
 
 test('erros do provedor não revelam contas, credenciais ou detalhes internos', async t => {
   const env = recoveryEnv();
+  const diagnostics=[];
+  t.mock.method(console,'warn',(...args)=>diagnostics.push(args));
   for (const status of [200,400,422]) {
     t.mock.method(globalThis,'fetch',async()=>new Response('private upstream details',{status}));
     const response = await worker.fetch(requestLink('unknown@example.test'),env);
     assert.equal(response.status,303);
     assert.equal(response.headers.get('Location'),recoveryPath+'?enviado=1');
   }
-  for (const status of [401,403,500,429]) {
-    t.mock.method(globalThis,'fetch',async()=>new Response('private upstream details',{status}));
+  for (const status of [302,401,403,500,429]) {
+    t.mock.method(globalThis,'fetch',async()=>new Response('private upstream details',{status,headers:{Location:'https://unrelated.example'}}));
     const response = await worker.fetch(requestLink('user@example.test'),env);
     assert.equal(response.status,status===429?429:503);
     assert.doesNotMatch(await response.text(),/private upstream|synthetic-private-key|user@example/);
   }
   assert.equal(await requestPasswordRecovery(env,'user@example.test',origin,async()=>{throw new Error('private');}),'unavailable');
   assert.equal(await requestPasswordRecovery(env,'user@example.test','http://unsafe.example',async()=>{throw new Error('must not call');}),'unavailable');
+  assert.deepEqual(diagnostics,[
+    ['password_recovery_unavailable',{reason:'upstream',status:302}],
+    ['password_recovery_unavailable',{reason:'upstream',status:401}],
+    ['password_recovery_unavailable',{reason:'upstream',status:403}],
+    ['password_recovery_unavailable',{reason:'upstream',status:500}],
+    ['password_recovery_unavailable',{reason:'network',status:0}],
+    ['password_recovery_unavailable',{reason:'configuration',status:0}],
+  ]);
+  assert.doesNotMatch(JSON.stringify(diagnostics),/private upstream|synthetic-private-key|user@example|private|unsafe/);
 });
 
 test('recuperação fica indisponível no login legado e não abre acesso privado', async () => {

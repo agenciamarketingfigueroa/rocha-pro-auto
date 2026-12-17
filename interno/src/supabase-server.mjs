@@ -8,7 +8,7 @@ export function supabaseOrigin(env) {
 export async function supabaseRpc(env, name, body, token, fetcher = fetch) {
   if (!env.SUPABASE_API_KEY || !token) throw new Error('SUPABASE_CONFIG');
   const response = await fetcher(`${supabaseOrigin(env)}/rest/v1/rpc/${name}`, {
-    method:'POST', redirect:'error', signal:AbortSignal.timeout(20000),
+    method:'POST', redirect:'manual', signal:AbortSignal.timeout(20000),
     headers:{apikey:env.SUPABASE_API_KEY, Authorization:`Bearer ${token}`, 'Content-Type':'application/json', ...(env.AUTH_SESSION_STORE==='durable' && env.SUPABASE_WORKER_KEY ? {'x-rocha-capability':env.SUPABASE_WORKER_KEY} : {})},
     body:JSON.stringify(body),
   });
@@ -27,7 +27,7 @@ export function allowedUser(env, id) {
 export async function authenticateUser(env, email, password, fetcher = fetch) {
   try {
     const response = await fetcher(`${supabaseOrigin(env)}/auth/v1/token?grant_type=password`, {
-      method:'POST', redirect:'error', signal:AbortSignal.timeout(15000),
+      method:'POST', redirect:'manual', signal:AbortSignal.timeout(15000),
       headers:{apikey:env.SUPABASE_API_KEY, 'Content-Type':'application/json'},
       body:JSON.stringify({email,password}),
     });
@@ -47,23 +47,31 @@ export async function authenticateUser(env, email, password, fetcher = fetch) {
   } catch { return null; }
 }
 
+function recoveryFailure(reason, status = 0) {
+  // Fixed categories and HTTP status only: no email, body, key, URL or exception.
+  console.warn('password_recovery_unavailable', {reason,status});
+  return 'unavailable';
+}
+
 // Only the Worker contacts Auth. Never forward upstream bodies or keys to the browser.
 export async function requestPasswordRecovery(env, email, siteOrigin, fetcher = fetch) {
+  let stage = 'configuration';
   try {
     const site = new URL(siteOrigin);
-    if (site.protocol !== 'https:' || site.origin !== siteOrigin || !env.SUPABASE_API_KEY) return 'unavailable';
+    if (site.protocol !== 'https:' || site.origin !== siteOrigin || !env.SUPABASE_API_KEY) return recoveryFailure('configuration');
     const endpoint = new URL(`${supabaseOrigin(env)}/auth/v1/recover`);
     endpoint.searchParams.set('redirect_to', `${site.origin}/recuperar-senha`);
+    stage = 'network';
     const response = await fetcher(endpoint.href, {
-      method:'POST', redirect:'error', signal:AbortSignal.timeout(15000),
+      method:'POST', redirect:'manual', signal:AbortSignal.timeout(15000),
       headers:{apikey:env.SUPABASE_API_KEY, 'Content-Type':'application/json'},
       body:JSON.stringify({email}),
     });
     if (response.status === 429) return 'limited';
     // Auth deliberately masks unknown accounts. Keep account-specific validation
     // errors generic too; only a valid recovery token plus allowlisted UUID can reset.
-    return response.ok || [400,422].includes(response.status) ? 'sent' : 'unavailable';
-  } catch { return 'unavailable'; }
+    return response.ok || [400,422].includes(response.status) ? 'sent' : recoveryFailure('upstream',response.status);
+  } catch (error) { return recoveryFailure(stage === 'configuration' ? stage : error?.name === 'TimeoutError' ? 'timeout' : 'network'); }
 }
 
 // The one-time invitation hash is exchanged only on submission, so mail scanners
@@ -74,14 +82,14 @@ export async function acceptInvitation(env, hash, password, fetcher = fetch, typ
     const origin = supabaseOrigin(env);
     const common = {apikey:env.SUPABASE_API_KEY, 'Content-Type':'application/json'};
     const verified = await fetcher(`${origin}/auth/v1/verify`, {
-      method:'POST', redirect:'error', signal:AbortSignal.timeout(15000), headers:common,
+      method:'POST', redirect:'manual', signal:AbortSignal.timeout(15000), headers:common,
       body:JSON.stringify({token_hash:hash,type}),
     });
     if (!verified.ok) return false;
     const result = await verified.json();
     if (!result.access_token || !result.user?.email_confirmed_at || !allowedUser(env,result.user?.id)) return false;
     const updated = await fetcher(`${origin}/auth/v1/user`, {
-      method:'PUT', redirect:'error', signal:AbortSignal.timeout(15000),
+      method:'PUT', redirect:'manual', signal:AbortSignal.timeout(15000),
       headers:{...common,Authorization:`Bearer ${result.access_token}`}, body:JSON.stringify({password}),
     });
     return updated.ok;

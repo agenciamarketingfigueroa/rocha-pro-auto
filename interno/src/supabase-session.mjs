@@ -61,7 +61,7 @@ export class SupabaseSession {
         if(!session || session.expiresAt<=Date.now() || body.sub!==session.sub) {if(session?.expiresAt<=Date.now())await this.ctx.storage.deleteAll();return reply({error:'expired'},401);}
         if(path==='/status')return reply({ok:true});
         if(session.upstream.expiresAt<=Date.now()+60000) {
-          const response=await fetch(`${supabaseOrigin(this.env)}/auth/v1/token?grant_type=refresh_token`,{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),headers:{apikey:this.env.SUPABASE_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.upstream.refresh_token})});
+          const response=await fetch(`${supabaseOrigin(this.env)}/auth/v1/token?grant_type=refresh_token`,{method:'POST',redirect:'manual',signal:AbortSignal.timeout(15000),headers:{apikey:this.env.SUPABASE_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.upstream.refresh_token})});
           if(!response.ok) {if(response.status===400||response.status===401)await this.ctx.storage.deleteAll();return reply({error:'unavailable'},503);}
           const next=await response.json();
           if(typeof next.access_token!=='string'||!next.access_token||typeof next.refresh_token!=='string'||!next.refresh_token||!Number.isFinite(next.expires_in)||next.expires_in<=0||next.user?.id!==session.sub)return reply({error:'unavailable'},503);
