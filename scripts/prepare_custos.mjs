@@ -28,7 +28,7 @@ export async function buildCosts(kits, { partial = false, local = false } = {}) 
   }
   const markers = new Map([
     ['/*__CORE__*/', core.replace(/^export /gm, '')],
-    ['/*__COSTS__*/', costs.replace(/^import .*;\n/m, '').replace(/^export /gm, '')],
+    ['/*__COSTS__*/', costs.replace(/^import .*;\r?\n/m, '').replace(/^export /gm, '')],
     ['/*__QUOTES__*/ []', embedded(quotes)],
     ['/*__KITS__*/ []', embedded(kits.map(({codigo, descricao, composicao}) => ({codigo, descricao, composicao})))],
     ['/*__PARTIAL__*/ true', String(partial)]

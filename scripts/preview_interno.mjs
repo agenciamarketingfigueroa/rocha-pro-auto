@@ -5,7 +5,7 @@ import worker from '../interno/src/worker.mjs';
 
 const root=new URL('../',import.meta.url);
 const origin='http://127.0.0.1:4185';
-const kits=[{codigo:'KIT-DEMO',descricao:'Kit de demonstração da interface',composicao:'DEMO01: 02 PC / DEMO02: 01 PC',imagens:[],pastas_fotos:[],linha:1,anotacao_csv:''}];
+const kits=[{codigo:'KIT19999',descricao:'Kit fictício de demonstração',composicao:'DEMO01: 02 PC / DEMO02: 01 PC',imagens:[],pastas_fotos:[],linha:1,anotacao_csv:''},{codigo:'KIT19998',descricao:'Segundo kit fictício de demonstração',composicao:'DEMO01: 01 PC / DEMO03: 02 PAR',imagens:[],pastas_fotos:[],linha:2,anotacao_csv:''}];
 const lookup=(await readFile(new URL('expedicao/template.html',root),'utf8')).replace('/*__KITS__*/ []',JSON.stringify(kits));
 const purchase=(await readFile(new URL('interno/pedido-compra.html',root),'utf8')).replace('/*__KITS__*/ []',JSON.stringify(kits)).replace('/*__PURCHASE_CORE__*/',(await readFile(new URL('interno/src/purchase-core.mjs',root),'utf8')).replace(/^export /gm,''));
 const env={ADMIN_PASSWORD:'preview-admin',STAFF_PASSWORD:'preview-staff',SESSION_SECRET:'synthetic-preview-session-secret-at-least-32-characters',LOGIN_LIMITER:{limit:async()=>({success:true})},PRIVATE_ASSETS:{fetch:async request=>{

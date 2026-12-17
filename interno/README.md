@@ -36,6 +36,14 @@ Os estilos de `content/interface.mjs` são incorporados no HTML pelo Worker: can
 
 O pedido é um rascunho salvo no armazenamento local do navegador deste aparelho, sem histórico de compras no servidor. O botão Fazer pedido pelo WhatsApp abre uma mensagem para Tigrinho, da Borrachas Rocha, no número +55 31 97160-6904. A mensagem contém saudação informal e apenas os códigos do fornecedor, quantidades e unidades; não inclui códigos ou nomes dos kits. O operador revisa e envia no WhatsApp. Nenhuma mensagem é enviada automaticamente e o rascunho não é apagado ao abrir o WhatsApp.
 
+A seção **Resumo para o grupo de compras** gera uma segunda mensagem com data editável (inicialmente o dia de Brasília), quantidade e identificação dos kits, composição por kit, quantidades multiplicadas e resumo final por código e unidade. **Copiar resumo** permite colar o texto na conversa; **Compartilhar no grupo de compras** abre o WhatsApp para escolher o destinatário e revisar o envio. O formato da mensagem do Tigrinho permanece o mesmo.
+
+O rascunho `rochapro-purchase-v2` guarda também a data e uma cópia das composições conferidas ao adicionar os kits, sem depender de futuras mudanças no catálogo. Adições de peças avulsas ficam identificadas. Alterações ou exclusões posteriores nas linhas aparecem como ajustes na mensagem e impedem que os kits de referência sejam apresentados como kits completos sem ressalva. Composições alteradas durante a seleção também são identificadas. Os totais finais acompanham o pedido efetivo, mantendo PC, PAR e KIT separados.
+
+Rascunhos antigos (`rochapro-purchase-v1`) são preservados e migrados, com aviso de que os kits não foram registrados; não se tenta deduzi-los a partir dos códigos somados. A melhoria registra os kits a partir das novas adições e não recupera a origem dos pedidos antigos. Limpar o pedido reinicia peças, kits e data; abrir, copiar ou compartilhar mensagens não limpa o rascunho.
+
+Publicado em 17/12/2026, versão `958e49f1-1cf1-4898-a74e-a7c1616dda17`, com as variáveis e segredos preservados. Os 32 testes de pedido, interface, autenticação e custos passaram. A geração validou os scripts incorporados no pedido e em custos, incluindo a remoção de imports com quebras de linha do Windows. A prévia com dados fictícios confirmou o texto e a cópia do resumo; a navegação autenticada confirmou a seção publicada. Nenhuma mensagem real foi enviada durante a validação.
+
 ## Prévia sem dados reais
 
 Execute `node scripts/preview_interno.mjs` na raiz e abra http://127.0.0.1:4185. O servidor escuta apenas neste computador, usa credenciais sintéticas e carrega somente kits fictícios. O botão Ver demonstração do painel identifica explicitamente todos os valores como fictícios. A prévia não lê senhas, tokens ou composições reais.
