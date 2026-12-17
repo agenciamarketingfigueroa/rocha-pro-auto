@@ -47,6 +47,25 @@ export async function authenticateUser(env, email, password, fetcher = fetch) {
   } catch { return null; }
 }
 
+// Only the Worker contacts Auth. Never forward upstream bodies or keys to the browser.
+export async function requestPasswordRecovery(env, email, siteOrigin, fetcher = fetch) {
+  try {
+    const site = new URL(siteOrigin);
+    if (site.protocol !== 'https:' || site.origin !== siteOrigin || !env.SUPABASE_API_KEY) return 'unavailable';
+    const endpoint = new URL(`${supabaseOrigin(env)}/auth/v1/recover`);
+    endpoint.searchParams.set('redirect_to', `${site.origin}/recuperar-senha`);
+    const response = await fetcher(endpoint.href, {
+      method:'POST', redirect:'error', signal:AbortSignal.timeout(15000),
+      headers:{apikey:env.SUPABASE_API_KEY, 'Content-Type':'application/json'},
+      body:JSON.stringify({email}),
+    });
+    if (response.status === 429) return 'limited';
+    // Auth deliberately masks unknown accounts. Keep account-specific validation
+    // errors generic too; only a valid recovery token plus allowlisted UUID can reset.
+    return response.ok || [400,422].includes(response.status) ? 'sent' : 'unavailable';
+  } catch { return 'unavailable'; }
+}
+
 // The one-time invitation hash is exchanged only on submission, so mail scanners
 // opening the link cannot consume it. No Supabase session reaches the browser.
 export async function acceptInvitation(env, hash, password, fetcher = fetch, type = 'invite') {

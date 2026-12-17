@@ -1,6 +1,6 @@
 # Área interna online
 
-Preparação local da nova fonte privada de vendas e login individual: veja [Supabase privado](supabase.md). A ativação é explícita; nenhuma carga real ou publicação foi feita nesta etapa. O caminho existente descrito abaixo permanece disponível sem essa ativação.
+O login individual por e-mail e senha foi confirmado ativo no domínio interno em 17/12/2026. Veja o estado verificado e o fluxo **Não sei a senha** em [Supabase privado](supabase.md). O acesso por senhas compartilhadas descrito abaixo é o modo legado, disponível apenas quando o provedor Supabase não está ativado.
 
 A área interna em https://interno.rochaproauto.com.br usa o Worker rochapro-interno. Após entrar, a raiz abre a Central de ferramentas. Composições e fotos são arquivos estáticos vinculados ao Worker. Todas as requisições passam pelo login no servidor, inclusive as fotos: assets.run_worker_first deve permanecer true. Não é necessário ativar R2.
 

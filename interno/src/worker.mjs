@@ -4,7 +4,7 @@ import {salesData} from './sales-api.mjs';
 import {tvPage} from './sales-tv.mjs';
 import {connectionStatus,startMeliAuthorization,finishMeliAuthorization} from './meli-oauth.mjs';
 import {meliConnectionPage} from './meli-ui.mjs';
-import {authenticateUser,allowedUser,supabaseOrigin,acceptInvitation} from './supabase-server.mjs';
+import {authenticateUser,allowedUser,supabaseOrigin,acceptInvitation,requestPasswordRecovery} from './supabase-server.mjs';
 import {invitationPage} from './invitation.mjs';
 import {selectedKitPhotos} from './kit-photos.mjs';
 import {importForm,importSalesOnce} from './sales-import-once.mjs';
@@ -92,8 +92,18 @@ function page(title, body, status = 200) {
 }
 
 function loginPage(error = false, realLogin = false) {
-  if(realLogin) return page('Área interna', `<img src="/brand/logo-horizontal-escuro.svg" width="246" height="62" alt="RochaPro Auto Peças" style="display:block;max-width:100%;height:auto;margin:0 0 24px"><h1>Área interna</h1><p>Entre com seu e-mail e senha individuais.</p>${error?'<p class="error" role="alert">Não foi possível entrar. Confira suas credenciais ou tente novamente.</p>':''}<form method="post" action="/login"><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required autofocus maxlength="254"><label for="password">Senha</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128"><button type="submit">Entrar</button></form>`);
+  if(realLogin) return page('Área interna', `<img src="/brand/logo-horizontal-escuro.svg" width="246" height="62" alt="RochaPro Auto Peças" style="display:block;max-width:100%;height:auto;margin:0 0 24px"><h1>Área interna</h1><p>Entre com seu e-mail e senha individuais.</p>${error?'<p class="error" role="alert">Não foi possível entrar. Confira suas credenciais ou tente novamente.</p>':''}<form method="post" action="/login"><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required autofocus maxlength="254"><label for="password">Senha</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128"><button type="submit">Entrar</button></form><a class="password-help" href="/nao-sei-a-senha" style="display:block;margin-top:16px;padding:12px 18px;border:1px solid #ccc;border-radius:12px;background:#f3f3f3;color:#333;font-weight:700;text-decoration:none">Não sei a senha</a>`);
   return page('Área interna', `<img src="/brand/logo-horizontal-escuro.svg" width="246" height="62" alt="RochaPro Auto Peças" style="display:block;max-width:100%;height:auto;margin:0 0 24px"><h1>Área interna</h1><p>Entre com a senha de administrador ou da equipe.</p>${error ? '<p class="error" role="alert">Senha inválida. Tente novamente.</p>' : ''}<form method="post" action="/login"><label for="password">Senha</label><input id="password" name="password" type="password" inputmode="numeric" autocomplete="current-password" required autofocus maxlength="128"><button type="submit">Entrar</button></form>`);
+}
+
+function recoveryRequestPage(state = '', status = 200) {
+  const messages = {
+    sent: '<p role="status">Se este e-mail tiver uma conta, você receberá um link para definir uma nova senha. Confira também a caixa de spam.</p>',
+    invalid: '<p class="error" role="alert">Informe um e-mail válido.</p>',
+    unavailable: '<p class="error" role="alert">Não foi possível solicitar o link agora. Tente novamente em alguns minutos. Se o problema continuar, fale com o administrador.</p>',
+    limited: '<p class="error" role="alert">Aguarde um minuto antes de solicitar outro link.</p>',
+  };
+  return page('Recuperar acesso', `<img src="/brand/logo-horizontal-escuro.svg" width="246" height="62" alt="RochaPro Auto Peças" style="display:block;max-width:100%;height:auto;margin:0 0 24px"><h1>Não sei a senha</h1>${messages[state] || '<p>Informe o e-mail do seu acesso para receber um link e definir uma nova senha.</p>'}${state === 'sent' ? '' : '<form method="post" action="/nao-sei-a-senha"><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required autofocus maxlength="254"><button type="submit">Enviar link por e-mail</button></form>'}<p><a href="/login">Voltar ao login</a></p>`, status);
 }
 
 function base64url(bytes) {
@@ -229,6 +239,22 @@ export default {
       const asset = await env.PRIVATE_ASSETS.fetch(new Request(`https://assets.internal${url.pathname}`));
       if (!asset.ok) return new Response('Não encontrado', { status: 404, headers: headers('text/plain; charset=utf-8') });
       return new Response(request.method === 'HEAD' ? null : asset.body, { headers: { ...headers(brandFiles.get(url.pathname)), 'Cache-Control': 'public, max-age=3600' } });
+    }
+    if (url.pathname === '/nao-sei-a-senha' && realLogin) {
+      if (request.method === 'GET') return recoveryRequestPage(url.searchParams.get('enviado') === '1' ? 'sent' : '');
+      if (request.method !== 'POST') return new Response(null,{status:405,headers:{...headers(),Allow:'GET, POST'}});
+      if (request.headers.get('Origin') !== url.origin || !sameOrigin(request)) return new Response(null,{status:403,headers:headers()});
+      const {success} = await env.LOGIN_LIMITER.limit({key:request.headers.get('CF-Connecting-IP') || 'unknown'});
+      if (!success) return recoveryRequestPage('limited',429);
+      if (!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/x-www-form-urlencoded') || Number(request.headers.get('Content-Length')) > 2048) return recoveryRequestPage('invalid',400);
+      const body = await request.text();
+      if (body.length > 2048) return recoveryRequestPage('invalid',400);
+      const email = new URLSearchParams(body).get('email')?.trim() || '';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return recoveryRequestPage('invalid',400);
+      const result = await requestPasswordRecovery(env,email,url.origin);
+      if (result === 'limited') return recoveryRequestPage('limited',429);
+      if (result !== 'sent') return recoveryRequestPage('unavailable',503);
+      return redirect('/nao-sei-a-senha?enviado=1');
     }
     if (['/convite','/recuperar-senha'].includes(url.pathname) && realLogin) {
       const recovery = url.pathname === '/recuperar-senha';
