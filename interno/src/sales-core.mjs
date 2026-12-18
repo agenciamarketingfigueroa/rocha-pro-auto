@@ -124,13 +124,14 @@ export function demoSales(end = dayInSaoPaulo(), privateSales=false) {
     {id:'DEMO-RANGER',sku:'DEMO-006',title:'Kit de suspensão · Ranger',quantity:0},
   ];
   const orders = [];
+  const demoStates = ['SP','SP','SP','MG','MG','RJ','PR','SC','BA','GO','ES','RS'];
   for (let d=0;d<60;d++) {
     const count = 3 + (d*7%9) + (d < 30 ? 2 : 0);
     for(let n=0;n<count;n++) {
       const product = products[(d+n*2)%products.length];
       const quantity = n%4===0 ? 2 : 1;
       const unitPrice = 95 + (d+n)%8*23;
-      orders.push({id:`DEMO-${d}-${n}`,day:shiftDay(end,-d),currency:'BRL',status:n===5 && d%4===0?'cancelled':'paid',gross:quantity*unitPrice,items:[{...product,quantity,unitPrice}]});
+      orders.push({id:`DEMO-${d}-${n}`,day:shiftDay(end,-d),destinationState:demoStates[(d+n)%demoStates.length],currency:'BRL',status:n===5 && d%4===0?'cancelled':'paid',gross:quantity*unitPrice,items:[{...product,quantity,unitPrice}]});
     }
   }
   if(privateSales)for(const order of orders) {

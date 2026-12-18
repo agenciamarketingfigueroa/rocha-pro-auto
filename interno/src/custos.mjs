@@ -24,6 +24,12 @@ export function pricesFor(index, code) {
   return [];
 }
 
+export function quoteLocation(quote) {
+  if (Number.isSafeInteger(quote.pagina) && quote.pagina > 0) return 'Página ' + quote.pagina;
+  if (Number.isSafeInteger(quote.foto) && quote.foto > 0) return 'Foto ' + quote.foto;
+  return 'Origem não informada';
+}
+
 function costPart(raw, index) {
   // Keep letter suffixes and PU as part of the supplier reference.
   const specification = raw.replace(/\s*\((?:BORRACHAS\s+)?ROCHA\)\s*$/i, '');

@@ -7,6 +7,10 @@ export async function supabaseSalesData(env, fetcher = fetch) {
     const end = dayInSaoPaulo();
     const start = shiftDay(end,-59);
     const result = await supabaseRpc(env,env.AUTH_SESSION_STORE==='durable'?'rocha_authenticated_sales_snapshot':'rocha_sales_snapshot',{p_start:start,p_end:end},env.SUPABASE_READER_TOKEN,fetcher);
+    // An empty database is distinct from an empty period: the former has no
+    // observation timestamp and must not be presented as zero sales or as a
+    // temporary failure. A timestamped snapshot with no rows is a valid period.
+    if (result && result.as_of === null && Array.isArray(result.rows) && result.rows.length === 0) return {mode:'disconnected',message:'A fonte de vendas está conectada, mas ainda não recebeu uma carga de dados. Importe uma base de vendas validada para preencher o painel.',orders:null,stock:null,asOf:null};
     if (!result || !Array.isArray(result.rows) || !result.as_of || !Number.isFinite(Date.parse(result.as_of))) throw new Error('INVALID');
     const orders = result.rows.map(row => {
       if (typeof row.order_id !== 'string' || typeof row.line_id !== 'string' || typeof row.sku !== 'string' || typeof row.product !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.sale_day) || row.sale_day < start || row.sale_day > end || !Number.isSafeInteger(row.quantity) || row.quantity < 1 || !['paid','cancelled','returned','refunded','pending'].includes(row.status)) throw new Error('INVALID');

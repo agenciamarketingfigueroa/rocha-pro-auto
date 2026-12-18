@@ -106,3 +106,20 @@ test('three individual accounts use explicit UUID roles; unconfirmed accounts an
   assert.equal(await authenticateUser(configured,'user@example.test','synthetic-password',async()=>{throw new Error('private upstream error');}),null);
   const unavailable=await worker.fetch(new Request(origin+'/api/vendas'),{...env,AUTH_PROVIDER:'unknown'});assert.equal(unavailable.status,503);
 });
+
+test('a database without an import is distinguished from an empty sales period',async()=>{
+  const noImport=await supabaseSalesData(env,async()=>Response.json({as_of:null,rows:[]}));
+  assert.equal(noImport.mode,'disconnected');
+  assert.match(noImport.message,/ainda não recebeu uma carga/);
+  assert.equal(noImport.orders,null);
+
+  const noSalesInPeriod=await supabaseSalesData(env,async(url)=>String(url).includes('stock_snapshot')
+    ? Response.json({as_of:null,rows:null})
+    : Response.json({as_of:'2026-12-15T23:12:58.045Z',rows:[]}));
+  assert.equal(noSalesInPeriod.mode,'live');
+  assert.deepEqual(noSalesInPeriod.orders,[]);
+
+  const inconsistent=await supabaseSalesData(env,async()=>Response.json({as_of:null,rows:[{}]}));
+  assert.equal(inconsistent.mode,'error');
+  assert.equal(inconsistent.orders,null);
+});

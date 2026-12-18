@@ -52,6 +52,27 @@ export function salesDashboardClient(privateSales=false) {
     return all.filter(row=>(state==='all' || state==='priority'&&['zero','low'].includes(row.state) || row.state===state) && `${row.title} ${row.sku} ${row.id}`.toLocaleLowerCase('pt-BR').includes(search));
   }
 
+
+  function renderGeography(ready, start, end) {
+    $('geo-mode').textContent=data.mode==='demo'?'Demonstração · dados fictícios':'Brasil · por UF';
+    const paths=[...document.querySelectorAll('.brazil-map [data-uf]')];
+    const result=ready?salesByState(data.orders,start,end):null;
+    const ranking=result?Object.entries(result.counts).sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0])):[];
+    const max=ranking[0]?.[1] || 1;
+    const names=Object.fromEntries(paths.map(path=>[path.dataset.uf,path.dataset.name]));
+    for(const path of paths) {
+      const count=result?.counts[path.dataset.uf] || 0;
+      path.style.fill=count ? (count/max>.65?'#ba080e':count/max>.3?'#e14347':'#f39b9d') : '#d9d9d6';
+      const text=!result?'dados indisponíveis':count?`${number(count)} pedido${count===1?'':'s'} identificado${count===1?'':'s'}`:result.unknown?'nenhuma venda identificada; há pedidos sem destino': 'nenhum pedido no período';
+      path.querySelector('title').textContent=path.dataset.name+': '+text;
+    }
+    $('geo-states').textContent=result && (!result.total || result.located)?number(ranking.length):'—';
+    $('geo-orders').textContent=result && (!result.total || result.located)?number(result.located):'—';
+    $('geo-list').className=ranking.length?'':'geo-empty';
+    $('geo-list').innerHTML=ranking.length?`<ol class="geo-list">${ranking.map(([uf,count])=>`<li class="geo-row"><b>${uf}</b><span>${escape(names[uf])}</span><strong>${number(count)} pedido${count===1?'':'s'}</strong></li>`).join('')}</ol>`:!result?'Aguardando dados de vendas.':result.total?'A fonte de vendas ainda não informa o estado de destino dos pedidos.':'Nenhum pedido pago no período selecionado.';
+    $('geo-coverage').textContent=!result?'Os destinos aparecerão quando estiverem disponíveis na fonte de vendas.':result.unknown?`${number(result.unknown)} de ${number(result.total)} pedido${result.total===1?'':'s'} sem UF de destino identificada. O mapa pode estar incompleto.`:'Contagem por pedido pago. Cores mais fortes indicam mais pedidos no período.';
+  }
+
   function renderStock() {
     $('estoque').hidden=privateSales;
     $('export').hidden=privateSales;
@@ -107,6 +128,7 @@ export function salesDashboardClient(privateSales=false) {
       const previous=ready?salesSummary(data.orders,shiftDay(range.start,-days),shiftDay(range.start,-1),true):{};
       kpi('received',summary.net??null,previous.net??null,true);kpi('fee',summary.fee??null,previous.fee??null,true);kpi('shipping',summary.sellerShipping??null,previous.sellerShipping??null,true);
     }
+    renderGeography(ready,range.start,range.end);
     renderStock();
     $('last-update').textContent=demo?'Demonstração com dados fictícios · nenhuma sincronização realizada':data.asOf?(privateSales?'Dados da planilha atualizados em ':'Dados consultados em ')+new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'medium',timeZone:'America/Sao_Paulo'}).format(new Date(data.asOf))+' · Brasília':'Nenhuma sincronização realizada';
   }

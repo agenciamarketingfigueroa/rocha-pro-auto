@@ -24,7 +24,7 @@ summary{cursor:pointer}details>p{margin:12px 0}textarea{min-height:85px;display:
 <header><img src="../assets/identidade-visual/01-marca/logo-horizontal-claro.svg" alt="RochaPro Auto Peças"></header>
 <main>
 <h1>Custos de peças e kits</h1>
-<p class="lead">Borrachas Rocha · Preços unitários dos orçamentos de novembro de 2026.</p>
+<p class="lead">Borrachas Rocha · Preços unitários e histórico dos orçamentos cadastrados.</p>
 <section class="panel">
 <form id="search"><div class="field"><label for="type">Buscar por</label><select id="type"><option value="auto">Peça ou kit</option><option value="piece">Código do fornecedor</option><option value="kit">Código do kit</option></select></div>
 <div class="field"><label for="code">Código</label><input id="code" placeholder="Ex.: 0912, 0805 PU ou KIT10006" required autocomplete="off"></div><button>Buscar custo</button></form>
@@ -87,11 +87,11 @@ function pieceView(history) {
   const latest=history[0];
   const box=panel('Peça '+latest.codigo);
   box.append(el('p',latest.descricao),el('p',money(latest.centavos)+' / '+latest.unidade,'price'),
-    el('p','Última cotação · '+date(latest.data)+' · Orçamento '+latest.documento+' · Foto '+latest.foto+' · Quantidade cotada: '+latest.quantidadeCotada+' '+latest.unidade,'meta'));
+    el('p','Última cotação · '+date(latest.data)+' · Orçamento '+latest.documento+' · '+quoteLocation(latest)+' · Quantidade cotada: '+latest.quantidadeCotada+' '+latest.unidade,'meta'));
   if(history.length>1) {
     const details=el('details');
     details.append(el('summary','Histórico de cotações'));
-    table(details,['Data','Orçamento','Foto','Qtd. cotada','Custo unitário'], history.map(q=>[date(q.data),q.documento,String(q.foto),q.quantidadeCotada+' '+q.unidade,money(q.centavos)+' / '+q.unidade]));
+    table(details,['Data','Orçamento','Origem','Qtd. cotada','Custo unitário'], history.map(q=>[date(q.data),q.documento,quoteLocation(q),q.quantidadeCotada+' '+q.unidade,money(q.centavos)+' / '+q.unidade]));
     box.append(details);
   }
 }
@@ -103,7 +103,7 @@ function kitView(title, description, composition) {
   const rows=calc.lines.map(line=>{
     const q=line.quote;
     const item=el('div',line.code || line.raw);
-    if(q) item.append(el('small',q.descricao),el('small',date(q.data)+' · Orç. '+q.documento+' · Foto '+q.foto));
+    if(q) item.append(el('small',q.descricao),el('small',date(q.data)+' · Orç. '+q.documento+' · '+quoteLocation(q)));
     if(line.issue) item.append(el('small',line.raw+' · '+line.issue,'issue'));
     return [item,line.quantity ? line.quantity+' '+line.unit : 'A conferir',q ? money(q.centavos)+' / '+q.unidade : '—',line.subtotal===null ? 'Pendente' : money(line.subtotal)];
   });
