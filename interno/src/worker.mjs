@@ -18,6 +18,7 @@ const publicSite = 'https://rochaproauto.com.br';
 const brandFiles = new Map([
   ['/brand/logo-horizontal-claro.svg', 'image/svg+xml'],
   ['/brand/logo-horizontal-escuro.svg', 'image/svg+xml'],
+  ['/brand/logo-monocromatico-claro.svg', 'image/svg+xml'],
   ['/brand/favicon.svg', 'image/svg+xml'],
   ['/brand/pwa-192.png', 'image/png'],
   ['/brand/pwa-512.png', 'image/png'],

@@ -122,6 +122,7 @@ test('iPhone icons, manifest and logos are available before login while kit file
     ['/brand/favicon.svg', 'image/svg+xml'],
     ['/brand/logo-horizontal-claro.svg', 'image/svg+xml'],
     ['/brand/logo-horizontal-escuro.svg', 'image/svg+xml'],
+    ['/brand/logo-monocromatico-claro.svg', 'image/svg+xml'],
   ]) {
     const response = await worker.fetch(request(path), state.env);
     assert.equal(response.status, 200, path);

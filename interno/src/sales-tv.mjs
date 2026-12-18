@@ -1,4 +1,5 @@
 import * as core from './sales-core.mjs';
+import {sharedSalesSource,tvSource} from './sales-client-sources.generated.mjs';
 const {periodRange,dayInSaoPaulo,inventoryRows,productRanking,tvStockState}=core;
 
 export function tvSlides(data,days=7,minimum=3,pageSize=6) {
@@ -20,11 +21,40 @@ export function tvSlides(data,days=7,minimum=3,pageSize=6) {
     });
     for(const [index,items] of chunks(current,pageSize).entries())slides.push({key:`inventory-${index}`,type:'inventory',label:current.length>pageSize?`Estoque ${index+1}`:'Estoque',title:'Kits e composição.',items,offset:index*pageSize,total:current.length});
   }
+  const audience=ready && data.source==='supabase'?tvMarketingSnapshot(data):null;
+  if(audience && [audience.visits,audience.conversion,audience.active,audience.inactive,audience.pending,audience.qualityIssues].some(value=>value!==null)) slides.push({key:'audience',type:'audience',label:'Audiência',title:'Visibilidade e anúncios.'});
   if(data.source!=='supabase') {
     for(const [index,items] of chunks(priorities,pageSize).entries()) slides.push({key:`restock-${index}`,type:'restock',label:priorities.length>pageSize?`Reposição ${index+1}`:'Reposição',title:'O que precisa voltar à prateleira.',items,total:priorities.length,offset:index*pageSize});
     slides.push({key:'stock',type:'stock',label:'Estoque',title:'Disponibilidade para vender.',rows});
   }
   return slides;
+}
+
+// Only a confirmed RochaPro-scoped source can populate these optional metrics.
+// The daily visit/conversion window and observation date must come from the source.
+export function tvMarketingSnapshot(data) {
+  const m=data?.marketing;
+  if(!m || m.scope!=='rochapro' || typeof m.source!=='string' || !m.source.trim() || m.source.length>80 ||
+     typeof m.observedAt!=='string' || !Number.isFinite(Date.parse(m.observedAt))) return null;
+  const count=value=>Number.isSafeInteger(value)&&value>=0?value:null;
+  const percent=value=>typeof value==='number' && Number.isFinite(value) && value>=0 && value<=100?value:null;
+  const day=typeof m.visitDay==='string' && /^\d{4}-\d{2}-\d{2}$/.test(m.visitDay) && !Number.isNaN(Date.parse(m.visitDay)) && new Date(m.visitDay).toISOString().slice(0,10)===m.visitDay?m.visitDay:null;
+  const conversionDefinition=typeof m.conversionDefinition==='string' && m.conversionDefinition.trim() && m.conversionDefinition.length<=120?m.conversionDefinition.trim():null;
+  return {source:m.source.trim(),observedAt:m.observedAt,visitDay:day,visits:day?count(m.visits):null,conversionDefinition,
+    conversion:day&&conversionDefinition?percent(m.conversion):null,active:count(m.active),inactive:count(m.inactive),
+    pending:count(m.pending),qualityIssues:count(m.qualityIssues)};
+}
+
+// The limit is a daily time reference, independent of the device's time zone.
+export function tvDispatchDeadline(now = new Date(), time = '14:30', formatter = new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'})) {
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new Error('Horário inválido');
+  const parts=Object.fromEntries(formatter.formatToParts(now).map(part=>[part.type,part.value]));
+  const [hour,minute]=time.split(':').map(Number);
+  const remaining=(hour*60+minute)*60-(Number(parts.hour)*3600+Number(parts.minute)*60+Number(parts.second));
+  if(remaining<=0)return {closed:true,remainingSeconds:0,label:'Prazo de hoje encerrado'};
+  const minutes=Math.ceil(remaining/60);
+  const hours=Math.floor(minutes/60),rest=minutes%60;
+  return {closed:false,remainingSeconds:remaining,label:`Faltam ${hours}h ${String(rest).padStart(2,'0')}min`};
 }
 
 export function salesTvClient(privateSales=false) {
@@ -33,17 +63,18 @@ export function salesTvClient(privateSales=false) {
   const number=n=>n===null||n===undefined?'—':n.toLocaleString('pt-BR',{maximumFractionDigits:0});
   const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const shortDate=day=>`${day.slice(8,10)}/${day.slice(5,7)}`;
+  const dispatchFormatter=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
   const photo=(sku,kind)=>{
     const key=String(sku||'').trim().toUpperCase();
     const path=data.photos?.[key];
     const valid=typeof path==='string'&&/^\/fotos\/[a-z0-9][a-z0-9._-]*\.webp$/i.test(path);
     return `<span class="kit-photo ${kind}" aria-label="${valid?'Foto do kit':'Foto indisponível'}">${valid?`<img src="${escape(path)}" alt="" loading="eager">`:''}<span class="photo-placeholder">SEM FOTO</span></span>`;
   };
-  let settings={seconds:20,days:7,playing:true};
-  try {const saved=JSON.parse(localStorage.getItem('rochapro.tv.v1'));if(saved){if([10,20,30,60].includes(saved.seconds))settings.seconds=saved.seconds;if([1,7,14,30].includes(saved.days))settings.days=saved.days;if(typeof saved.playing==='boolean')settings.playing=saved.playing;}} catch {}
+  let settings={seconds:20,days:7,playing:true,dispatchTime:'14:30'};
+  try {const saved=JSON.parse(localStorage.getItem('rochapro.tv.v1'));if(saved){if([10,20,30,60].includes(saved.seconds))settings.seconds=saved.seconds;if([1,7,14,30].includes(saved.days))settings.days=saved.days;if(typeof saved.playing==='boolean')settings.playing=saved.playing;if(typeof saved.dispatchTime==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(saved.dispatchTime))settings.dispatchTime=saved.dispatchTime;}} catch {}
   let data={mode:'disconnected',orders:null,stock:null,...(privateSales?{source:'supabase'}:{})};
   let liveData=data;
-  const buildSlides=()=>tvSlides(data,settings.days,3,innerWidth>700&&innerHeight<850?3:6);
+  const buildSlides=()=>tvSlides(data,settings.days,3,innerWidth>700&&innerHeight<850?4:6);
   let slides=buildSlides();
   let index=0;
   let nextAt=Date.now()+settings.seconds*1000;
@@ -64,9 +95,10 @@ export function salesTvClient(privateSales=false) {
   function graph(width=1100,height=300) {
     if(!ready()) return empty('Aguardando os dados de vendas');
     const range=periodRange(settings.days,data.end);
-    const rows=dailySales(data.orders,range.start,range.end);
-    const before=dailySales(data.orders,shiftDay(range.start,-settings.days),shiftDay(range.start,-1));
-    const left=76,right=22,top=20,bottom=34;
+    const rows=dailySales(data.orders,range.start,range.end,privateSales);
+    const before=dailySales(data.orders,shiftDay(range.start,-settings.days),shiftDay(range.start,-1),privateSales);
+    if([...rows,...before].some(row=>row.gross===null)) return '<div class="chart-unavailable">Evolução indisponível: há valores não informados no período.</div>';
+    const left=58,right=16,top=12,bottom=24;
     const max=Math.max(...rows.map(r=>r.gross),...before.map(r=>r.gross),1)*1.1;
     const x=i=>left+(width-left-right)*(rows.length===1?.5:i/(rows.length-1));
     const y=n=>height-bottom-(height-top-bottom)*n/max;
@@ -104,7 +136,7 @@ export function salesTvClient(privateSales=false) {
     let html='';
     if(slide.type==='overview') {
       html=`<div class="overview"><article class="card hero"><span class="eyebrow">Vendas brutas · linha RochaPro</span><strong class="hero-value">${money(s.gross)}</strong><h2>O resultado do período</h2><div class="hero-delta">${delta(s.gross,p.gross)}</div><p>Produtos RochaPro em pedidos pagos.<br>Valores brutos, sem frete.</p><div class="hero-bottom"><span>Receita recebida</span><strong>—</strong><small>Aguardando conciliação financeira</small></div></article><div class="overview-right"><div class="metrics three">${metric('Pedidos pagos',number(s.orders),delta(s.orders,p.orders))}${metric('Ticket médio',money(s.ticket),delta(s.ticket,p.ticket))}${metric('Unidades vendidas',number(s.units),'Somente produtos RochaPro')}</div><article class="card graph-card"><div class="card-heading"><h2>Evolução das vendas</h2><span>Bruto por dia · R$</span></div><div class="graph">${graph()}</div><div class="legend"><span class="current">Período selecionado</span><span>Período anterior</span></div></article></div></div><div class="metrics bottom-metrics">${metric('Produtos zerados',number(zeros),'Saldo atual no Mercado Livre')}${metric('Estoque baixo',number(low),'Até 3 unidades ou 7 dias de cobertura')}${metric('Receita recebida','—','Disponível após conciliação financeira')}</div>`;
-      if(privateSales) html=`<div class="tv-command"><article class="card command-hero"><div class="command-top"><span class="command-kicker"><i></i> RESULTADO DO PERÍODO</span><span class="command-mark" aria-hidden="true">R<span>+</span></span></div><div class="command-main"><span class="command-label">Vendas brutas</span><strong class="hero-value">${money(s.gross)}</strong><div class="command-change">${delta(s.gross,p.gross)}</div></div><div class="command-bottom"><span>ROCHAPRO <b> / </b> PERFORMANCE</span><span>Vendas de kits · sem frete</span></div></article><div class="command-side"><div class="command-side-title"><div><span class="command-kicker">EM NÚMEROS</span><h2>O que movimenta<br>nossa operação.</h2></div><span class="command-orbit" aria-hidden="true">↗</span></div><div class="command-stats">${metric('Pedidos válidos',number(s.orders),'Cancelamentos e devoluções excluídos')}${metric('Unidades vendidas',number(s.units),'Kits RochaPro')}${metric('Ticket médio',money(s.ticket),'Bruto por pedido válido')}</div></div><div class="command-finance"><div class="finance-intro"><span class="command-kicker">COMPOSIÇÃO</span><strong>Do bruto<br>ao líquido<span>.</span></strong></div>${metric('Tarifas',money(s.fee),'Custos informados')}${metric('Frete do vendedor',money(s.sellerShipping),'Custos informados')}${metric('Líquido após tarifas e frete',money(s.net),'Não representa lucro nem dinheiro liberado')}</div></div>`;
+      if(privateSales) html=`<div class="tv-command"><article class="card command-hero"><div class="command-top"><span class="command-kicker"><i></i> RESULTADO DO PERÍODO</span><img class="command-mark" src="/brand/logo-monocromatico-claro.svg" alt="" aria-hidden="true"></div><div class="command-main"><span class="command-label">Vendas brutas</span><strong class="hero-value">${money(s.gross)}</strong><div class="command-change">${delta(s.gross,p.gross)}</div></div><div class="command-comparison"><div><span>BRUTO · PERÍODO ANTERIOR</span><strong>${money(p.gross)}</strong></div><div><span>PEDIDOS · PERÍODO ANTERIOR</span><strong>${number(p.orders)}</strong></div></div><div class="command-bottom"><span>ROCHAPRO <b> / </b> PERFORMANCE</span><span>Vendas de kits · sem frete</span></div></article><div class="command-side"><div class="command-side-title"><div><span class="command-kicker">EM NÚMEROS</span><h2>O que movimenta nossa operação.</h2></div></div><article class="card command-chart"><div class="card-heading"><h2>Evolução diária</h2><span>Vendas brutas · R$</span></div><div class="graph">${graph(600,innerHeight<=850?90:200)}</div><div class="legend"><span class="current">Período atual</span><span>Período anterior</span></div></article><div class="command-stats">${metric('Pedidos válidos',number(s.orders),'Cancelamentos e devoluções excluídos')}${metric('Unidades vendidas',number(s.units),'Kits RochaPro')}${metric('Ticket médio',money(s.ticket),'Bruto por pedido válido')}</div></div><div class="command-finance"><div class="finance-intro"><span class="command-kicker">COMPOSIÇÃO</span><strong>Do bruto<br>ao líquido<span>.</span></strong></div>${metric('Tarifas',money(s.fee),'Custos informados')}${metric('Frete do vendedor',money(s.sellerShipping),'Custos informados')}${metric('Líquido após tarifas e frete',money(s.net),'Não representa lucro nem dinheiro liberado')}</div></div>`;
     } else if(slide.type==='history') {
       const daily=ready()?dailySales(data.orders,r.start,r.end):[];
       const best=daily.length?daily.reduce((a,b)=>b.gross>a.gross?b:a):null;
@@ -112,6 +144,13 @@ export function salesTvClient(privateSales=false) {
     } else if(slide.type==='products') {
       html=`<article class="card list-card"><div class="card-heading"><h2>Mais vendidos por unidades</h2><span>${ready()?'Do '+(slide.offset+1)+'º ao '+(slide.offset+slide.items.length)+'º no período':'Somente linha RochaPro'}</span></div><div class="product-list">${slide.items.length?slide.items.map((row,i)=>`<div class="product-row"><span class="rank">${String(slide.offset+i+1).padStart(2,'0')}</span><div class="product-name"><strong>${escape(row.title)}</strong><span>${escape(row.sku||row.id)}</span><div class="track"><i style="width:${row.units/Math.max(1,productRanking(data.orders,r.start,r.end)[0].units)*100}%"></i></div></div><div class="product-total"><strong>${number(row.units)} <small>un.</small></strong><span>${money(row.gross)}</span></div></div>`).join(''):empty(ready()?'Nenhuma venda paga neste período':'Aguardando o ranking de produtos')}</div></article>`;
       if(privateSales)html=`<article class="card list-card"><div class="card-heading"><h2>Kits campeões · unidades no período</h2><span>Líquido após tarifas e frete · estoque por anúncio quando identificado</span></div><div class="product-list">${slide.items.length?slide.items.map((row,i)=>{const quantity=tvStockForSku(data.stock,row.sku);return `<div class="product-row exchange-row"><span class="rank">${String(slide.offset+i+1).padStart(2,'0')}</span>${photo(row.sku,'champion-photo')}<div class="product-name"><strong>${escape(row.title)}</strong><span>${escape(row.sku||row.id)}</span></div><div class="exchange-value"><small>VENDIDOS</small><strong>${number(row.units)}</strong></div><div class="exchange-value"><small>BRUTO</small><strong>${money(row.gross)}</strong></div><div class="exchange-value"><small>LÍQUIDO</small><strong>${money(row.net)}</strong></div>${Array.isArray(data.stock)?`<div class="exchange-value"><small>ESTOQUE</small><strong class="inventory-${tvStockState(quantity)}">${number(quantity)}</strong></div>`:''}</div>`;}).join(''):empty(ready()?'Nenhuma venda válida neste período':'Aguardando o ranking')}</div></article>`;
+    } else if(slide.type==='audience') {
+      const audience=tvMarketingSnapshot(data);
+      const labelDay=audience?.visitDay?audience.visitDay.slice(8,10)+'/'+audience.visitDay.slice(5,7)+'/'+audience.visitDay.slice(0,4):'não informado';
+      const indicator=(value)=>value===null||value===undefined?'—':number(value);
+      const conversion=audience?.conversion===null||audience?.conversion===undefined?'—':audience.conversion.toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';
+      const meta=audience?'Fonte: '+escape(audience.source)+' · coleta '+escape(stamp(audience.observedAt))+' · Brasília':'Sem fonte de visitas e anúncios conectada';
+      html=`<div class="audience-layout"><div class="audience-intro"><div><span class="command-kicker">SOMENTE ANÚNCIOS ROCHAPRO</span><h2>Como nossos anúncios estão performando.</h2><p>Visitas, conversão e acompanhamento das publicações.</p></div><span class="audience-status">${audience?'FONTE INFORMADA':'DADOS INDISPONÍVEIS'}</span></div><div class="audience-grid">${metric('Visitas diárias',indicator(audience?.visits),'Dia: '+labelDay)}${metric('Conversão diária',conversion,'Dia: '+labelDay)}${metric('Anúncios ativos',indicator(audience?.active),'Na fonte dos anúncios RochaPro')}${metric('Anúncios inativos',indicator(audience?.inactive),'Conferir disponibilidade')}${metric('Com pendências',indicator(audience?.pending),'Anúncios que exigem revisão')}${metric('Qualidade · recomendações',indicator(audience?.qualityIssues),'Anúncios com recomendações na fonte')}</div><div class="audience-foot"><span>${meta}</span><span>${audience?.conversionDefinition?'Conversão: '+escape(audience.conversionDefinition):'A conversão depende da definição informada pela fonte.'}</span></div></div>`;
     } else if(slide.type==='inventory') {
       const labels={zero:'ZERADO',low:'BAIXO',ok:'DISPONÍVEL',unknown:'INDISPONÍVEL'};
       html=`<article class="card list-card"><div class="card-heading"><h2>Estoque por anúncio / variação</h2><span>0 vermelho · 1–2 amarelo · 3+ verde · cinza indisponível</span></div><div class="product-list">${slide.items.length?slide.items.map(row=>{const state=tvStockState(row.quantity);const components=row.componentLines?row.componentLines.map(escape).join('<br>'):Array.isArray(row.components)?'Sem componentes informados':'Composição indisponível';return `<div class="product-row inventory-row">${photo(row.sku,'inventory-photo')}<div class="product-name"><strong>${escape(row.title)}${row.continuation?' · continuação':''}</strong><span>${escape(row.sku)} · ${escape(row.id)}${row.variation?' / '+escape(row.variation):''}</span><span class="component-lines">${components}</span></div><div class="product-total inventory-${state}"><strong>${number(row.quantity)} <small>un.</small></strong><span class="inventory-${state}">${labels[state]}</span></div></div>`;}).join(''):empty('Nenhum anúncio confirmado')}</div></article>`;
@@ -129,12 +168,18 @@ export function salesTvClient(privateSales=false) {
       if(node.clientWidth>0 && node.scrollWidth>node.clientWidth)node.style.fontSize=Math.max(24,Math.floor(parseFloat(getComputedStyle(node).fontSize)*node.clientWidth/node.scrollWidth))+'px';
     }
     const active=$('tabs').querySelector('[aria-current="page"]');
-    if(active)$('tabs').scrollLeft=Math.max(0,active.offsetLeft-$('tabs').offsetLeft-($('tabs').clientWidth-active.clientWidth)/2);
+    if(active) {
+      const tabs=$('tabs'),container=tabs.getBoundingClientRect(),button=active.getBoundingClientRect();
+      tabs.scrollLeft+=button.left-container.left-(tabs.clientWidth-button.width)/2;
+    }
   }
 
   function move(amount) {index=(index+amount+slides.length)%slides.length;nextAt=Date.now()+settings.seconds*1000;render();}
   function tick() {
     $('clock').textContent=new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'America/Sao_Paulo'}).format(new Date());
+    const deadline=tvDispatchDeadline(new Date(),settings.dispatchTime,dispatchFormatter);
+    $('dispatch-status').textContent=deadline.label;
+    $('dispatch-indicator').classList.toggle('closed',deadline.closed);
     if(!settings.playing || document.hidden) {nextAt=Date.now()+settings.seconds*1000;$('progress').style.width='0%';return;}
     if(Date.now()>=nextAt) move(1);
     $('progress').style.width=`${Math.max(0,Math.min(100,100-(nextAt-Date.now())/(settings.seconds*10)))}%`;
@@ -162,6 +207,8 @@ export function salesTvClient(privateSales=false) {
   $('previous').addEventListener('click',()=>move(-1));$('next').addEventListener('click',()=>move(1));
   $('play').addEventListener('click',()=>{settings.playing=!settings.playing;nextAt=Date.now()+settings.seconds*1000;save();render();});
   $('interval').addEventListener('change',()=>{settings.seconds=Number($('interval').value);nextAt=Date.now()+settings.seconds*1000;save();});
+  $('dispatch-time').value=settings.dispatchTime;
+  $('dispatch-time').addEventListener('change',event=>{const value=event.target.value;if(/^([01]\d|2[0-3]):[0-5]\d$/.test(value)){settings.dispatchTime=value;save();tick();}else event.target.value=settings.dispatchTime;});
   $('period').addEventListener('change',()=>{settings.days=Number($('period').value);index=0;slides=buildSlides();nextAt=Date.now()+settings.seconds*1000;save();render();});
   $('tabs').addEventListener('click',event=>{const button=event.target.closest('[data-slide]');if(button){index=Number(button.dataset.slide);nextAt=Date.now()+settings.seconds*1000;render();}});
   $('demo').addEventListener('click',()=>{request++;data=data.mode==='demo'?liveData:demoSales(undefined,privateSales);if(privateSales)data.source='supabase';error='';index=0;slides=buildSlides();nextAt=Date.now()+settings.seconds*1000;render();});
@@ -174,8 +221,7 @@ export function salesTvClient(privateSales=false) {
 }
 
 export function tvPage(head,nonce,{privateSales=false}={}) {
-  const source=Object.values(core).filter(v=>typeof v==='function').map(v=>v.toString()).join('\n');
-  const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Modo TV · RochaPro</title>${head}<style>${tvStyles}</style></head><body><header><a class="brand" href="/" aria-label="Central de ferramentas RochaPro"><img src="/brand/logo-horizontal-claro.svg" alt="RochaPro Auto Peças" width="192" height="48"></a><div class="header-title"><strong>PAINEL</strong><span>VENDAS &amp; ESTOQUE</span></div><span id="status" role="status">CONEXÃO PENDENTE</span><div class="clock"><strong id="clock"></strong><span>Brasília</span></div><div class="header-actions"><button id="demo">Ver demonstração</button><a href="/mercado-livre">Conexão</a><button id="fullscreen">Tela cheia</button><a href="/painel-vendas">Voltar ao painel</a></div></header><main><div class="heading"><div><div class="eyebrow"><span id="page-count"></span><i></i><span id="page-label"></span></div><h1 id="page-title"></h1></div><div class="period-info"><label for="period" class="sr-only">Período das vendas</label><select id="period"><option value="1">Hoje</option><option value="7">Últimos 7 dias</option><option value="14">Últimos 14 dias</option><option value="30">Últimos 30 dias</option></select><span id="date-range"></span></div></div><section id="board" class="board" aria-label="Conteúdo da tela atual"></section></main><footer><div class="tv-controls"><div class="playback"><button id="previous">Anterior</button><button id="play" aria-pressed="true">Pausar</button><button id="next">Próxima</button><label for="interval" class="sr-only">Tempo por tela</label><select id="interval"><option value="10">10 segundos</option><option value="20" selected>20 segundos</option><option value="30">30 segundos</option><option value="60">60 segundos</option></select></div><nav id="tabs" aria-label="Telas do painel"></nav><span id="update"></span></div><div class="ticker"><strong>SOMENTE PRODUTOS ROCHAPRO</strong><span>BRUTO <b id="ticker-gross">—</b></span><span>PEDIDOS <b id="ticker-orders">—</b></span><span>ZERADOS <b id="ticker-zero">—</b></span><span id="hint">Estética automotiva fora do recorte</span></div><div class="progress-track"><div id="progress"></div></div></footer><script nonce="${nonce}">${source}\n${tvSlides.toString()}\n(${salesTvClient.toString()})(${privateSales});</script></body></html>`;
+  const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Modo TV · RochaPro</title>${head}<style>${tvStyles}</style></head><body><header><a class="brand" href="/" aria-label="Central de ferramentas RochaPro"><img src="/brand/logo-horizontal-claro.svg" alt="RochaPro Auto Peças" width="192" height="48"></a><div class="header-title"><strong>PAINEL</strong><span>VENDAS &amp; ESTOQUE</span></div><span id="status" role="status">CONEXÃO PENDENTE</span><div class="clock"><strong id="clock"></strong><span>Brasília</span></div><div class="header-actions"><button id="demo">Ver demonstração</button><a href="/mercado-livre">Conexão</a><button id="fullscreen">Tela cheia</button><a href="/painel-vendas">Voltar ao painel</a></div></header><main><div class="heading"><div><div class="eyebrow"><span id="page-count"></span><i></i><span id="page-label"></span></div><h1 id="page-title"></h1></div><div class="dispatch-indicator" id="dispatch-indicator" role="group" aria-label="Horário limite diário de despacho"><span class="dispatch-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="dispatch-copy"><label for="dispatch-time">Limite diário de despacho</label><strong id="dispatch-status">Calculando horário…</strong></span><input id="dispatch-time" type="time" value="14:30" aria-label="Alterar horário limite diário de despacho" title="Alterar horário neste dispositivo"></div><div class="period-info"><label for="period" class="sr-only">Período das vendas</label><select id="period"><option value="1">Hoje</option><option value="7">Últimos 7 dias</option><option value="14">Últimos 14 dias</option><option value="30">Últimos 30 dias</option></select><span id="date-range"></span></div></div><section id="board" class="board" aria-label="Conteúdo da tela atual"></section></main><footer><div class="tv-controls"><div class="playback"><button id="previous">Anterior</button><button id="play" aria-pressed="true">Pausar</button><button id="next">Próxima</button><label for="interval" class="sr-only">Tempo por tela</label><select id="interval"><option value="10">10 segundos</option><option value="20" selected>20 segundos</option><option value="30">30 segundos</option><option value="60">60 segundos</option></select></div><nav id="tabs" aria-label="Telas do painel"></nav><span id="update"></span></div><div class="ticker"><strong>SOMENTE PRODUTOS ROCHAPRO</strong><span>BRUTO <b id="ticker-gross">—</b></span><span>PEDIDOS <b id="ticker-orders">—</b></span><span>ZERADOS <b id="ticker-zero">—</b></span><span id="hint">Estética automotiva fora do recorte</span></div><div class="progress-track"><div id="progress"></div></div></footer><script nonce="${nonce}">${sharedSalesSource}\n${tvSource}\nsalesTvClient(${privateSales});</script></body></html>`;
   return privateSales?html.replace('VENDAS &amp; ESTOQUE','VENDAS').replace('<a href="/mercado-livre">Conexão</a>','').replace('ZERADOS <b','LÍQUIDO <b').replace('Estética automotiva fora do recorte','Líquido após tarifas e frete · não é lucro'):html;
 }
 
@@ -212,4 +258,40 @@ footer{background:#101115;border-color:#292a2e}.tv-controls{padding-inline:clamp
 @media(max-height:800px) and (min-width:701px){.command-stats .metric{min-height:115px}.command-side-title h2{font-size:clamp(23px,1.8vw,36px)}.command-finance .metric,.finance-intro{padding:14px 18px}.command-finance .metric>small{font-size:12px}.command-main .hero-value{margin:10px 0;font-size:4.2vw}.command-bottom{padding-top:10px}}
 @media(max-width:1100px){.command-stats{gap:8px}.command-stats .metric{padding:14px}.command-stats .metric>strong{font-size:2.4vw}.command-finance .metric>strong{font-size:2vw}}
 @media(max-width:700px){header{padding:16px}.clock{margin-left:auto}.header-actions{flex-wrap:wrap}main{height:auto;padding:24px 16px}.board{min-height:0}.tv-command{display:flex;flex-direction:column}.command-hero{min-height:330px}.command-main .hero-value{font-size:clamp(36px,9vw,60px)}.command-side{padding:18px 0 0;gap:14px}.command-side-title h2{font-size:30px}.command-stats{grid-template-columns:1fr;gap:10px}.command-stats .metric{min-height:0}.command-stats .metric>strong{font-size:30px}.command-finance{grid-template-columns:1fr}.command-finance .metric{border-left:0;border-top:1px solid #333439}.command-finance .metric>strong{font-size:27px}.command-bottom{font-size:10px}.tv-controls,.ticker{padding-inline:16px}}
+/* Audience and listing status retain explicit unknown states until their source is connected. */
+.audience-layout{display:flex;flex-direction:column;gap:clamp(14px,1.5vh,24px);flex:1;min-height:0}.audience-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}.audience-intro h2{font-size:clamp(20px,1.35vw,30px);letter-spacing:-.03em;margin-top:8px}.audience-intro p{font-size:clamp(13px,.75vw,16px);color:#aeb0b6;margin-top:6px}.audience-status{flex:none;border:1px solid #45464a;background:#222327;color:#c2c3c5;border-radius:99px;padding:8px 12px;font-weight:700;font-size:clamp(10px,.6vw,13px);letter-spacing:.06em}.audience-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(12px,1vw,20px);flex:1;min-height:0}.audience-grid .metric{justify-content:center}.audience-grid .metric>strong{font-size:clamp(25px,2vw,42px)}.audience-foot{display:flex;justify-content:space-between;gap:20px;color:#aeb0b6;font-size:clamp(11px,.7vw,14px)}
+@media(max-height:850px) and (min-width:701px){.audience-intro h2{font-size:20px;margin-top:3px}.audience-intro p{margin-top:3px}.audience-grid .metric{padding:12px 16px;gap:5px}.audience-grid .metric>strong{font-size:25px}}
+@media(max-width:700px){.audience-intro{flex-direction:column}.audience-grid{grid-template-columns:1fr;grid-template-rows:auto}.audience-grid .metric{min-height:110px}.audience-foot{flex-direction:column}.audience-layout{min-height:0}}
+/* Refined TV hierarchy: smaller type leaves room for the sales trend. */
+.heading h1{font-size:clamp(25px,1.75vw,40px);letter-spacing:-.035em}
+.command-hero{padding:clamp(22px,1.8vw,40px)}
+.command-mark{display:block;width:clamp(140px,10.5vw,205px);height:auto;max-height:48px;object-fit:contain;opacity:.9}
+.command-main .hero-value{font-size:clamp(38px,3.45vw,75px);letter-spacing:-.045em}
+.command-comparison{display:flex;gap:clamp(24px,4vw,76px);padding-top:16px;border-top:1px solid #ffffff3d}.command-comparison>div{display:flex;flex-direction:column;gap:6px}.command-comparison span{font-size:clamp(10px,.62vw,13px);font-weight:700;letter-spacing:.055em;color:#ffd5d5}.command-comparison strong{font-size:clamp(19px,1.35vw,29px);line-height:1.1;font-variant-numeric:tabular-nums}
+.command-side{padding:0;gap:clamp(10px,1vh,16px)}
+.command-side-title{padding:0 4px}.command-side-title h2{font-size:clamp(20px,1.45vw,32px);margin-top:6px;letter-spacing:-.03em}
+.command-chart{display:flex;flex-direction:column;flex:1;min-height:0;padding:clamp(12px,1vw,20px) clamp(14px,1.1vw,23px)}
+.command-chart .card-heading h2{font-size:clamp(15px,.85vw,19px)}.command-chart .card-heading>span{font-size:clamp(12px,.65vw,14px)}
+.command-chart .graph{padding-top:5px}.command-chart .graph svg text{font-size:16px}.command-chart .legend{padding-top:5px}
+.chart-unavailable{color:#b6b8bd;font-size:14px;text-align:center;line-height:1.5;padding:12px}
+.command-stats .metric{min-height:clamp(105px,14vh,160px);justify-content:center}.command-stats .metric>strong{font-size:clamp(23px,1.65vw,36px)}
+.command-finance .metric>strong{font-size:clamp(22px,1.45vw,33px)}.finance-intro>strong{font-size:clamp(18px,1.2vw,26px)}
+.product-name>strong,.restock-row>div>strong{font-size:.95em}.exchange-value strong{font-size:.88em}
+@media(max-height:850px) and (min-width:701px){.command-chart{padding:10px 14px}.command-chart .legend{font-size:11px}.command-stats .metric{min-height:85px;padding:10px 12px;gap:5px}.command-stats .metric>small{line-height:1.2}.command-main .hero-value{font-size:3.6vw}.command-side-title h2{font-size:20px}.command-mark{width:145px}.exchange-row{gap:15px}.product-row{padding-block:7px}.champion-photo{width:52px;height:52px}}
+@media(max-width:700px){.command-mark{width:120px}.command-main .hero-value{font-size:clamp(36px,9vw,60px)}.command-side-title h2{font-size:24px}.command-chart{min-height:210px}.command-chart .graph{min-height:140px}.command-stats .metric>strong{font-size:26px}}
+
+.heading>div:first-child{flex:1;min-width:0}
+body{grid-template-columns:minmax(0,1fr)}
+.tv-controls,#tabs{min-width:0}#tabs{justify-content:flex-start}
+.dispatch-indicator{display:flex;align-items:center;gap:11px;padding:9px 15px;border:1px solid #51403a;border-radius:12px;background:#211b1a;flex-shrink:0}
+.dispatch-icon{display:grid;place-items:center;width:31px;height:31px;border-radius:50%;background:#422523;color:#ffa1a0;font-size:21px;line-height:1}
+.dispatch-copy{display:flex;flex-direction:column;gap:3px;white-space:nowrap}
+.dispatch-copy>label{font-size:10px;letter-spacing:.045em;color:#d5b5af;font-weight:700;text-transform:uppercase}
+.dispatch-copy>strong{font-size:16px;line-height:1.1;color:#fff;font-variant-numeric:tabular-nums}
+.dispatch-indicator input{width:94px;padding:7px;border:1px solid #735553;border-radius:8px;background:#302323;color:#fff;font:600 14px Montserrat,Arial,sans-serif;color-scheme:dark}
+.dispatch-indicator input:focus-visible{outline:3px solid #ff7d80;outline-offset:2px}
+.dispatch-indicator.closed{border-color:#454347;background:#1c1b1e}.dispatch-indicator.closed .dispatch-icon{background:#353236;color:#c5c1c4}.dispatch-indicator.closed .dispatch-copy>label{color:#bdb8bb}
+@media(max-height:800px) and (min-width:701px){.dispatch-indicator{padding:7px 12px}.dispatch-icon{width:27px;height:27px;font-size:18px}.dispatch-copy>strong{font-size:14px}.dispatch-copy>label{font-size:9px}.dispatch-indicator input{width:86px;padding:6px;font-size:12px}}
+@media(max-width:700px){.heading>div:first-child{flex:auto}.dispatch-indicator{width:100%}.dispatch-copy{flex:1}.dispatch-copy>label{font-size:10px}.dispatch-copy>strong{font-size:16px}}
+
 `;

@@ -11,3 +11,9 @@ test('rejeita status não mapeado, inclusão inconsistente, divergência e IDs n
   for(const [index,value] of [[4,'Desconhecido'],[11,'Não'],[9,'R$ 1,00'],[1,9007199254740992]]) {const bad=[...row];bad[index]=value;assert.throws(()=>normalizeSheetSales([bad],date));}
   const returned=[...row];returned[4]='Devolução com reembolso';returned[11]='Não';assert.equal(normalizeSheetSales([returned],date).rows[0].status,'returned');
 });
+test('aceita UF opcional sem inventar destino para arquivos antigos',()=>{
+  const old=normalizeSheetSales([row],date).rows[0];assert.equal(Object.hasOwn(old,'destination_state'),false);
+  const withUf=normalizeSheetSales([[...row,'rj']],date).rows[0];assert.equal(withUf.destination_state,'RJ');
+  const blank=normalizeSheetSales([[...row,'']],date).rows[0];assert.equal(blank.destination_state,null);
+  assert.throws(()=>normalizeSheetSales([[...row,'XX']],date),/UF/);
+});

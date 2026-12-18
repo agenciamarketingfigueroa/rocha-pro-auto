@@ -27,7 +27,7 @@ export function extractSheetRows(sharedXml,sheetXml) {
     const rowNum=Number(attr(r[1],'r'));if(!Number.isInteger(rowNum)||rowNum<5)continue;
     const mapped={};
     for(const c of r[2].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
-      const col=attr(c[1],'r')?.replace(/\d/g,'');if(!'BCDEFGHIJKLMN'.includes(col||'')||!col)continue;
+      const col=attr(c[1],'r')?.replace(/\d/g,'');if(!'BCDEFGHIJKLMNO'.includes(col||'')||!col)continue;
       const raw=c[2]?.match(/<v>([\s\S]*?)<\/v>/)?.[1];if(raw===undefined||raw==='')continue;
       const type=attr(c[1],'t')||'';let value;
       if(type==='s') {if(!/^\d+$/.test(raw)||Number(raw)>=shared.length)throw new Error('SHARED_INDEX');value=shared[Number(raw)];}
@@ -38,10 +38,12 @@ export function extractSheetRows(sharedXml,sheetXml) {
     }
     if(rowNum===5){headers=mapped;continue;}
     if(!mapped.C&&!mapped.N)continue;
-    rows.push(Array.from('BCDEFGHIJKLMN',col=>mapped[col]??''));
+    if(mapped.O && headers?.O!=='UF de destino')throw new Error('CABECALHO_UF');
+    rows.push(Array.from(headers?.O==='UF de destino'?'BCDEFGHIJKLMNO':'BCDEFGHIJKLMN',col=>mapped[col]??''));
   }
   const expected={B:'Data e hora',C:'Pedido ML',D:'SKU',E:'Produto',F:'Situação no ML',G:'Qtd.',H:'Bruto',I:'Tarifa ML',J:'Frete',K:'Após tarifas',L:'Líquido ML',M:'Conta no total?',N:'ID estável da linha'};
   if(!headers||Object.entries(expected).some(([col,value])=>headers[col]!==value))throw new Error('CABECALHO');
+  if(headers.O && headers.O!=='UF de destino')throw new Error('CABECALHO_UF');
   if(!rows.length)throw new Error('SEM_LINHAS');return rows;
 }
 export async function extractWorkbook(input,output) {

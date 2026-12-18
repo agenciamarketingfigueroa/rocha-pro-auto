@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import {tvSlides,tvPage} from './sales-tv.mjs';
+import {tvSlides,tvPage,tvMarketingSnapshot,tvDispatchDeadline} from './sales-tv.mjs';
 import {demoSales} from './sales-core.mjs';
 
 test('TV contains distinct content screens and includes every restock priority across pages',()=>{
@@ -20,4 +20,30 @@ test('TV disconnected state preserves unavailable metrics and the embedded clien
   const html=tvPage('','test-tv-nonce');
   assert.match(html,/SOMENTE PRODUTOS ROCHAPRO/);assert.match(html,/20 segundos/);assert.match(html,/Conexão/);
   new vm.Script(html.match(/<script nonce="test-tv-nonce">([\s\S]*)<\/script>/)[1]);
+});
+
+test('dispatch cutoff follows São Paulo time, respects the exact boundary and resets at midnight',()=>{
+  const at=value=>tvDispatchDeadline(new Date(value));
+  assert.deepEqual(at('2026-12-17T17:29:59Z'),{closed:false,remainingSeconds:1,label:'Faltam 0h 01min'});
+  assert.equal(at('2026-12-17T17:30:00Z').closed,true);
+  assert.equal(at('2026-12-18T02:59:59Z').closed,true);
+  assert.deepEqual(at('2026-12-18T03:00:00Z'),{closed:false,remainingSeconds:52200,label:'Faltam 14h 30min'});
+  assert.equal(tvDispatchDeadline(new Date('2026-12-17T17:30:00Z'),'16:00').remainingSeconds,5400);
+  assert.throws(()=>tvDispatchDeadline(new Date(),'24:60'),/inválido/);
+});
+
+
+test('TV audience metrics require a scoped source, observation date and daily window',()=>{
+  assert.equal(tvMarketingSnapshot({marketing:{scope:'all',source:'ML',observedAt:'2026-12-17T12:00:00Z',visits:20}}),null);
+  assert.equal(tvMarketingSnapshot({marketing:{scope:'rochapro',source:'ML',observedAt:'bad-date',visits:20}}),null);
+  const info=tvMarketingSnapshot({marketing:{scope:'rochapro',source:'ML',observedAt:'2026-12-17T12:00:00Z',visitDay:'2026-12-17',visits:20,conversion:2.5,conversionDefinition:'Pedidos pagos por visita',active:5,inactive:0,pending:1,qualityIssues:2}});
+  assert.equal(info.visits,20);assert.equal(info.conversion,2.5);assert.equal(info.inactive,0);
+  assert.equal(tvMarketingSnapshot({marketing:{scope:'rochapro',source:'ML',observedAt:'2026-12-17T12:00:00Z',visitDay:'2026-12-17',conversion:12}}).conversion,null);
+  const missing=tvMarketingSnapshot({marketing:{scope:'rochapro',source:'ML',observedAt:'2026-12-17T12:00:00Z',visitDay:'2026-02-30',visits:20,conversion:101,active:-1}});
+  assert.equal(missing.visits,null);assert.equal(missing.conversion,null);assert.equal(missing.active,null);
+  const source={mode:'live',source:'supabase',orders:[],stock:null,end:'2026-12-17'};
+  assert.ok(!tvSlides(source).some(slide=>slide.type==='audience'));
+  assert.ok(!tvSlides({...source,marketing:{scope:'all',source:'ML',observedAt:'2026-12-17T12:00:00Z',active:4}}).some(slide=>slide.type==='audience'));
+  assert.ok(!tvSlides({...source,marketing:{scope:'rochapro',source:'ML',observedAt:'2026-12-17T12:00:00Z'}}).some(slide=>slide.type==='audience'));
+  assert.ok(tvSlides({...source,marketing:{scope:'rochapro',source:'ML',observedAt:'2026-12-17T12:00:00Z',active:0}}).some(slide=>slide.type==='audience'));
 });

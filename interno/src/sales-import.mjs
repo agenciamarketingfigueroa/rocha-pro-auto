@@ -1,5 +1,12 @@
 // Canonical, buyer-free CSV contract. All input cells remain text.
 export const salesColumns = ['sold_at_local','order_id','line_id','sku','product','quantity','status','gross','fee','seller_shipping','net'];
+const states = new Set('AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' '));
+
+export function destinationState(value) {
+  if(value===null || value===undefined || value==='') return null;
+  if(typeof value!=='string' || !states.has(value.trim().toUpperCase())) throw new Error('UF');
+  return value.trim().toUpperCase();
+}
 
 export function decimalMoney(value) {
   if (value === '' || value === null || value === undefined) return null;
@@ -26,7 +33,7 @@ export function parseCsv(text) {
   if(cell || row.length || closed){row.push(cell);if(row.some(v=>v!==''))rows.push(row);}
   if(!rows.length)throw new Error('CSV_EMPTY');
   const header=rows.shift();
-  if(header.length!==salesColumns.length || new Set(header).size!==header.length || salesColumns.some(name=>!header.includes(name)))throw new Error('CSV_COLUMNS');
+  if(![salesColumns.length,salesColumns.length+1].includes(header.length) || new Set(header).size!==header.length || salesColumns.some(name=>!header.includes(name)) || header.some(name=>!salesColumns.includes(name)&&name!=='destination_state'))throw new Error('CSV_COLUMNS');
   return rows.map(cells=>{if(cells.length!==header.length)throw new Error('CSV_COLUMNS');return Object.fromEntries(header.map((name,i)=>[name,cells[i]]));});
 }
 
@@ -36,7 +43,7 @@ export function normalizeBatch(records, {source='spreadsheet',observedAt}={}) {
   const seen=new Set();
   const rows=records.map((record,index)=>{
     try {
-      if(Object.keys(record).some(key=>!salesColumns.includes(key)))throw new Error('COLUMNS');
+      if(Object.keys(record).some(key=>!salesColumns.includes(key)&&key!=='destination_state'))throw new Error('COLUMNS');
       const row={};
       for(const key of ['order_id','line_id','sku','product']) {
         if(typeof record[key]!=='string' || !record[key].trim() || record[key].length>300 || /[\x00-\x1f]/.test(record[key]))throw new Error('TEXT');
@@ -52,6 +59,7 @@ export function normalizeBatch(records, {source='spreadsheet',observedAt}={}) {
       row.quantity=Number(record.quantity);
       if(!['paid','cancelled','returned','refunded','pending'].includes(record.status))throw new Error('STATUS');
       row.status=record.status;
+      if(Object.hasOwn(record,'destination_state')) row.destination_state=destinationState(record.destination_state);
       for(const key of ['gross','fee','seller_shipping','net'])row[key]=decimalMoney(record[key]);
       for(const key of ['gross','fee','seller_shipping'])if(row[key]?.startsWith('-'))throw new Error('NEGATIVE');
       if(row.gross!==null&&row.fee!==null&&row.seller_shipping!==null) {

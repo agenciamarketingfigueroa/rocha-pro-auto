@@ -1,5 +1,6 @@
 import {dayInSaoPaulo, shiftDay} from './sales-core.mjs';
 import {supabaseRpc} from './supabase-server.mjs';
+import {destinationState} from './sales-import.mjs';
 
 export async function supabaseSalesData(env, fetcher = fetch) {
   if (!env.SUPABASE_URL || !env.SUPABASE_API_KEY || !env.SUPABASE_READER_TOKEN) return {mode:'disconnected',message:'A fonte privada de vendas ainda não foi configurada.',orders:null,stock:null,asOf:null};
@@ -22,7 +23,8 @@ export async function supabaseSalesData(env, fetcher = fetch) {
       }
       // One order may contain several lines. Shared calculators deduplicate orders
       // and aggregate exact decimal strings with integer cents.
-      return {id:row.order_id,day:row.sale_day,status:row.status,currency:'BRL',gross:amounts.gross,fee:amounts.fee,sellerShipping:amounts.seller_shipping,net:amounts.net,
+      const uf=destinationState(row.destination_state);
+      return {id:row.order_id,day:row.sale_day,status:row.status,currency:'BRL',destinationState:uf,gross:amounts.gross,fee:amounts.fee,sellerShipping:amounts.seller_shipping,net:amounts.net,
         items:[{id:row.sku,sku:row.sku,title:row.product,quantity:row.quantity,gross:amounts.gross}]};
     });
     let stock=null,stockAsOf=null,stockError='';

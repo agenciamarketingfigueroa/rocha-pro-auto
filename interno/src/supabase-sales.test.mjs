@@ -25,6 +25,8 @@ test('canonical import preserves IDs, exact cents, Brasília wall time and missi
   assert.equal(normalizeBatch([record({net:''})],options).rows[0].net,'85.07');
   assert.equal(decimalMoney('0,01'),'0.01');assert.equal(decimalMoney(''),null);
   assert.equal(dayInSaoPaulo('2026-12-03T02:30:00Z'),'2026-12-02');
+  const withState=csv([record()]).replace('net\r\n','net;destination_state\r\n').replace(/\r\n$/, '')+';"MG"';
+  assert.equal(normalizeBatch(parseCsv(withState),options).rows[0].destination_state,'MG');
 });
 
 test('import rejects rounded IDs, duplicate identities, bad dates, unknown statuses and inconsistent net',()=>{
@@ -52,6 +54,15 @@ test('private reader limits period, strips extra fields, preserves missing value
   assert.equal(data.mode,'live');assert.equal(data.stock,null);assert.equal(data.orders[0].fee,null);assert.doesNotMatch(JSON.stringify(data),/buyer|must disappear|synthetic-reader|synthetic-key/);
   const error=await supabaseSalesData(env,async()=>{throw new Error('secret upstream buyer');});assert.equal(error.mode,'error');assert.doesNotMatch(JSON.stringify(error),/secret upstream buyer/);
   assert.equal((await supabaseSalesData({},()=>{throw new Error('no network');})).mode,'disconnected');
+});
+
+test('private reader exposes only a validated destination state, including older snapshots',async()=>{
+  const end=dayInSaoPaulo();
+  const row={...normalizeBatch([record()],options).rows[0],sale_day:end};
+  const fetchWith=uf=>async()=>Response.json({as_of:'2026-12-03T04:00:00Z',rows:[{...row,...uf}]});
+  assert.equal((await supabaseSalesData(env,fetchWith({destination_state:'SP'}))).orders[0].destinationState,'SP');
+  assert.equal((await supabaseSalesData(env,fetchWith({}))).orders[0].destinationState,null);
+  assert.equal((await supabaseSalesData(env,fetchWith({destination_state:'XX'}))).mode,'error');
 });
 
 const line=(id,sku,gross,fee,shipping,net,status='paid',day='2026-12-02')=>({id,day,status,currency:'BRL',gross,fee,sellerShipping:shipping,net,items:[{id:sku,sku,title:sku,quantity:1,gross}]});

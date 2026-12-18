@@ -2,10 +2,10 @@
 import http from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
-import worker from '../interno/src/worker.mjs';
+import defaultWorker from '../interno/src/worker.mjs';
 import {dayInSaoPaulo,shiftDay} from '../interno/src/sales-core.mjs';
 
-export async function createSalesPreview() {
+export async function createSalesPreview(worker=defaultWorker) {
   const id='00000000-0000-4000-8000-000000000001';
   const env={AUTH_PROVIDER:'supabase',SALES_SOURCE:'supabase',SUPABASE_URL:'https://synthetic.example.test',SUPABASE_API_KEY:'synthetic-preview-key',SUPABASE_READER_TOKEN:'synthetic-preview-reader',AUTH_USERS_JSON:JSON.stringify({[id]:'staff'}),SESSION_SECRET:'synthetic-private-sales-preview-secret-over-32-characters',LOGIN_LIMITER:{limit:async()=>({success:true})},PRIVATE_ASSETS:{fetch:async request=>{
     const path=new URL(request.url).pathname;

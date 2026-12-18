@@ -4,6 +4,8 @@ O painel usa a planilha privada **Rocha Pro | Base privada de vendas**, aba **Pe
 
 O adaptador local `interno/src/sheets-sales.mjs` prepara um lote a partir dos valores formatados B:N da aba Pedidos, com `ID estável da linha` na coluna N. Antes de usá-lo, o processo que lê a planilha deve verificar pelos metadados de célula que os IDs de pedido e linha são texto na origem: valores formatados, sozinhos, não comprovam isso. O adaptador valida os estados e a coluna de inclusão, valores, datas, identidades duplicadas e a aritmética; ele não busca a planilha e não faz carga. Novas situações são recusadas até revisão. `scripts/extract_sheet_xlsx.mjs` extrai somente as colunas necessárias de uma cópia XLSX privada, verifica cabeçalhos e recusa IDs numéricos e centavos inexatos. A extração não faz carga; manter os arquivos de entrada e saída fora do Git e reconciliar a origem antes de aplicar o lote.
 
+Para o mapa, o suporte local aceita opcionalmente a coluna O com cabeçalho exato **UF de destino** na linha 5 e sigla brasileira de duas letras em cada linha do pedido. A UF deve vir do destino confirmado no Mercado Livre; deixar vazia quando não estiver disponível. Repetir a mesma UF em todas as linhas do mesmo pedido. Não incluir nome do comprador, endereço ou CEP. A migração `005_sales_destination_state.sql` e uma nova carga ainda precisam ser aplicadas ao banco após revisão; adicionar a coluna na planilha não atualiza o painel automaticamente. Arquivos anteriores sem a coluna continuam válidos, e uma carga antiga sem essa coluna preserva UFs já registradas; uma coluna presente e vazia representa UF desconhecida.
+
 ## Vendas — uma linha por item identificável
 
 | Informação | Regra |

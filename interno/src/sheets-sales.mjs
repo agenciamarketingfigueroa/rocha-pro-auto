@@ -25,7 +25,7 @@ function localDate(value) {
 export function normalizeSheetSales(values,observedAt) {
   if(!Array.isArray(values))throw new Error('ROWS');
   const records=values.filter(row=>Array.isArray(row)&&row.some(v=>v!==null&&v!==undefined&&v!=='')).map(row=>{
-    const [date,order,sku,product,status,quantity,gross,fee,shipping,afterFees,net,included,line]=row;
+    const [date,order,sku,product,status,quantity,gross,fee,shipping,afterFees,net,included,line,uf]=row;
     const mapping=states.get(status);
     if(!mapping||included!==mapping[1])throw new Error('STATUS_REVIEW');
     // Orders and line IDs must have been verified as text in Sheets cell metadata.
@@ -33,7 +33,7 @@ export function normalizeSheetSales(values,observedAt) {
     const a=money(afterFees),g=money(gross),f=money(fee),s=money(shipping),n=money(net);
     const cents=x=>BigInt(x.replace('.',''));
     if(a && g && f && cents(a)!==cents(g)-cents(f))throw new Error('AFTER_FEES_MISMATCH');
-    return {sold_at_local:localDate(date),order_id:order,line_id:line,sku,product,quantity:String(quantity??''),status:mapping[0],gross:g,fee:f,seller_shipping:s,net:n};
+    return {sold_at_local:localDate(date),order_id:order,line_id:line,sku,product,quantity:String(quantity??''),status:mapping[0],gross:g,fee:f,seller_shipping:s,net:n,...(row.length>13?{destination_state:uf}: {})};
   });
   return normalizeBatch(records,{source:'spreadsheet',observedAt});
 }

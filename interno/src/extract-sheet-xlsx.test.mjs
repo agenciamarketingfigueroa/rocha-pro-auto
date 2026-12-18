@@ -12,4 +12,8 @@ test('extração aceita texto e centavos exatos e recusa ID numérico',()=>{
   const rows=extractSheetRows(shared,xml);const result=normalizeSheetSales(rows,'2026-12-15T20:00:00Z');assert.equal(result.rows[0].order_id,values[13]);assert.equal(result.rows[0].net,'11.00');
   assert.throws(()=>extractSheetRows(shared,xml.replace('t="s"><v>13</v>','><v>13</v>')),/ID_NAO_TEXTO/);
   assert.throws(()=>extractSheetRows(shared,xml.replace('t="s"><v>13</v>','t="str"><v>13</v>')),/ID_NAO_TEXTO/);
+  const withUfShared=shared.replace('</sst>','<si><t>UF de destino</t></si><si><t>SP</t></si></sst>');
+  const withUfXml=xml.replace('</row><row r="6">','<c r="O5" t="s"><v>19</v></c></row><row r="6">').replace('</row></worksheet>','<c r="O6" t="s"><v>20</v></c></row></worksheet>');
+  assert.equal(normalizeSheetSales(extractSheetRows(withUfShared,withUfXml),'2026-12-15T20:00:00Z').rows[0].destination_state,'SP');
+  assert.throws(()=>extractSheetRows(withUfShared,withUfXml.replace('<c r="O5" t="s"><v>19</v></c>','')),/CABECALHO_UF/);
 });

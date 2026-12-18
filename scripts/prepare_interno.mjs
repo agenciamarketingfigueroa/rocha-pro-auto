@@ -3,8 +3,10 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import {buildSalesCatalog} from './build_sales_catalog.mjs';
 import { buildCosts } from './prepare_custos.mjs';
+import { salesClientModule } from './build_sales_clients.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+await writeFile(path.join(root, 'interno/src/sales-client-sources.generated.mjs'), await salesClientModule());
 await buildSalesCatalog();
 const source = path.join(root, 'private');
 const destination = path.join(root, '.tmp', 'interno-assets');
@@ -19,7 +21,7 @@ const html = template.replace('/*__KITS__*/ []', JSON.stringify(kits).replaceAll
 await mkdir(path.join(destination, 'fotos'), { recursive: true });
 await mkdir(path.join(destination, 'brand'), { recursive: true });
 const brand = path.join(root, 'assets', 'identidade-visual', '01-marca');
-for (const filename of ['logo-horizontal-claro.svg', 'logo-horizontal-escuro.svg', 'favicon.svg', 'pwa-192.png', 'pwa-512.png']) {
+for (const filename of ['logo-horizontal-claro.svg', 'logo-horizontal-escuro.svg', 'logo-monocromatico-claro.svg', 'favicon.svg', 'pwa-192.png', 'pwa-512.png']) {
   await copyFile(path.join(brand, filename), path.join(destination, 'brand', filename));
 }
 await copyFile(path.join(brand, 'apple-touch-icon-180.png'), path.join(destination, 'apple-touch-icon.png'));

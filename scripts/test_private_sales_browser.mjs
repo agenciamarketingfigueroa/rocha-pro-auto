@@ -1,12 +1,17 @@
 // npm install --prefix .tmp/sales-test-tools --no-save playwright
 import {createRequire} from 'node:module';
 import {mkdir} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
 import {createSalesPreview} from './preview_sales_private.mjs';
 
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.ROCHA_PLAYWRIGHT_PATH||'../.tmp/sales-test-tools/node_modules/playwright');
-const {server,state,restore}=await createSalesPreview();
+// Optional real Wrangler output verifies the exact serialized browser scripts
+// in the deployed bundle, including esbuild symbol renaming and helpers.
+const worker=process.env.ROCHA_BUNDLED_WORKER?(await import(pathToFileURL(resolve(process.env.ROCHA_BUNDLED_WORKER)).href)).default:undefined;
+const {server,state,restore}=await createSalesPreview(worker);
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const base='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({headless:true,...(process.env.ROCHA_CHROME_PATH?{executablePath:process.env.ROCHA_CHROME_PATH}:{})});
@@ -30,8 +35,21 @@ try {
   await page.setViewportSize({width:390,height:844});await page.screenshot({path:'.tmp/sales-private-qa/dashboard-mobile.png',fullPage:true});
   await page.setViewportSize({width:1920,height:1080});await page.goto(base+'/painel-vendas/tv');
   await page.waitForFunction(()=>document.getElementById('status').textContent.includes('CONECTADA'));
+  assert.equal(await page.locator('#dispatch-time').inputValue(),'14:30');
+  assert.match(await page.locator('#dispatch-status').innerText(),/Faltam|Prazo de hoje encerrado/);
+  await page.locator('#dispatch-time').fill('16:00');await page.locator('#dispatch-time').dispatchEvent('change');
+  await page.reload();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('CONECTADA'));
+  assert.equal(await page.locator('#dispatch-time').inputValue(),'16:00');
+  await page.locator('#dispatch-time').fill('14:30');await page.locator('#dispatch-time').dispatchEvent('change');
   assert.match(await page.locator('#board').innerText(),/85,07/);assert.doesNotMatch(await page.locator('#board').innerText(),/Estoque|Reposição|Receita recebida/);
-  assert.equal(await page.locator('#tabs button').count(),3);
+  // Missing gross is unavailable, never charted as a zero-value sale.
+  const completeRows=state.rows;state.rows=state.rows.map((row,i)=>i===0?{...row,gross:null}:row);
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForSelector('.chart-unavailable');
+  assert.match(await page.locator('.chart-unavailable').innerText(),/valores não informados/);
+  state.rows=completeRows;await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForSelector('.command-chart svg');
+  assert.equal(await page.locator('#tabs button').count(),3);assert.equal(await page.getByRole('button',{name:'Tela 4: Audiência'}).count(),0);
   await page.locator('#next').click();assert.match(await page.locator('#board').innerText(),/Kit fictício A/);assert.match(await page.locator('#board').innerText(),/85,07/);assert.match(await page.locator('#board').innerText(),/ESTOQUE/);assert.doesNotMatch(await page.locator('#board').innerText(),/DEMO-RETURNED|999,99/);assert.equal(await page.locator('.champion-photo img').getAttribute('src'),'/fotos/demo.webp');await page.waitForFunction(()=>document.querySelector('.champion-photo img')?.naturalWidth>0);await page.screenshot({path:'.tmp/sales-private-qa/tv-ranking.png'});
   await page.locator('#next').click();assert.match(await page.locator('#board').innerText(),/Peça fictícia/);assert.match(await page.locator('#board').innerText(),/BAIXO/);assert.equal(await page.locator('.inventory-photo img').getAttribute('src'),'/fotos/demo.webp');await page.screenshot({path:'.tmp/sales-private-qa/tv-inventory.png'});
   await page.locator('#previous').click();
@@ -46,11 +64,14 @@ try {
   state.stock=Array.from({length:17},(_,i)=>({...baseStock,listing_id:'MLB'+(100000000+i),sku:i===0?'KITDEMOA':'KITTEST'+i,product:'Kit fictício '+i,components:Array.from({length:5},(_,j)=>({code:'DEMO-'+j,name:'Componente fictício com identificação longa para teste '+j,quantity:j+1}))}));
   for(const viewport of [{width:1920,height:1080},{width:1280,height:720}]) {
     await page.setViewportSize(viewport);await page.goto(base+'/painel-vendas/tv');await page.waitForFunction(()=>document.getElementById('status').textContent.includes('CONECTADA'));
+    await page.screenshot({path:`.tmp/sales-private-qa/tv-dispatch-${viewport.width}.png`});
     const tabs=await page.locator('#tabs button').count();assert.ok(tabs>5);
     let inventoryRows=0;
     for(let i=0;i<tabs;i++) {
-      const result=await page.evaluate(()=>{const board=document.querySelector('#board'),card=board.querySelector('.list-card'),list=board.querySelector('.product-list');return {height:document.documentElement.scrollHeight,viewport:innerHeight,cardOverflow:card?card.scrollHeight-card.clientHeight:0,listOverflow:list?list.scrollHeight-list.clientHeight:0,count:board.querySelectorAll('.inventory-row').length};});
+      const result=await page.evaluate(()=>{const board=document.querySelector('#board'),card=board.querySelector('.list-card'),list=board.querySelector('.product-list'),tabs=document.querySelector('#tabs').getBoundingClientRect(),active=document.querySelector('#tabs [aria-current=page]').getBoundingClientRect();return {height:document.documentElement.scrollHeight,viewport:innerHeight,width:document.documentElement.scrollWidth,viewportWidth:innerWidth,activeVisible:active.left>=tabs.left-1&&active.right<=tabs.right+1,cardOverflow:card?card.scrollHeight-card.clientHeight:0,listOverflow:list?list.scrollHeight-list.clientHeight:0,count:board.querySelectorAll('.inventory-row').length};});
       assert.ok(result.height<=result.viewport+1,`page scroll at ${viewport.width}x${viewport.height}`);
+      assert.ok(result.width<=result.viewportWidth+1,`horizontal page scroll at ${viewport.width}x${viewport.height}: ${JSON.stringify(result)}`);
+      assert.ok(result.activeVisible,`active TV tab must remain visible: ${JSON.stringify(result)}`);
       assert.ok(result.cardOverflow<=1&&result.listOverflow<=1,`clipped content at ${viewport.width}x${viewport.height}: ${JSON.stringify(result)}`);
       inventoryRows+=result.count;await page.locator('#next').click();
     }
