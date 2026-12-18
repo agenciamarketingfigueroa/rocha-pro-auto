@@ -36,7 +36,7 @@ Coletar **somente leitura** da conta vendedora no Mercado Livre. Uma linha por a
 
 Exemplo local fictício: `node scripts/import_stock.mjs interno/supabase/fixtures/stock.synthetic.json --observed-at 2026-12-03T04:00:00Z`. Esse comando só valida, não faz conexão. Arquivos reais precisam ficar em `private/` ou fora do checkout.
 
-Não somar saldos de anúncios diferentes só porque têm o mesmo SKU: podem compartilhar estoque. A TV lista anúncios/variações individualmente; no ranking, o estoque aparece apenas se houver exatamente um anúncio/variação ativo ou pausado identificado para o SKU. Caso contrário, aparece indisponível. Não confundir saldo do anúncio com inventário físico; marcar quantidade ausente como `null`. Se o Mercado Livre devolver saldo agregado ou outra forma de estoque, validar sua precisão antes de usá-lo como saldo exato.
+O usuário confirmou em 18/12/2026 que anúncios MLB diferentes com o mesmo código KIT representam o mesmo kit físico e compartilham estoque. Continuar coletando uma linha por anúncio/variação; painel e TV agrupam por SKU exato normalizado, exibindo uma única vez o saldo comum, sem somar anúncios. Saldos conflitantes ou parcialmente desconhecidos ficam indisponíveis até conciliação. As vendas pagas são agregadas por KIT para o giro de 30 dias. Não inferir saldo de peças a partir da quantidade de kits.
 
 Enviar a captura **completa** da lista, nunca parcial. Uma consulta incompleta invalida o lote e deve manter o último snapshot. Não incluir dados pessoais, dados de compradores, credenciais ou tokens no JSON. O arquivo [fictício](fixtures/stock.synthetic.json) ilustra o formato esperado: é um array, com `observed_at` fornecido separadamente na execução. Cada atualização substitui atomicamente o snapshot completo; repetição é idempotente e uma captura antiga é rejeitada.
 
@@ -44,9 +44,9 @@ Enviar a captura **completa** da lista, nunca parcial. Uma consulta incompleta i
 
 A TV já contém a tela **Anúncios**, mas os valores não vêm da aba Pedidos nem podem ser inferidos das vendas. Coletar somente o recorte confirmado dos anúncios RochaPro: visitas diárias, conversão diária, quantidade de anúncios ativos, inativos, com pendências e com recomendações de qualidade. Informar o dia das visitas/conversão, a definição exata da conversão, o instante UTC da coleta e a origem. Se a fonte não oferecer uma métrica no recorte RochaPro, mantê-la desconhecida; não usar o total da conta nem estimar valores. Essas métricas precisam de integração própria antes de aparecerem como números na TV. Não misturar visitas orgânicas com cliques ou conversões de publicidade paga.
 
-## Cores na TV
+## Prioridades e cores na TV
 
-Na ausência de resposta sobre exatamente duas unidades, a prévia usa o critério sugerido: **0 vermelho, 1 ou 2 amarelo, 3 ou mais verde, desconhecido cinza**. Confirmar antes da publicação. A composição pode ser longa: a TV divide kits em páginas; não reduzir a composição nem esconder peças por conveniência.
+Por solicitação do usuário em 18/12/2026, mostrar apenas kits zerados e, quando campeões, kits com uma unidade. Campeões são os 12 kits mais vendidos em unidades pagas nos últimos 30 dias. Quantidade zero em vermelho, última unidade de campeão em amarelo; campeões para reposição recebem destaque e aparecem primeiro. Uma linha por KIT, fontes compactas e uma coluna; composições não integram esta lâmina. Manter a captura completa na origem: o filtro de exibição não reduz o lote coletado.
 
 ## Primeira atualização
 
@@ -57,3 +57,7 @@ Na ausência de resposta sobre exatamente duas unidades, a prévia usa o critér
 5. Concluída a conciliação e configuradas as credenciais, o Dot poderá executar a primeira carga de teste com `--apply`, conforme solicitado pelo usuário; não usar segredos como argumentos. A publicação do painel continua pendente.
 
 O acesso do Dot à planilha e à conta Mercado Livre não faz a sincronização acontecer automaticamente. A frequência e o serviço responsável precisam ser definidos e configurados separadamente. Não criar nem divulgar acesso administrativo amplo ao projeto Supabase para preencher estes dados.
+
+## Períodos do painel e da TV
+
+Desde 18/12/2026, Ontem seleciona o dia anterior fechado no fuso de Brasília, útil para consultar no dia seguinte a carga feita ao final do expediente. Desde o início inclui todo o histórico importado desde a primeira venda registrada; não representa uma data de abertura da operação confirmada externamente. Não remover vendas antigas da base para acompanhar o período da tela. O filtro não agenda nem atualiza a coleta do Dot. O estoque continua sendo o saldo da última captura, com giro e campeões de reposição nos últimos 30 dias, independente do período de vendas selecionado. O campeão do panorama acompanha o período selecionado.

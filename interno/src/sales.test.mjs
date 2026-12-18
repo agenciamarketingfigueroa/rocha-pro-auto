@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import {dayInSaoPaulo,periodRange,salesSummary,productRanking,inventoryRows,percentChange,csvCell,demoSales} from './sales-core.mjs';
+import {dayInSaoPaulo,periodRange,salesReportRange,salesPreviousSummary,salesSummary,productRanking,inventoryRows,percentChange,csvCell,demoSales} from './sales-core.mjs';
 import {salesData} from './sales-api.mjs';
 import {dashboardPage,hubPage} from './internal-ui.mjs';
 import worker from './worker.mjs';
@@ -18,6 +18,17 @@ test('report periods follow São Paulo, include whole days and preserve unavaila
   assert.equal(percentChange(null,100),null);
   assert.equal(percentChange(0,100),-100);
   assert.throws(()=>periodRange(99));
+});
+
+test('yesterday closes the previous Brasília day; maximum starts at the first recorded sale without a fictitious comparison',()=>{
+  const data={end:'2026-12-18',orders:[order('old','paid',10,'2026-01-01'),order('today','paid',20,'2026-12-18')]};
+  const yesterday=salesReportRange(-1,data);
+  assert.equal(yesterday.start,'2026-12-17');assert.equal(yesterday.end,'2026-12-17');assert.equal(yesterday.duration,1);
+  assert.equal(yesterday.comparisonStart,'2026-12-16');assert.equal(yesterday.comparisonEnd,'2026-12-16');
+  const all=salesReportRange(0,data);
+  assert.equal(all.start,'2026-01-01');assert.equal(all.end,'2026-12-18');assert.equal(all.comparisonStart,null);
+  assert.equal(salesSummary(data.orders,all.start,all.end).gross,30);assert.equal(salesPreviousSummary(data.orders,all).gross,null);
+  assert.equal(salesReportRange(0,{end:data.end,orders:[]}).duration,1);
 });
 
 test('paid orders determine gross; cancellations, unknown currency and outside dates are excluded',()=>{

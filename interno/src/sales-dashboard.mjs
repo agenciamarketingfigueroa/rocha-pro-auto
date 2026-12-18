@@ -22,7 +22,8 @@ export function salesDashboardClient(privateSales=false) {
 
   function chart(start,end) {
     const daily=dailySales(data.orders,start,end,privateSales);
-    const before=dailySales(data.orders,shiftDay(start,-days),shiftDay(start,-1),privateSales);
+    const range=salesReportRange(days,data);
+    const before=range.comparisonStart?dailySales(data.orders,range.comparisonStart,range.comparisonEnd,privateSales):[];
     if([...daily,...before].some(row=>row.gross===null)) {$('sales-chart').innerHTML='<p class="chart-empty">Bruto indisponível em parte do período. Confira a carga.</p>';return;}
     const style=getComputedStyle($('sales-chart'));
     const width=Math.max(240,$('sales-chart').clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight));
@@ -46,10 +47,10 @@ export function salesDashboardClient(privateSales=false) {
   function filteredStock() {
     if(!data.stock) return [];
     const minimum=Number.isFinite($('stock-minimum').valueAsNumber)?Math.max(0,Math.min(9999,Math.floor($('stock-minimum').valueAsNumber))):3;
-    const all=inventoryRows(data.stock,data.orders,data.end,minimum);
+    const all=(privateSales?kitInventoryRows:inventoryRows)(data.stock,data.orders,data.end,minimum);
     const search=$('stock-search').value.trim().toLocaleLowerCase('pt-BR');
     const state=$('stock-filter').value;
-    return all.filter(row=>(state==='all' || state==='priority'&&['zero','low'].includes(row.state) || row.state===state) && `${row.title} ${row.sku} ${row.id}`.toLocaleLowerCase('pt-BR').includes(search));
+    return all.filter(row=>(state==='all' || state==='priority'&&(privateSales?kitNeedsTvRestock(row):['zero','low'].includes(row.state)) || row.state===state) && `${row.title} ${row.sku} ${row.id}`.toLocaleLowerCase('pt-BR').includes(search));
   }
 
 
@@ -83,19 +84,22 @@ export function salesDashboardClient(privateSales=false) {
       return;
     }
     const minimum=Number.isFinite($('stock-minimum').valueAsNumber)?Math.max(0,Math.min(9999,Math.floor($('stock-minimum').valueAsNumber))):3;
-    const all=inventoryRows(data.stock,data.orders,data.end,minimum);
+    const all=(privateSales?kitInventoryRows:inventoryRows)(data.stock,data.orders,data.end,minimum);
     $('stock-zero').textContent=number(all.filter(row=>row.state==='zero').length);
     $('stock-low').textContent=number(all.filter(row=>row.state==='low').length);
     const rows=filteredStock();
     const names={zero:'Zerado',low:'Estoque baixo',ok:'Em estoque',unknown:'Saldo indisponível'};
-    $('stock-body').innerHTML=rows.length?rows.map(row=>`<tr><td><strong>${escape(row.title)}</strong><small>${escape(row.sku||'Sem SKU')} · ${escape(row.id)}${row.variation?' · variação '+escape(row.variation):''}${row.status==='paused'?' · Pausado':''}</small></td><td class="numeric"><strong>${number(row.quantity)}</strong></td><td class="numeric">${number(row.sold)}</td><td class="numeric">${row.quantity===0?'0 dias':row.coverage===null?'Sem base de giro':row.coverage.toLocaleString('pt-BR',{maximumFractionDigits:1})+' dias'}</td><td><span class="stock-badge ${row.state}">${names[row.state]}</span></td></tr>`).join(''):'<tr><td colspan="5" class="empty-row">Nenhum anúncio encontrado para estes filtros.</td></tr>';
+    $('stock-body').innerHTML=rows.length?rows.map(row=>`<tr><td><strong class="${privateSales?'stock-kit-code':''}">${escape(privateSales?(row.sku||row.id):row.title)}</strong><small>${privateSales?number(row.listingCount)+' anúncios vinculados':escape(row.sku||'Sem SKU')}${privateSales?'': ' · '+escape(row.id)+(row.variation?' · variação '+escape(row.variation):'')+(row.status==='paused'?' · Pausado':'')}${privateSales&&row.priority?' · CAMPEÃO · REPOR':''}</small></td><td class="numeric"><strong>${number(row.quantity)}</strong></td><td class="numeric">${number(row.sold)}</td><td class="numeric">${row.quantity===0?'0 dias':row.coverage===null?'Sem base de giro':row.coverage.toLocaleString('pt-BR',{maximumFractionDigits:1})+' dias'}</td><td><span class="stock-badge ${row.state}">${names[row.state]}</span></td></tr>`).join(''):'<tr><td colspan="5" class="empty-row">Nenhum anúncio encontrado para estes filtros.</td></tr>';
     const stockStamp=data.stockAsOf?new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(data.stockAsOf)):null;
-    $('stock-count').textContent=`${number(rows.length)} de ${number(all.length)} anúncios / variações · estoque atual${stockStamp?' · atualizado em '+stockStamp+' · Brasília':''}`;
+    $('stock-count').textContent=`${number(rows.length)} de ${number(all.length)} ${privateSales?'kits':'anúncios / variações'} · estoque atual${stockStamp?' · atualizado em '+stockStamp+' · Brasília':''}`;
   }
 
   function render() {
-    const range=periodRange(days,data.end||dayInSaoPaulo());
-    $('range-label').textContent=`${shortDate(range.start)} a ${shortDate(range.end)} · comparação com ${days===1?'o dia anterior':'os '+days+' dias anteriores'}`;
+    const range=salesReportRange(days,data);
+    $('range-label').textContent=`${shortDate(range.start)} a ${shortDate(range.end)} · comparação com ${range.duration===1?'o dia anterior':'os '+range.duration+' dias anteriores'}`;
+    if(days===0)$('range-label').textContent=`${shortDate(range.start)}/${range.start.slice(0,4)} a ${shortDate(range.end)}/${range.end.slice(0,4)} · desde a primeira venda registrada`;
+    if(days===-1)$('range-label').textContent='Ontem · '+$('range-label').textContent;
+    document.body.classList.toggle('period-all',days===0);
     const demo=data.mode==='demo';
     const ready=['demo','live'].includes(data.mode);
     $('connection').className='connection '+data.mode;
@@ -109,11 +113,11 @@ export function salesDashboardClient(privateSales=false) {
     $('export').disabled=!ready;
     if(ready) {
       const summary=salesSummary(data.orders,range.start,range.end,privateSales);
-      const previous=salesSummary(data.orders,shiftDay(range.start,-days),shiftDay(range.start,-1),privateSales);
+      const previous=salesPreviousSummary(data.orders,range,privateSales);
       kpi('gross',summary.gross,previous.gross,true);kpi('orders',summary.orders,previous.orders);kpi('ticket',summary.ticket,previous.ticket,true);
       $('units').textContent=number(summary.units)+' unidades';
       chart(range.start,range.end);
-      const ranking=productRanking(data.orders,range.start,range.end).slice(0,5);
+      const ranking=(privateSales?kitProductRanking:productRanking)(data.orders,range.start,range.end).slice(0,5);
       $('ranking').innerHTML=ranking.length?ranking.map(row=>`<div class="ranking-row"><div class="rank-title"><strong>${escape(row.title)}</strong><span>${number(row.units)} un.</span></div><div class="rank-track"><div style="width:${row.units/ranking[0].units*100}%"></div></div></div>`).join(''):'<p class="chart-empty">Nenhuma venda paga neste período.</p>';
     } else {
       kpi('gross',null,null,true);kpi('orders',null,null);kpi('ticket',null,null,true);
@@ -126,7 +130,7 @@ export function salesDashboardClient(privateSales=false) {
     $('received-comparison').textContent=ready?'Aguardando conciliação financeira':'Aguardando dados';
     if(privateSales) {
       const summary=ready?salesSummary(data.orders,range.start,range.end,true):{};
-      const previous=ready?salesSummary(data.orders,shiftDay(range.start,-days),shiftDay(range.start,-1),true):{};
+      const previous=ready?salesPreviousSummary(data.orders,range,true):{};
       kpi('received',summary.net??null,previous.net??null,true);kpi('fee',summary.fee??null,previous.fee??null,true);kpi('shipping',summary.sellerShipping??null,previous.sellerShipping??null,true);
     }
     renderGeography(ready,range.start,range.end);

@@ -44,14 +44,15 @@ test('importer is dry-run by default and keeps writer credential out of the Work
   });assert.deepEqual(result,{mode:'applied',applied:1,replayed:false});
 });
 
-test('private reader limits period, strips extra fields, preserves missing values and sanitizes errors',async()=>{
+test('private reader requests full history, strips extra fields, preserves missing values and sanitizes errors',async()=>{
   const end=dayInSaoPaulo();
   const data=await supabaseSalesData(env,async(url,init)=>{
     assert.match(url,/rocha_sales_snapshot$/);assert.equal(init.headers.Authorization,'Bearer synthetic-reader');
-    assert.deepEqual(JSON.parse(init.body),{p_start:shiftDay(end,-59),p_end:end});
-    return Response.json({as_of:'2026-12-03T04:00:00Z',rows:[{...normalizeBatch([record()],options).rows[0],sale_day:end,fee:null,buyer:'must disappear'}]});
+    assert.deepEqual(JSON.parse(init.body),{p_start:null,p_end:end});
+    return Response.json({as_of:'2026-12-03T04:00:00Z',rows:[{...normalizeBatch([record()],options).rows[0],sale_day:shiftDay(end,-100),fee:null,buyer:'must disappear'}]});
   });
   assert.equal(data.mode,'live');assert.equal(data.stock,null);assert.equal(data.orders[0].fee,null);assert.doesNotMatch(JSON.stringify(data),/buyer|must disappear|synthetic-reader|synthetic-key/);
+  assert.equal(data.operationStart,shiftDay(end,-100));
   const error=await supabaseSalesData(env,async()=>{throw new Error('secret upstream buyer');});assert.equal(error.mode,'error');assert.doesNotMatch(JSON.stringify(error),/secret upstream buyer/);
   assert.equal((await supabaseSalesData({},()=>{throw new Error('no network');})).mode,'disconnected');
 });

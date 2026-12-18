@@ -12,8 +12,21 @@ export function shiftDay(day, offset) {
 }
 
 export function periodRange(days, end = dayInSaoPaulo()) {
+  if(Number(days)===-1) {const yesterday=shiftDay(end,-1);return {start:yesterday,end:yesterday};}
   if (![1,7,14,30].includes(Number(days))) throw new Error('Período inválido.');
   return {start:shiftDay(end,1-Number(days)),end};
+}
+
+export function salesReportRange(days,data={}) {
+  const end=data.end||dayInSaoPaulo();
+  const first=(data.orders||[]).reduce((min,row)=>row.day<min?row.day:min,end);
+  const range=Number(days)===0?{start:data.operationStart||first,end}:periodRange(days,end);
+  const duration=Math.round((Date.parse(range.end)-Date.parse(range.start))/86400000)+1;
+  return {...range,duration,comparisonStart:Number(days)===0?null:shiftDay(range.start,-duration),comparisonEnd:Number(days)===0?null:shiftDay(range.start,-1)};
+}
+
+export function salesPreviousSummary(orders,range,exact=false) {
+  return range.comparisonStart?salesSummary(orders,range.comparisonStart,range.comparisonEnd,exact):{gross:null,orders:null,units:null,ticket:null,net:null,fee:null,sellerShipping:null};
 }
 
 export function salesSummary(orders, start, end, exact=false) {
@@ -73,7 +86,40 @@ export function tvStockState(quantity) {
 export function tvStockForSku(stock,sku) {
   if(!Array.isArray(stock)||!sku)return null;
   const matches=stock.filter(row=>row.sku===sku && !['closed','deleted'].includes(row.status));
-  return matches.length===1?matches[0].quantity:null;
+  const balances=new Set(matches.map(row=>row.quantity??null));
+  return matches.length&&balances.size===1?[...balances][0]:null;
+}
+
+// The user confirmed that an exact KIT code represents one physical stock pool.
+// Ads repeat that balance; never sum them. Conflicting/missing balances stay unknown.
+export function kitProductRanking(orders,start,end) {
+  return productRanking(orders.map(order=>({...order,items:order.items.map(item=>({...item,id:String(item.sku||item.id).trim().toUpperCase(),variation:null}))})),start,end);
+}
+
+export function kitInventoryRows(stock,orders,end,minimum=2) {
+  const start=shiftDay(end,-29),ranking=kitProductRanking(orders,start,end);
+  const sales=new Map(ranking.map(row=>[row.sku?.trim().toUpperCase()||row.id,row]));
+  const champions=new Set(ranking.filter(row=>row.units>0).slice(0,12).map(row=>row.sku?.trim().toUpperCase()||row.id));
+  const kits=new Map();
+  for(const row of stock) {
+    if(['closed','deleted'].includes(row.status))continue;
+    const sku=String(row.sku||row.id).trim().toUpperCase();
+    const group=kits.get(sku)||[];group.push(row);kits.set(sku,group);
+  }
+  return [...kits].map(([sku,items])=>{
+    const balances=new Set(items.map(row=>row.quantity??null));
+    const quantity=balances.size===1?[...balances][0]:null;
+    const sold=sales.get(sku)?.units||0;
+    const state=quantity===null?'unknown':quantity===0?'zero':quantity<=minimum?'low':'ok';
+    const champion=champions.has(sku);
+    return {...items[0],key:`kit:${sku}`,id:sku,variation:null,sku,quantity,listingCount:items.length,
+      balanceConflict:balances.size>1,sold,champion,priority:champion&&['zero','low'].includes(state),state,
+      coverage:quantity===null||!sold?null:quantity/(sold/30)};
+  }).sort((a,b)=>Number(b.priority)-Number(a.priority)||({zero:0,low:1,unknown:2,ok:3}[a.state]-{zero:0,low:1,unknown:2,ok:3}[b.state])||b.sold-a.sold||a.sku.localeCompare(b.sku));
+}
+
+export function kitNeedsTvRestock(row) {
+  return row.quantity===0||row.quantity===1&&row.champion;
 }
 
 export function centsDecimal(cents) {

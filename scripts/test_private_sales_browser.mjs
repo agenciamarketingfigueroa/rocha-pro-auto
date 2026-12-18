@@ -5,6 +5,7 @@ import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
 import {createSalesPreview} from './preview_sales_private.mjs';
+import {dayInSaoPaulo,shiftDay} from '../interno/src/sales-core.mjs';
 
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.ROCHA_PLAYWRIGHT_PATH||'../.tmp/sales-test-tools/node_modules/playwright');
@@ -27,8 +28,14 @@ try {
   await page.goto(base+'/painel-vendas');await page.waitForFunction(()=>document.getElementById('gross-value').textContent.includes('100,10'));
   for(const [id,value] of [['received','85,07'],['fee','10,01'],['shipping','5,02']])assert.match(await page.locator('#'+id+'-value').innerText(),new RegExp(value));
   assert.equal(await page.locator('#orders-value').innerText(),'1');assert.equal(await page.locator('#estoque').isVisible(),true);assert.equal(await page.locator('#export').isVisible(),false);
-  assert.match(await page.locator('#stock-body').innerText(),/Kit fictício A/);assert.match(await page.locator('#stock-count').innerText(),/atualizado em/);
+  assert.match(await page.locator('#stock-body').innerText(),/KITDEMOA/);assert.doesNotMatch(await page.locator('#stock-body').innerText(),/Kit fictício A/);assert.match(await page.locator('#stock-count').innerText(),/atualizado em/);
   await page.getByRole('button',{name:'30 dias',exact:true}).click();assert.match(await page.locator('#gross-value').innerText(),/300,30/);
+  await page.getByRole('button',{name:'Desde o início',exact:true}).click();assert.match(await page.locator('#gross-value').innerText(),/350,35/);assert.match(await page.locator('#ranking').innerText(),/Kit histórico campeão/);assert.match(await page.locator('#range-label').innerText(),/primeira venda registrada/);
+  await page.getByRole('button',{name:'Ontem',exact:true}).click();assert.match(await page.locator('#gross-value').innerText(),/0,00/);assert.match(await page.locator('#range-label').innerText(),/Ontem/);
+  const originalRows=state.rows;
+  state.rows=[...originalRows,{...originalRows[0],order_id:'DEMO-YESTERDAY',sale_day:shiftDay(dayInSaoPaulo(),-1),gross:'11.11',fee:'1.11',seller_shipping:'0.00',net:'10.00'}];
+  await page.locator('#refresh').click();await page.waitForFunction(()=>document.getElementById('gross-value').textContent.includes('11,11'));
+  state.rows=originalRows;await page.locator('#refresh').click();await page.waitForFunction(()=>document.getElementById('gross-value').textContent.includes('0,00'));
   await page.getByRole('button',{name:'Hoje',exact:true}).click();assert.match(await page.locator('#gross-value').innerText(),/100,10/);
   state.fail=true;await page.locator('#refresh').click();await page.waitForFunction(()=>document.getElementById('connection-title').textContent.includes('falhou'));
   assert.match(await page.locator('#gross-value').innerText(),/100,10/);assert.match(await page.locator('#last-update').innerText(),/Brasília/);state.fail=false;
@@ -43,6 +50,11 @@ try {
   assert.equal(await page.locator('#dispatch-time').inputValue(),'16:00');
   await page.locator('#dispatch-time').fill('14:30');await page.locator('#dispatch-time').dispatchEvent('change');
   assert.match(await page.locator('#board').innerText(),/85,07/);assert.doesNotMatch(await page.locator('#board').innerText(),/Estoque|Reposição|Receita recebida/);
+  assert.match(await page.locator('.finance-champion').innerText(),/KITDEMOA/);
+  await page.locator('#period').selectOption('0');assert.match(await page.locator('#ticker-gross').innerText(),/350,35/);assert.match(await page.locator('.finance-champion').innerText(),/KITOLD/);assert.match(await page.locator('.finance-champion').innerText(),/10 un/);
+  await page.reload();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('CONECTADA'));assert.equal(await page.locator('#period').inputValue(),'0');
+  await page.locator('#period').selectOption('-1');assert.match(await page.locator('#ticker-gross').innerText(),/0,00/);assert.match(await page.locator('.finance-champion').innerText(),/Sem vendas pagas/);
+  await page.locator('#period').selectOption('7');
   // Missing gross is unavailable, never charted as a zero-value sale.
   const completeRows=state.rows;state.rows=state.rows.map((row,i)=>i===0?{...row,gross:null}:row);
   await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
@@ -62,17 +74,17 @@ try {
   for(const cell of await page.locator('.audience-grid .metric strong').all())assert.equal(await cell.innerText(),'—');
   await page.screenshot({path:'.tmp/sales-private-qa/tv-audience.png'});
   await tvScreen('Produtos');assert.match(await page.locator('#board').innerText(),/Kit fictício A/);assert.match(await page.locator('#board').innerText(),/85,07/);assert.match(await page.locator('#board').innerText(),/ESTOQUE/);assert.doesNotMatch(await page.locator('#board').innerText(),/DEMO-RETURNED|999,99/);assert.equal(await page.locator('.champion-photo img').getAttribute('src'),'/fotos/demo.webp');await page.waitForFunction(()=>document.querySelector('.champion-photo img')?.naturalWidth>0);await page.screenshot({path:'.tmp/sales-private-qa/tv-ranking.png'});
-  await page.locator('#next').click();assert.match(await page.locator('#board').innerText(),/Peça fictícia/);assert.match(await page.locator('#board').innerText(),/BAIXO/);assert.equal(await page.locator('.inventory-photo img').getAttribute('src'),'/fotos/demo.webp');await page.screenshot({path:'.tmp/sales-private-qa/tv-inventory.png'});
+  await tvScreen('Estoque');assert.match(await page.locator('#board').innerText(),/Reposição por kit/);assert.match(await page.locator('#board').innerText(),/CAMPEÃO · REPOR/);assert.doesNotMatch(await page.locator('.kit-stock-row').innerText(),/Kit fictício A/);assert.equal(await page.locator('.kit-stock-row').count(),1);assert.equal(await page.locator('.kit-stock-quantity>strong').innerText(),'1');await page.screenshot({path:'.tmp/sales-private-qa/tv-inventory.png'});
   await tvScreen('Panorama');await page.screenshot({path:'.tmp/sales-private-qa/tv-1920.png',fullPage:true});
   // Trigger the same refresh path used by the minute timer, then prove retention.
   state.fail=true;await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await page.waitForFunction(()=>document.getElementById('status').textContent.includes('FALHOU'));
   assert.match(await page.locator('#board').innerText(),/85,07/);
-  state.fail=false;state.stockFail=true;await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await page.waitForFunction(()=>document.getElementById('update').textContent.includes('Falha no estoque'));await tvScreen('Produtos');assert.match(await page.locator('#board').innerText(),/Kit fictício A/);await tvScreen('Estoque');assert.match(await page.locator('#board').innerText(),/Peça fictícia/);
+  state.fail=false;state.stockFail=true;await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await page.waitForFunction(()=>document.getElementById('update').textContent.includes('Falha no estoque'));await tvScreen('Produtos');assert.match(await page.locator('#board').innerText(),/Kit fictício A/);await tvScreen('Estoque');assert.match(await page.locator('#board').innerText(),/KITDEMOA/);
   // A fresh load has no previous stock to retain. Keep the page, without zeros.
   await page.reload();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('CONECTADA'));
   await tvScreen('Estoque');assert.match(await page.locator('#board').innerText(),/Saldo ainda indisponível/);
   for(const cell of await page.locator('.stock-awaiting-side .metric strong').all())assert.equal(await cell.innerText(),'—');
-  for(const viewport of [{width:1920,height:1080},{width:1280,height:720}]) {
+  for(const viewport of [{width:1920,height:1080},{width:1280,height:720},{width:2560,height:953}]) {
     await page.setViewportSize(viewport);
     const fit=await page.locator('.stock-awaiting').evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1&&document.documentElement.scrollHeight<=innerHeight+1);
     assert.ok(fit,'unavailable inventory page must fit the TV');
@@ -82,8 +94,11 @@ try {
   const baseRow=state.rows[0], baseStock=state.stock[0];
   const stateUfs='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
   state.rows=stateUfs.map((uf,i)=>({...baseRow,order_id:'DEMO-'+i,sku:i===0?'KITDEMOA':'KITTEST'+i,product:'Kit fictício '+i,destination_state:uf}));
-  state.stock=Array.from({length:17},(_,i)=>({...baseStock,listing_id:'MLB'+(100000000+i),sku:i===0?'KITDEMOA':'KITTEST'+i,product:'Kit fictício '+i,components:Array.from({length:5},(_,j)=>({code:'DEMO-'+j,name:'Componente fictício com identificação longa para teste '+j,quantity:j+1}))}));
-  for(const viewport of [{width:1920,height:1080},{width:1280,height:720}]) {
+  state.stock=Array.from({length:17},(_,i)=>Array.from({length:5},(_,j)=>({...baseStock,listing_id:'MLB'+(100000000+i*5+j),sku:i===0?'KITDEMOA':'KITTEST'+i,product:'Kit fictício '+i,quantity:i<12?1:0}))).flat();
+  await page.goto(base+'/painel-vendas');await page.waitForFunction(()=>document.getElementById('stock-count').textContent.includes('17 kits'));
+  await page.locator('#stock-filter').selectOption('all');assert.equal(await page.locator('#stock-body tr').count(),17);
+  assert.match(await page.locator('#stock-count').innerText(),/17 de 17 kits/);
+  for(const viewport of [{width:1920,height:1080},{width:1280,height:720},{width:2560,height:953}]) {
     await page.setViewportSize(viewport);await page.goto(base+'/painel-vendas/tv');await page.waitForFunction(()=>document.getElementById('status').textContent.includes('CONECTADA'));
     await page.screenshot({path:`.tmp/sales-private-qa/tv-dispatch-${viewport.width}.png`});
     const tabs=await page.locator('#tabs button').count();assert.ok(tabs>5);
@@ -101,10 +116,15 @@ try {
         assert.equal(overflow,false,`map/announcement content must fit at ${viewport.width}x${viewport.height}`);
         await page.screenshot({path:`.tmp/sales-private-qa/tv-${geography?'map':'audience'}-${viewport.width}-${i}.png`});
       }
+      if(await page.locator('.kit-stock-grid').count()) {
+        await page.screenshot({path:`.tmp/sales-private-qa/tv-kits-${viewport.width}-${i}.png`});
+        const clipped=await page.locator('.kit-stock-card,.kit-stock-grid,.kit-stock-row').evaluateAll(nodes=>nodes.filter(n=>n.scrollHeight>n.clientHeight+1||n.scrollWidth>n.clientWidth+1).map(n=>({className:n.className,height:n.clientHeight,contentHeight:n.scrollHeight,width:n.clientWidth,contentWidth:n.scrollWidth})));
+        assert.deepEqual(clipped,[],`compact KIT inventory must fit at ${viewport.width}x${viewport.height}`);
+      }
       if(geography){mapSlides++;mapRows+=await page.locator('.tv-state-list li').count();}
       inventoryRows+=result.count;await page.locator('#next').click();
     }
-    assert.ok(inventoryRows>=17,'all inventory entries must have a visible slide');
+    assert.equal(inventoryRows,17,'shared advertisements must collapse to one row per KIT');
     assert.equal(mapRows,27,'every state must appear once in the map ranking');
     assert.equal(mapSlides,viewport.height<850?2:1,'map needs at most two pages in 720p and one in 1080p');
   }

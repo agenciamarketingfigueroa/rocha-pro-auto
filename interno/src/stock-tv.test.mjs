@@ -26,16 +26,17 @@ test('TV uses explicit stock colors, independent listings and exact net',()=>{
   assert.deepEqual([0,1,2,3,null].map(tvStockState),['zero','low','low','ok','unknown']);
   const stock=rows.map(r=>({id:r.listing_id,key:r.listing_id+':',sku:r.sku,title:r.product,status:r.status,quantity:r.quantity,components:r.components}));
   assert.equal(tvStockForSku(stock,'DEMO-001'),0);
-  assert.equal(tvStockForSku([...stock,{...stock[0],id:'MLB999'}],'DEMO-001'),null);
+  assert.equal(tvStockForSku([...stock,{...stock[0],id:'MLB999'}],'DEMO-001'),0);
+  assert.equal(tvStockForSku([...stock,{...stock[0],id:'MLB999',quantity:2}],'DEMO-001'),null);
   const orders=[{id:'1',status:'paid',day:'2026-12-02',currency:'BRL',net:'0.07',items:[{id:'DEMO-001',sku:'DEMO-001',title:'Kit',quantity:1,gross:'0.10'}]}];
   assert.equal(productRanking(orders,'2026-12-02','2026-12-02')[0].net,'0.07');
   const base={mode:'live',source:'supabase',stock:null,orders,end:'2026-12-02'};
   assert.deepEqual(tvSlides(base).map(s=>s.type),['overview','geography','products','inventory','audience']);
-  const slides=tvSlides({...base,stock},7,3,2);assert.equal(slides.filter(s=>s.type==='inventory').length,2);assert.equal(slides.filter(s=>s.type==='inventory').flatMap(s=>s.items).length,4);
+  const slides=tvSlides({...base,stock},7,3,2);assert.equal(slides.filter(s=>s.type==='inventory').length,1);assert.equal(slides.filter(s=>s.type==='inventory').flatMap(s=>s.items).length,1);
   const parts=Array.from({length:7},(_,i)=>({code:`P${i}`,name:`Peça ${i}`,quantity:1}));
   const pages=tvSlides({...base,stock:[{...stock[0],components:parts}]},7,3,2).filter(s=>s.type==='inventory');
-  assert.equal(pages.length,2);assert.deepEqual(pages.flatMap(p=>p.items).flatMap(row=>row.componentLines),parts.map(p=>`${p.quantity} × ${p.name} (${p.code})`));assert.equal(pages[1].items[0].continuation,true);
-  const html=tvPage('','test',{privateSales:true});assert.match(html,/Kits e composição/);assert.match(html,/LÍQUIDO/);
+  assert.equal(pages.length,1);assert.equal(pages[0].items.length,1);assert.deepEqual(pages[0].items[0].components,parts);
+  const html=tvPage('','test',{privateSales:true});assert.match(html,/Kits para repor/);assert.match(html,/LÍQUIDO/);
 });
 test('stock SQL snapshots are atomic, idempotent, reject old data and enforce role isolation',async()=>{
   const db=new PGlite();try {
