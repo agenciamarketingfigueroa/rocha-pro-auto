@@ -26,7 +26,8 @@ try {
   await page.locator('#email').fill('preview@example.test');await page.locator('#password').fill('preview-only');await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.waitForURL(base+'/');
   await page.goto(base+'/painel-vendas');await page.waitForFunction(()=>document.getElementById('gross-value').textContent.includes('100,10'));
   for(const [id,value] of [['received','85,07'],['fee','10,01'],['shipping','5,02']])assert.match(await page.locator('#'+id+'-value').innerText(),new RegExp(value));
-  assert.equal(await page.locator('#orders-value').innerText(),'1');assert.equal(await page.locator('#estoque').isVisible(),false);assert.equal(await page.locator('#export').isVisible(),false);
+  assert.equal(await page.locator('#orders-value').innerText(),'1');assert.equal(await page.locator('#estoque').isVisible(),true);assert.equal(await page.locator('#export').isVisible(),false);
+  assert.match(await page.locator('#stock-body').innerText(),/Kit fictício A/);assert.match(await page.locator('#stock-count').innerText(),/atualizado em/);
   await page.getByRole('button',{name:'30 dias',exact:true}).click();assert.match(await page.locator('#gross-value').innerText(),/300,30/);
   await page.getByRole('button',{name:'Hoje',exact:true}).click();assert.match(await page.locator('#gross-value').innerText(),/100,10/);
   state.fail=true;await page.locator('#refresh').click();await page.waitForFunction(()=>document.getElementById('connection-title').textContent.includes('falhou'));
@@ -67,6 +68,16 @@ try {
   state.fail=true;await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await page.waitForFunction(()=>document.getElementById('status').textContent.includes('FALHOU'));
   assert.match(await page.locator('#board').innerText(),/85,07/);
   state.fail=false;state.stockFail=true;await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await page.waitForFunction(()=>document.getElementById('update').textContent.includes('Falha no estoque'));await tvScreen('Produtos');assert.match(await page.locator('#board').innerText(),/Kit fictício A/);await tvScreen('Estoque');assert.match(await page.locator('#board').innerText(),/Peça fictícia/);
+  // A fresh load has no previous stock to retain. Keep the page, without zeros.
+  await page.reload();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('CONECTADA'));
+  await tvScreen('Estoque');assert.match(await page.locator('#board').innerText(),/Saldo ainda indisponível/);
+  for(const cell of await page.locator('.stock-awaiting-side .metric strong').all())assert.equal(await cell.innerText(),'—');
+  for(const viewport of [{width:1920,height:1080},{width:1280,height:720}]) {
+    await page.setViewportSize(viewport);
+    const fit=await page.locator('.stock-awaiting').evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1&&document.documentElement.scrollHeight<=innerHeight+1);
+    assert.ok(fit,'unavailable inventory page must fit the TV');
+    await page.screenshot({path:`.tmp/sales-private-qa/tv-stock-unavailable-${viewport.width}.png`});
+  }
   state.stockFail=false;
   const baseRow=state.rows[0], baseStock=state.stock[0];
   const stateUfs='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');

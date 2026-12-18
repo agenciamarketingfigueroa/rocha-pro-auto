@@ -43,7 +43,6 @@ export function dashboardPage(head,nonce,{privateSales=false}={}) {
   if(privateSales) view=view.replace('Vendas &amp; estoque','Painel de vendas').replace('Os resultados da operação e o que precisa voltar à prateleira.','Vendas, tarifas, frete e líquido dos kits RochaPro.')
     .replace('<a class="button secondary" href="/mercado-livre">Conexão Mercado Livre</a>','')
     .replace('<button class="button secondary" id="export" disabled>','<button class="button secondary" id="export" hidden disabled>')
-    .replace('<section class="panel stock-panel" id="estoque">','<section class="panel stock-panel" id="estoque" hidden>')
     .replace(metric('received','Receita recebida','Valores efetivamente liberados'),metric('received','Líquido após tarifas e frete','Não representa lucro nem dinheiro liberado')+metric('fee','Tarifas','Custos informados na planilha')+metric('shipping','Frete do vendedor','Custos informados na planilha'));
   return document('Painel de vendas',head,view,`<script nonce="${nonce}">${sharedSalesSource}\n${geographySource}\n${dashboardSource}\nsalesDashboardClient(${privateSales});</script>`);
 }

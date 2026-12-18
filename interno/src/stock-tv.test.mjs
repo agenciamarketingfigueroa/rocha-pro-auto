@@ -17,6 +17,9 @@ test('stock validation preserves listing identity and rejects partial or unsafe 
   assert.throws(()=>normalizeStockBatch([rows[0],rows[0]],observedAt));
   assert.throws(()=>normalizeStockBatch([{...rows[0],quantity:-1}],observedAt));
   assert.throws(()=>normalizeStockBatch([{...rows[0],buyer:'private'}],observedAt));
+  const product=normalizeStockBatch([{...rows[0],user_product_id:'MLBU1234567890'}],observedAt).rows[0];
+  assert.equal(product.user_product_id,'MLBU1234567890');assert.equal(product.variation_id,rows[0].variation_id);
+  assert.throws(()=>normalizeStockBatch([{...rows[0],user_product_id:'MLB123'}],observedAt),/INVALID_USER_PRODUCT/);
   assert.deepEqual(await importStock(source,{observedAt}),{mode:'dry-run',rows:4});
 });
 test('TV uses explicit stock colors, independent listings and exact net',()=>{
@@ -27,7 +30,7 @@ test('TV uses explicit stock colors, independent listings and exact net',()=>{
   const orders=[{id:'1',status:'paid',day:'2026-12-02',currency:'BRL',net:'0.07',items:[{id:'DEMO-001',sku:'DEMO-001',title:'Kit',quantity:1,gross:'0.10'}]}];
   assert.equal(productRanking(orders,'2026-12-02','2026-12-02')[0].net,'0.07');
   const base={mode:'live',source:'supabase',stock:null,orders,end:'2026-12-02'};
-  assert.deepEqual(tvSlides(base).map(s=>s.type),['overview','products']);
+  assert.deepEqual(tvSlides(base).map(s=>s.type),['overview','geography','products','inventory','audience']);
   const slides=tvSlides({...base,stock},7,3,2);assert.equal(slides.filter(s=>s.type==='inventory').length,2);assert.equal(slides.filter(s=>s.type==='inventory').flatMap(s=>s.items).length,4);
   const parts=Array.from({length:7},(_,i)=>({code:`P${i}`,name:`Peça ${i}`,quantity:1}));
   const pages=tvSlides({...base,stock:[{...stock[0],components:parts}]},7,3,2).filter(s=>s.type==='inventory');

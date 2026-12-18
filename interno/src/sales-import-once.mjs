@@ -2,7 +2,7 @@ import {supabaseRpc} from './supabase-server.mjs';
 
 const MAX_UPLOAD=10_000_000;
 const MAX_FILE=9_900_000;
-export const importForm=`<h1>Importação única</h1><p>Selecione o lote JSON preparado para a carga de vendas.</p><form method="post" enctype="multipart/form-data"><label for="batch">Lote JSON</label><input id="batch" type="file" name="batch" accept="application/json,.json" required><button type="submit">Importar lote</button></form>`;
+export const importForm=`<h1>Importação única</h1><p>Selecione o lote JSON preparado para a carga de vendas ou estoque.</p><form method="post" enctype="multipart/form-data"><label for="batch">Lote JSON</label><input id="batch" type="file" name="batch" accept="application/json,.json" required><button type="submit">Importar lote</button></form>`;
 
 // Count the actual stream rather than trusting Content-Length. Never log the file.
 async function boundedBody(request) {

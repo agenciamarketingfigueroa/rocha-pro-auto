@@ -22,6 +22,16 @@ test('TV disconnected state preserves unavailable metrics and the embedded clien
   new vm.Script(html.match(/<script nonce="test-tv-nonce">([\s\S]*)<\/script>/)[1]);
 });
 
+test('private TV keeps inventory in the rotation through missing, empty and failed snapshots',()=>{
+  const base={mode:'live',source:'supabase',end:'2026-12-18',orders:[],stock:null};
+  for(const data of [base,{...base,mode:'disconnected',orders:null},{...base,stockError:'Falha de atualização'}]) {
+    const inventory=tvSlides(data).find(s=>s.type==='inventory');
+    assert.ok(inventory);assert.equal(inventory.available,false);assert.deepEqual(inventory.items,[]);
+  }
+  const empty=tvSlides({...base,stock:[]}).find(s=>s.type==='inventory');
+  assert.equal(empty.available,true);assert.deepEqual(empty.items,[]);
+});
+
 test('dispatch cutoff follows São Paulo time, respects the exact boundary and resets at midnight',()=>{
   const at=value=>tvDispatchDeadline(new Date(value));
   assert.deepEqual(at('2026-12-17T17:29:59Z'),{closed:false,remainingSeconds:1,label:'Faltam 0h 01min'});

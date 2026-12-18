@@ -35,7 +35,8 @@ export async function supabaseSalesData(env, fetcher = fetch) {
         if(!Array.isArray(snapshot.rows)||!snapshot.as_of||!Number.isFinite(Date.parse(snapshot.as_of)))throw new Error('INVALID_STOCK');
         stock=snapshot.rows.map(r=>{
           if(!/^MLB\d+$/.test(r.listing_id)||!(r.variation_id===null||typeof r.variation_id==='string'&&/^\d+$/.test(r.variation_id))||typeof r.sku!=='string'||!r.sku||typeof r.product!=='string'||!r.product||!(r.quantity===null||Number.isSafeInteger(r.quantity)&&r.quantity>=0)||!['active','paused','closed','unknown'].includes(r.status)||!(r.components===null||Array.isArray(r.components)&&r.components.every(p=>typeof p.code==='string'&&typeof p.name==='string'&&Number.isSafeInteger(p.quantity)&&p.quantity>0)))throw new Error('INVALID_STOCK');
-          return {key:`${r.listing_id}:${r.variation_id??''}`,id:r.listing_id,variation:r.variation_id,sku:r.sku,title:r.product,quantity:r.quantity,status:r.status,components:r.components};
+          if(r.user_product_id!==undefined&&r.user_product_id!==null&&!(typeof r.user_product_id==='string'&&/^MLBU\d{1,10}$/.test(r.user_product_id)))throw new Error('INVALID_STOCK');
+          return {key:`${r.listing_id}:${r.variation_id??''}`,id:r.listing_id,variation:r.variation_id,userProduct:r.user_product_id??null,sku:r.sku,title:r.product,quantity:r.quantity,status:r.status,components:r.components};
         });
         stockAsOf=snapshot.as_of;
       }

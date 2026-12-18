@@ -74,11 +74,11 @@ export function salesDashboardClient(privateSales=false) {
   }
 
   function renderStock() {
-    $('estoque').hidden=privateSales;
+    $('estoque').hidden=false;
     $('export').hidden=privateSales;
     if(!data.stock) {
       $('stock-zero').textContent='—';$('stock-low').textContent='—';
-      $('stock-body').innerHTML='<tr><td colspan="5" class="empty-row">O estoque aparecerá após a conexão da conta.</td></tr>';
+      $('stock-body').innerHTML='<tr><td colspan="5" class="empty-row">Aguardando atualização dos saldos de estoque.</td></tr>';
       $('stock-count').textContent='Estoque atual · independente do período de vendas';
       return;
     }
@@ -89,7 +89,8 @@ export function salesDashboardClient(privateSales=false) {
     const rows=filteredStock();
     const names={zero:'Zerado',low:'Estoque baixo',ok:'Em estoque',unknown:'Saldo indisponível'};
     $('stock-body').innerHTML=rows.length?rows.map(row=>`<tr><td><strong>${escape(row.title)}</strong><small>${escape(row.sku||'Sem SKU')} · ${escape(row.id)}${row.variation?' · variação '+escape(row.variation):''}${row.status==='paused'?' · Pausado':''}</small></td><td class="numeric"><strong>${number(row.quantity)}</strong></td><td class="numeric">${number(row.sold)}</td><td class="numeric">${row.quantity===0?'0 dias':row.coverage===null?'Sem base de giro':row.coverage.toLocaleString('pt-BR',{maximumFractionDigits:1})+' dias'}</td><td><span class="stock-badge ${row.state}">${names[row.state]}</span></td></tr>`).join(''):'<tr><td colspan="5" class="empty-row">Nenhum anúncio encontrado para estes filtros.</td></tr>';
-    $('stock-count').textContent=`${number(rows.length)} de ${number(all.length)} anúncios / variações · estoque atual`;
+    const stockStamp=data.stockAsOf?new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(data.stockAsOf)):null;
+    $('stock-count').textContent=`${number(rows.length)} de ${number(all.length)} anúncios / variações · estoque atual${stockStamp?' · atualizado em '+stockStamp+' · Brasília':''}`;
   }
 
   function render() {
