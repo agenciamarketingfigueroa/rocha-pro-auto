@@ -17,3 +17,18 @@ test('aceita UF opcional sem inventar destino para arquivos antigos',()=>{
   const blank=normalizeSheetSales([[...row,'']],date).rows[0];assert.equal(blank.destination_state,null);
   assert.throws(()=>normalizeSheetSales([[...row,'XX']],date),/UF/);
 });
+
+test('preserva líquido negativo com o sinal antes ou depois do símbolo monetário',()=>{
+  const negative=[...row];negative[6]='R$ 0,00';negative[7]='R$ 0,00';negative[8]='R$ 48,84';negative[9]='R$ 0,00';
+  for(const net of ['-R$ 48,84','R$ -48,84']) {
+    negative[10]=net;assert.equal(normalizeSheetSales([negative],date).rows[0].net,'-48.84');
+  }
+  negative[10]='-R$ -48,84';assert.throws(()=>normalizeSheetSales([negative],date),/MONEY_FORMAT/);
+});
+
+test('preserva o bruto original e o saldo pós-reembolso sem incluir estornos nas vendas',()=>{
+  const reversed=[...row];reversed[4]='Devolução com reembolso';reversed[6]='R$ 59,90';reversed[7]='R$ 0,00';reversed[8]='R$ 48,84';reversed[9]='';reversed[10]='-R$ 48,84';reversed[11]='Não';
+  const result=normalizeSheetSales([reversed],date).rows[0];
+  assert.equal(result.gross,'59.90');assert.equal(result.net,'-48.84');assert.equal(result.status,'returned');
+  reversed[10]='';assert.equal(normalizeSheetSales([reversed],date).rows[0].net,null);
+});

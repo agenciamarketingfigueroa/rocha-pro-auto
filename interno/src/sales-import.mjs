@@ -62,7 +62,9 @@ export function normalizeBatch(records, {source='spreadsheet',observedAt}={}) {
       if(Object.hasOwn(record,'destination_state')) row.destination_state=destinationState(record.destination_state);
       for(const key of ['gross','fee','seller_shipping','net'])row[key]=decimalMoney(record[key]);
       for(const key of ['gross','fee','seller_shipping'])if(row[key]?.startsWith('-'))throw new Error('NEGATIVE');
-      if(row.gross!==null&&row.fee!==null&&row.seller_shipping!==null) {
+      // Reversals retain the original gross and the observed post-refund balance.
+      // An unknown reversal balance must not be derived from the original sale.
+      if(!['cancelled','returned','refunded'].includes(row.status)&&row.gross!==null&&row.fee!==null&&row.seller_shipping!==null) {
         const cents=v=>BigInt(v.replace('.',''));
         const expected=cents(row.gross)-cents(row.fee)-cents(row.seller_shipping);
         if(row.net!==null&&cents(row.net)!==expected)throw new Error('NET_MISMATCH');

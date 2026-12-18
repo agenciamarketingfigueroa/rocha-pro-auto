@@ -1,6 +1,7 @@
 import {normalizeBatch} from './sales-import.mjs';
 
-// B:N on the private sheet, starting at row 6. Input is formatted text only.
+// B:N (optional UF in O) on the private sheet, starting at row 6.
+// Input is formatted text only.
 // Explicit statuses and inclusion flags prevent a newly introduced state from
 // silently changing sales totals.
 const states = new Map([
@@ -12,7 +13,7 @@ const states = new Map([
 function money(value) {
   if(value===undefined||value===null||value==='')return '';
   if(typeof value!=='string')throw new Error('MONEY_TEXT');
-  const m=value.trim().match(/^R\$\s*(-?(?:\d{1,3}(?:\.\d{3})+|\d+)),(\d{2})$/);
+  const m=value.trim().replace(/^-\s*R\$\s*/, 'R$ -').match(/^R\$\s*(-?(?:\d{1,3}(?:\.\d{3})+|\d+)),(\d{2})$/);
   if(!m)throw new Error('MONEY_FORMAT');
   return `${m[1].replaceAll('.','')}.${m[2]}`;
 }
