@@ -2,6 +2,7 @@ import {dayInSaoPaulo,shiftDay} from './sales-core.mjs';
 import {rochaOnly} from './sales-scope.mjs';
 import {connectedAccessToken} from './meli-oauth.mjs';
 import {supabaseSalesData} from './supabase-sales.mjs';
+import {supabaseStockData} from './stock-data.mjs';
 
 // Read-only first connection. No credentials or buyer data are returned to the browser.
 const snapshots = new Map();
@@ -79,6 +80,18 @@ async function readStock(seller, token, fetcher) {
     }
   }
   return stock;
+}
+
+export async function stockData(env, fetcher = fetch) {
+  if(env.SALES_SOURCE==='supabase')return supabaseStockData(env,fetcher);
+  try {
+    const token=await connectedAccessToken(env);
+    if(!token)return {mode:'disconnected',stock:null,stockAsOf:null,message:'Aguardando conexão do estoque.'};
+    const user=await getMeli('/users/me',token,fetcher);
+    if(!Number.isSafeInteger(user.id)||user.site_id!=='MLB')throw new Error('MELI_ACCOUNT');
+    const {stock}=rochaOnly([],await readStock(user.id,token,fetcher));
+    return {mode:'live',stock,stockAsOf:new Date().toISOString()};
+  }catch{return {mode:'error',stock:null,stockAsOf:null,message:'Estoque temporariamente indisponível.'};}
 }
 
 export async function salesData(env, fetcher = fetch) {

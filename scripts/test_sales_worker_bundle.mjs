@@ -11,3 +11,6 @@ execFileSync(process.execPath,[bundler,'deploy','--dry-run','--keep-vars','--con
 execFileSync(process.execPath,[resolve(root,'scripts/test_private_sales_browser.mjs')],{
   cwd:root,stdio:'inherit',env:{...process.env,ROCHA_BUNDLED_WORKER:resolve(output,'worker.js')},
 });
+execFileSync(process.execPath,[resolve(root,'scripts/test_dispatch_browser.mjs')],{
+  cwd:root,stdio:'inherit',env:{...process.env,ROCHA_BUNDLED_WORKER:resolve(output,'worker.js')},
+});

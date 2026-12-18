@@ -19,10 +19,11 @@ export async function createSalesPreview(worker=defaultWorker) {
   const row=(order,day,gross,fee,shipping,net,status='paid')=>({order_id:order,line_id:'1',sale_day:day,sku:'KITDEMOA',product:'Kit fictício A',quantity:2,status,gross,fee,seller_shipping:shipping,net});
   const rows=[{...row('DEMO-9007199254740993123',today,'100.10','10.01','5.02','85.07'),destination_state:'MG'},{...row('DEMO-PREVIOUS',shiftDay(today,-8),'200.20','20.02','10.04','170.14'),destination_state:'SP'},{...row('DEMO-RETURNED',today,'999.99','99.99','10.00','890.00','returned'),destination_state:'RJ'}];
   rows.push({...row('DEMO-HISTORICAL',shiftDay(today,-100),'50.05','5.01','1.01','44.03'),sku:'KITOLD',product:'Kit histórico campeão',quantity:10});
-  const state={fail:false,stockFail:false,rows,stock:[{listing_id:'MLB123456789',variation_id:null,sku:'KITDEMOA',product:'Kit fictício A',quantity:1,status:'active',components:[{code:'DEMO-P1',name:'Peça fictícia',quantity:2}]}]};
+  const state={fail:false,stockFail:false,calls:[],rows,stock:[{listing_id:'MLB123456789',variation_id:null,sku:'KITDEMOA',product:'Kit fictício A',quantity:1,status:'active',components:[{code:'DEMO-P1',name:'Peça fictícia',quantity:2}]}]};
   const originalFetch=globalThis.fetch;
   globalThis.fetch=async(url,init)=>{
     if(!String(url).startsWith(env.SUPABASE_URL+'/'))throw new Error('Preview has no external access');
+    state.calls.push(new URL(url).pathname);
     if(String(url).includes('/auth/v1/token')) {
       const credentials=JSON.parse(init.body);
       return credentials.email==='preview@example.test'&&credentials.password==='preview-only'?Response.json({access_token:'synthetic-access',user:{id,email_confirmed_at:'2026-01-01'}}):Response.json({error:'invalid'},{status:400});

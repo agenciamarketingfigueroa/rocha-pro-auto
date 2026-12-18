@@ -1,6 +1,7 @@
 import {dayInSaoPaulo} from './sales-core.mjs';
 import {supabaseRpc} from './supabase-server.mjs';
 import {destinationState} from './sales-import.mjs';
+import {supabaseStockData} from './stock-data.mjs';
 
 export async function supabaseSalesData(env, fetcher = fetch) {
   if (!env.SUPABASE_URL || !env.SUPABASE_API_KEY || !env.SUPABASE_READER_TOKEN) return {mode:'disconnected',message:'A fonte privada de vendas ainda não foi configurada.',orders:null,stock:null,asOf:null};
@@ -28,20 +29,9 @@ export async function supabaseSalesData(env, fetcher = fetch) {
     });
     const operationStart=orders.reduce((first,row)=>row.day<first?row.day:first,end);
     const start=operationStart;
-    let stock=null,stockAsOf=null,stockError='';
-    try {
-      const snapshot=await supabaseRpc(env,env.AUTH_SESSION_STORE==='durable'?'rocha_authenticated_stock_snapshot':'rocha_stock_snapshot',{},env.SUPABASE_READER_TOKEN,fetcher);
-      if(snapshot.as_of===null && snapshot.rows===null) stockError='Estoque ainda não sincronizado.';
-      else {
-        if(!Array.isArray(snapshot.rows)||!snapshot.as_of||!Number.isFinite(Date.parse(snapshot.as_of)))throw new Error('INVALID_STOCK');
-        stock=snapshot.rows.map(r=>{
-          if(!/^MLB\d+$/.test(r.listing_id)||!(r.variation_id===null||typeof r.variation_id==='string'&&/^\d+$/.test(r.variation_id))||typeof r.sku!=='string'||!r.sku||typeof r.product!=='string'||!r.product||!(r.quantity===null||Number.isSafeInteger(r.quantity)&&r.quantity>=0)||!['active','paused','closed','unknown'].includes(r.status)||!(r.components===null||Array.isArray(r.components)&&r.components.every(p=>typeof p.code==='string'&&typeof p.name==='string'&&Number.isSafeInteger(p.quantity)&&p.quantity>0)))throw new Error('INVALID_STOCK');
-          if(r.user_product_id!==undefined&&r.user_product_id!==null&&!(typeof r.user_product_id==='string'&&/^MLBU\d{1,10}$/.test(r.user_product_id)))throw new Error('INVALID_STOCK');
-          return {key:`${r.listing_id}:${r.variation_id??''}`,id:r.listing_id,variation:r.variation_id,userProduct:r.user_product_id??null,sku:r.sku,title:r.product,quantity:r.quantity,status:r.status,components:r.components};
-        });
-        stockAsOf=snapshot.as_of;
-      }
-    }catch {stock=null;stockError='Estoque temporariamente indisponível.';}
+    const snapshot=await supabaseStockData(env,fetcher);
+    const {stock,stockAsOf}=snapshot;
+    const stockError=snapshot.message||'';
     return {mode:'live',source:'supabase',account:'RochaPro · fonte privada',asOf:result.as_of,queriedAt:new Date().toISOString(),start,operationStart,end,orders,stock,stockAsOf,stockError,financial:true};
   } catch {
     return {mode:'error',message:'Não foi possível atualizar a fonte privada. Os últimos dados válidos permanecem na tela.',orders:null,stock:null,asOf:null};

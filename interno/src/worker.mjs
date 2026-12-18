@@ -1,6 +1,8 @@
 import {interfaceStyles} from '../../content/interface.mjs';
 import {hubPage, dashboardPage, toolsNav} from './internal-ui.mjs';
-import {salesData} from './sales-api.mjs';
+import {salesData,stockData} from './sales-api.mjs';
+import {dispatchInventory,dispatchPage} from './dispatch-tv.mjs';
+import {salesCatalog} from './sales-catalog.mjs';
 import {tvPage} from './sales-tv.mjs';
 import {connectionStatus,startMeliAuthorization,finishMeliAuthorization} from './meli-oauth.mjs';
 import {meliConnectionPage} from './meli-ui.mjs';
@@ -353,7 +355,8 @@ export default {
         return page('Importação concluída',`<h1>Importação concluída</h1><p>${message}</p>`);
       } catch {return page('Importação indisponível','<h1>Importação não concluída</h1><p>Confira o arquivo e tente novamente.</p>',400);}
     }
-    if (url.pathname === '/api/vendas') {
+    if (['/api/vendas','/api/expedicao/estoque'].includes(url.pathname)) {
+      const dispatch=url.pathname==='/api/expedicao/estoque';
       const jsonHeaders = headers('application/json; charset=utf-8');
       if (!role) return new Response(JSON.stringify({error:'Sessão expirada. Entre novamente.'}), {status:401,headers:jsonHeaders});
       if (request.method !== 'GET') return new Response(JSON.stringify({error:'Método não permitido.'}), {status:405,headers:{...jsonHeaders,Allow:'GET'}});
@@ -363,8 +366,12 @@ export default {
           const token=await getSupabaseToken(env,identity.sid,identity.sub);
           salesEnv={...env,SUPABASE_READER_TOKEN:token};
         } catch {
-          return new Response(JSON.stringify({mode:'error',message:'Não foi possível atualizar a fonte privada. Entre novamente se a sessão tiver expirado.',orders:null,stock:null,asOf:null}),{headers:jsonHeaders});
+          return new Response(JSON.stringify(dispatch?{mode:'error',message:'Não foi possível atualizar o estoque. Entre novamente se a sessão tiver expirado.',kits:[],stockAsOf:null}:{mode:'error',message:'Não foi possível atualizar a fonte privada. Entre novamente se a sessão tiver expirado.',orders:null,stock:null,asOf:null}),{headers:jsonHeaders});
         }
+      }
+      if(dispatch) {
+        const data=await stockData(salesEnv);
+        return new Response(JSON.stringify({mode:data.mode,kits:dispatchInventory(data.stock,salesCatalog),stockAsOf:data.stockAsOf,message:data.message||''}),{headers:jsonHeaders});
       }
       const data=await salesData(salesEnv);
       if(data.mode==='live' && env.SALES_SOURCE==='supabase')data.photos=await selectedKitPhotos(env,data);
@@ -393,6 +400,10 @@ export default {
     if (['/painel-vendas/tv','/painel-vendas/tv/'].includes(url.pathname)) {
       const nonce = base64url(crypto.getRandomValues(new Uint8Array(16)));
       return new Response(request.method === 'HEAD' ? null : tvPage(appHead,nonce,{privateSales:env.SALES_SOURCE==='supabase'}), {headers:headers('text/html; charset=utf-8',nonce)});
+    }
+    if (['/painel-expedicao','/painel-expedicao/'].includes(url.pathname)) {
+      const nonce=base64url(crypto.getRandomValues(new Uint8Array(16)));
+      return new Response(request.method==='HEAD'?null:dispatchPage(appHead,nonce),{headers:headers('text/html; charset=utf-8',nonce)});
     }
     if (['/mercado-livre','/mercado-livre/'].includes(url.pathname)) {
       const connectionHeaders=headers();
