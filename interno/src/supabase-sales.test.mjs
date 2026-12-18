@@ -97,9 +97,9 @@ test('real login protects pages and API; only confirmed allowlisted identities r
   } finally {globalThis.fetch=original;}
 });
 
-test('private TV contains only totals/rankings, and both embedded clients parse',()=>{
+test('private TV includes totals, destinations, rankings and announcement indicators; clients parse',()=>{
   const data={mode:'live',source:'supabase',end:'2026-12-02',orders:[line('a','DEMO-A','1.00','0.10','0.20','0.70')],stock:null};
-  assert.deepEqual(tvSlides(data,7).map(s=>s.type),['overview','products']);
+  assert.deepEqual(tvSlides(data,7).map(s=>s.type),['overview','geography','products','audience']);
   for(const render of [dashboardPage,tvPage]) {
     const html=render('','private-test',{privateSales:true});new vm.Script(html.match(/<script nonce="private-test">([\s\S]*)<\/script>/)[1]);
     assert.match(html,/Líquido após tarifas e frete/);assert.doesNotMatch(html,/synthetic-key|supabase\.com/);

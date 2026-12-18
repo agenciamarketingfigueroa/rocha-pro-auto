@@ -38,6 +38,10 @@ Não somar saldos de anúncios diferentes só porque têm o mesmo SKU: podem com
 
 Enviar a captura **completa** da lista, nunca parcial. Uma consulta incompleta invalida o lote e deve manter o último snapshot. Não incluir dados pessoais, dados de compradores, credenciais ou tokens no JSON. O arquivo [fictício](fixtures/stock.synthetic.json) ilustra o formato esperado: é um array, com `observed_at` fornecido separadamente na execução. Cada atualização substitui atomicamente o snapshot completo; repetição é idempotente e uma captura antiga é rejeitada.
 
+## Indicadores dos anúncios — coleta ainda necessária
+
+A TV já contém a tela **Anúncios**, mas os valores não vêm da aba Pedidos nem podem ser inferidos das vendas. Coletar somente o recorte confirmado dos anúncios RochaPro: visitas diárias, conversão diária, quantidade de anúncios ativos, inativos, com pendências e com recomendações de qualidade. Informar o dia das visitas/conversão, a definição exata da conversão, o instante UTC da coleta e a origem. Se a fonte não oferecer uma métrica no recorte RochaPro, mantê-la desconhecida; não usar o total da conta nem estimar valores. Essas métricas precisam de integração própria antes de aparecerem como números na TV. Não misturar visitas orgânicas com cliques ou conversões de publicidade paga.
+
 ## Cores na TV
 
 Na ausência de resposta sobre exatamente duas unidades, a prévia usa o critério sugerido: **0 vermelho, 1 ou 2 amarelo, 3 ou mais verde, desconhecido cinza**. Confirmar antes da publicação. A composição pode ser longa: a TV divide kits em páginas; não reduzir a composição nem esconder peças por conveniência.

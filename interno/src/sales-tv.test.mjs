@@ -42,8 +42,26 @@ test('TV audience metrics require a scoped source, observation date and daily wi
   const missing=tvMarketingSnapshot({marketing:{scope:'rochapro',source:'ML',observedAt:'2026-12-17T12:00:00Z',visitDay:'2026-02-30',visits:20,conversion:101,active:-1}});
   assert.equal(missing.visits,null);assert.equal(missing.conversion,null);assert.equal(missing.active,null);
   const source={mode:'live',source:'supabase',orders:[],stock:null,end:'2026-12-17'};
-  assert.ok(!tvSlides(source).some(slide=>slide.type==='audience'));
-  assert.ok(!tvSlides({...source,marketing:{scope:'all',source:'ML',observedAt:'2026-12-17T12:00:00Z',active:4}}).some(slide=>slide.type==='audience'));
-  assert.ok(!tvSlides({...source,marketing:{scope:'rochapro',source:'ML',observedAt:'2026-12-17T12:00:00Z'}}).some(slide=>slide.type==='audience'));
+  assert.ok(tvSlides(source).some(slide=>slide.type==='audience'));
+  assert.ok(tvSlides({...source,marketing:{scope:'all',source:'ML',observedAt:'2026-12-17T12:00:00Z',active:4}}).some(slide=>slide.type==='audience'));
+  assert.ok(tvSlides({...source,marketing:{scope:'rochapro',source:'ML',observedAt:'2026-12-17T12:00:00Z'}}).some(slide=>slide.type==='audience'));
   assert.ok(tvSlides({...source,marketing:{scope:'rochapro',source:'ML',observedAt:'2026-12-17T12:00:00Z',active:0}}).some(slide=>slide.type==='audience'));
+});
+
+test('TV paginates every located state, excludes returns and keeps unknown destinations visible',()=>{
+  const ufs='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB'.split(' ');
+  const orders=ufs.map((uf,i)=>({id:'DEMO-'+i,status:'paid',currency:'BRL',day:'2026-12-17',destinationState:uf,items:[]}));
+  orders.push({...orders[0]},{...orders[0],id:'DEMO-UNKNOWN',destinationState:null},{...orders[0],id:'DEMO-RETURN',status:'returned',destinationState:'SP'});
+  const data={mode:'live',source:'supabase',end:'2026-12-17',orders,stock:null};
+  for(const size of [4,6]) {
+    const slides=tvSlides(data,7,3,size).filter(s=>s.type==='geography');
+    assert.equal(slides.length,Math.ceil(ufs.length/size));
+    assert.deepEqual(slides.flatMap(s=>s.items).map(([uf])=>uf).sort(),[...ufs].sort());
+    assert.equal(slides[0].geography.total,16);assert.equal(slides[0].geography.located,15);assert.equal(slides[0].geography.unknown,1);
+  }
+  const pending=tvSlides({mode:'disconnected',source:'supabase',orders:null,stock:null}).find(s=>s.type==='geography');
+  assert.equal(pending.geography,null);assert.deepEqual(pending.items,[]);
+  const html=tvPage('','map-test',{privateSales:true});
+  assert.match(html,/<template id="tv-brazil-map">/);assert.match(html,/function salesByState/);
+  new vm.Script(html.match(/<script nonce="map-test">([\s\S]*)<\/script>/)[1]);
 });

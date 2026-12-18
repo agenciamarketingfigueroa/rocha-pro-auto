@@ -49,18 +49,27 @@ try {
   assert.match(await page.locator('.chart-unavailable').innerText(),/valores não informados/);
   state.rows=completeRows;await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
   await page.waitForSelector('.command-chart svg');
-  assert.equal(await page.locator('#tabs button').count(),3);assert.equal(await page.getByRole('button',{name:'Tela 4: Audiência'}).count(),0);
-  await page.locator('#next').click();assert.match(await page.locator('#board').innerText(),/Kit fictício A/);assert.match(await page.locator('#board').innerText(),/85,07/);assert.match(await page.locator('#board').innerText(),/ESTOQUE/);assert.doesNotMatch(await page.locator('#board').innerText(),/DEMO-RETURNED|999,99/);assert.equal(await page.locator('.champion-photo img').getAttribute('src'),'/fotos/demo.webp');await page.waitForFunction(()=>document.querySelector('.champion-photo img')?.naturalWidth>0);await page.screenshot({path:'.tmp/sales-private-qa/tv-ranking.png'});
+  const tvScreen=label=>page.locator('#tabs button').filter({hasText:label}).first().click();
+  assert.equal(await page.locator('#tabs button').count(),5);
+  await tvScreen('Mapa');assert.equal(await page.locator('.tv-map-visual [data-uf]').count(),27);
+  assert.match(await page.locator('.tv-state-list').innerText(),/Minas Gerais/);assert.doesNotMatch(await page.locator('.tv-state-list').innerText(),/Rio de Janeiro/);
+  assert.match(await page.locator('.tv-geo-coverage').innerText(),/Todos os pedidos/);
+  assert.notEqual(await page.locator('.tv-map-visual [data-uf="MG"]').evaluate(el=>el.style.fill),await page.locator('.tv-map-visual [data-uf="RJ"]').evaluate(el=>el.style.fill));
+  await page.screenshot({path:'.tmp/sales-private-qa/tv-map.png'});
+  await tvScreen('Anúncios');assert.match(await page.locator('#board').innerText(),/DADOS INDISPONÍVEIS/);
+  assert.equal(await page.locator('.audience-grid .metric strong').count(),6);
+  for(const cell of await page.locator('.audience-grid .metric strong').all())assert.equal(await cell.innerText(),'—');
+  await page.screenshot({path:'.tmp/sales-private-qa/tv-audience.png'});
+  await tvScreen('Produtos');assert.match(await page.locator('#board').innerText(),/Kit fictício A/);assert.match(await page.locator('#board').innerText(),/85,07/);assert.match(await page.locator('#board').innerText(),/ESTOQUE/);assert.doesNotMatch(await page.locator('#board').innerText(),/DEMO-RETURNED|999,99/);assert.equal(await page.locator('.champion-photo img').getAttribute('src'),'/fotos/demo.webp');await page.waitForFunction(()=>document.querySelector('.champion-photo img')?.naturalWidth>0);await page.screenshot({path:'.tmp/sales-private-qa/tv-ranking.png'});
   await page.locator('#next').click();assert.match(await page.locator('#board').innerText(),/Peça fictícia/);assert.match(await page.locator('#board').innerText(),/BAIXO/);assert.equal(await page.locator('.inventory-photo img').getAttribute('src'),'/fotos/demo.webp');await page.screenshot({path:'.tmp/sales-private-qa/tv-inventory.png'});
-  await page.locator('#previous').click();
-  await page.locator('#previous').click();await page.screenshot({path:'.tmp/sales-private-qa/tv-1920.png',fullPage:true});
+  await tvScreen('Panorama');await page.screenshot({path:'.tmp/sales-private-qa/tv-1920.png',fullPage:true});
   // Trigger the same refresh path used by the minute timer, then prove retention.
   state.fail=true;await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await page.waitForFunction(()=>document.getElementById('status').textContent.includes('FALHOU'));
   assert.match(await page.locator('#board').innerText(),/85,07/);
-  state.fail=false;state.stockFail=true;await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await page.waitForFunction(()=>document.getElementById('update').textContent.includes('Falha no estoque'));await page.locator('#next').click();assert.match(await page.locator('#board').innerText(),/Kit fictício A/);await page.locator('#next').click();assert.match(await page.locator('#board').innerText(),/Peça fictícia/);
+  state.fail=false;state.stockFail=true;await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await page.waitForFunction(()=>document.getElementById('update').textContent.includes('Falha no estoque'));await tvScreen('Produtos');assert.match(await page.locator('#board').innerText(),/Kit fictício A/);await tvScreen('Estoque');assert.match(await page.locator('#board').innerText(),/Peça fictícia/);
   state.stockFail=false;
   const baseRow=state.rows[0], baseStock=state.stock[0];
-  state.rows=Array.from({length:12},(_,i)=>({...baseRow,order_id:'DEMO-'+i,sku:i===0?'KITDEMOA':'KITTEST'+i,product:'Kit fictício '+i}));
+  state.rows=Array.from({length:12},(_,i)=>({...baseRow,order_id:'DEMO-'+i,sku:i===0?'KITDEMOA':'KITTEST'+i,product:'Kit fictício '+i,destination_state:'AC AL AP AM BA CE DF ES GO MA MT MS'.split(' ')[i]}));
   state.stock=Array.from({length:17},(_,i)=>({...baseStock,listing_id:'MLB'+(100000000+i),sku:i===0?'KITDEMOA':'KITTEST'+i,product:'Kit fictício '+i,components:Array.from({length:5},(_,j)=>({code:'DEMO-'+j,name:'Componente fictício com identificação longa para teste '+j,quantity:j+1}))}));
   for(const viewport of [{width:1920,height:1080},{width:1280,height:720}]) {
     await page.setViewportSize(viewport);await page.goto(base+'/painel-vendas/tv');await page.waitForFunction(()=>document.getElementById('status').textContent.includes('CONECTADA'));
@@ -73,6 +82,13 @@ try {
       assert.ok(result.width<=result.viewportWidth+1,`horizontal page scroll at ${viewport.width}x${viewport.height}: ${JSON.stringify(result)}`);
       assert.ok(result.activeVisible,`active TV tab must remain visible: ${JSON.stringify(result)}`);
       assert.ok(result.cardOverflow<=1&&result.listOverflow<=1,`clipped content at ${viewport.width}x${viewport.height}: ${JSON.stringify(result)}`);
+      const geography=await page.locator('.tv-geography').count();
+      const audience=await page.locator('.audience-layout').count();
+      if(geography||audience) {
+        const overflow=await page.locator('.tv-map-card,.tv-state-card,.audience-grid,.audience-grid .metric').evaluateAll(nodes=>nodes.some(node=>node.scrollHeight>node.clientHeight+1||node.scrollWidth>node.clientWidth+1));
+        assert.equal(overflow,false,`map/announcement content must fit at ${viewport.width}x${viewport.height}`);
+        await page.screenshot({path:`.tmp/sales-private-qa/tv-${geography?'map':'audience'}-${viewport.width}-${i}.png`});
+      }
       inventoryRows+=result.count;await page.locator('#next').click();
     }
     assert.ok(inventoryRows>=17,'all inventory entries must have a visible slide');
