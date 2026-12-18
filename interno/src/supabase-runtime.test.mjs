@@ -10,7 +10,7 @@ const sub='00000000-0000-4000-8000-000000000001';
 
 test('Cloudflare runtime completes recovery, login, password update and refresh without following redirects',async()=>{
   const server=await readFile(new URL('./supabase-server.mjs',import.meta.url),'utf8');
-  const session=(await readFile(new URL('./supabase-session.mjs',import.meta.url),'utf8')).replace("import {supabaseOrigin} from './supabase-server.mjs';",'');
+  const session=(await readFile(new URL('./supabase-session.mjs',import.meta.url),'utf8')).replace("import {supabaseOrigin} from './supabase-server.mjs';",'').replace('export const REMEMBER_SESSION_SECONDS', 'const REMEMBER_SESSION_SECONDS');
   const calls=[];
   let upstreamStatus=200;
   const options={modules:true,compatibilityDate:'2026-11-18',script:server+'\n'+session+`

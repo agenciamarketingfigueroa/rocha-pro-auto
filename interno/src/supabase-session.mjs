@@ -1,5 +1,6 @@
 // A separate object per browser session; access and refresh tokens never leave the Worker.
 import {supabaseOrigin} from './supabase-server.mjs';
+export const REMEMBER_SESSION_SECONDS = 30 * 24 * 60 * 60;
 const encoder=new TextEncoder();
 const decoder=new TextDecoder();
 const b64=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -52,7 +53,7 @@ export class SupabaseSession {
         if(path==='/delete') {await this.ctx.storage.deleteAll();return reply({ok:true});}
         if(path==='/init') {
           const upstream=body.upstream;
-          if(await this.ctx.storage.get('session') || typeof body.sub!=='string' || !/^[0-9a-f-]{36}$/i.test(body.sub) || !Number.isSafeInteger(body.expiresAt) || body.expiresAt<=Date.now() || body.expiresAt>Date.now()+8*60*60*1000 || typeof upstream?.access_token!=='string' || !upstream.access_token || typeof upstream.refresh_token!=='string' || !upstream.refresh_token || !Number.isFinite(upstream.expiresAt))return reply({error:'invalid'},400);
+          if(await this.ctx.storage.get('session') || typeof body.sub!=='string' || !/^[0-9a-f-]{36}$/i.test(body.sub) || !Number.isSafeInteger(body.expiresAt) || body.expiresAt<=Date.now() || body.expiresAt>Date.now()+REMEMBER_SESSION_SECONDS*1000 || typeof upstream?.access_token!=='string' || !upstream.access_token || typeof upstream.refresh_token!=='string' || !upstream.refresh_token || !Number.isFinite(upstream.expiresAt))return reply({error:'invalid'},400);
           await this.persist({sub:body.sub,expiresAt:body.expiresAt,upstream});
           return reply({ok:true});
         }

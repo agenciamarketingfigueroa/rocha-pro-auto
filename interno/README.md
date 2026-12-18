@@ -2,9 +2,11 @@
 
 O login individual por e-mail e senha foi confirmado ativo no domínio interno em 17/12/2026. Veja o estado verificado e o fluxo **Não sei a senha** em [Supabase privado](supabase.md). O acesso por senhas compartilhadas descrito abaixo é o modo legado, disponível apenas quando o provedor Supabase não está ativado.
 
+O formulário oferece **Mostrar senha / Ocultar senha** e **Manter conectado**, desmarcado por padrão. Sem marcar, o cookie dura a sessão do navegador e o acesso expira em até oito horas. Ao marcar, cookie e sessão no servidor duram até 30 dias neste dispositivo; a senha não é armazenada no navegador. A opção também funciona no login legado. Esta alteração ainda não foi publicada.
+
 A área interna em https://interno.rochaproauto.com.br usa o Worker rochapro-interno. Após entrar, a raiz abre a Central de ferramentas. Composições e fotos são arquivos estáticos vinculados ao Worker. Todas as requisições passam pelo login no servidor, inclusive as fotos: assets.run_worker_first deve permanecer true. Não é necessário ativar R2.
 
-Os papéis admin e staff podem consultar todas as fichas nesta versão. As senhas ficam nos segredos ADMIN_PASSWORD e STAFF_PASSWORD da Cloudflare. SESSION_SECRET é uma chave aleatória de pelo menos 32 caracteres. Nunca grave esses valores no HTML, no código ou no Git. As sessões duram oito horas. A interface não exibe botão de saída. O login limita tentativas por IP a cinco por minuto.
+Os papéis admin e staff podem consultar todas as fichas nesta versão. As senhas ficam nos segredos ADMIN_PASSWORD e STAFF_PASSWORD da Cloudflare. SESSION_SECRET é uma chave aleatória de pelo menos 32 caracteres. Nunca grave esses valores no HTML, no código ou no Git. As sessões duram até oito horas, ou até 30 dias com **Manter conectado**. A interface não exibe botão de saída. O login limita tentativas por IP a cinco por minuto.
 
 ## Preparar e publicar
 

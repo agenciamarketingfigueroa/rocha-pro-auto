@@ -10,7 +10,7 @@ import {selectedKitPhotos} from './kit-photos.mjs';
 import {importForm,importSalesOnce} from './sales-import-once.mjs';
 export {MercadoLivreConnection} from './meli-oauth.mjs';
 export {SupabaseSession} from './supabase-session.mjs';
-import {storeSupabaseSession, checkSupabaseSession, getSupabaseToken, deleteSupabaseSession} from './supabase-session.mjs';
+import {storeSupabaseSession, checkSupabaseSession, getSupabaseToken, deleteSupabaseSession, REMEMBER_SESSION_SECONDS} from './supabase-session.mjs';
 const COOKIE = '__Host-rochapro_session';
 const SESSION_SECONDS = 8 * 60 * 60;
 const encoder = new TextEncoder();
@@ -87,14 +87,44 @@ function headers(contentType = 'text/html; charset=utf-8', nonce) {
   };
 }
 
-function page(title, body, status = 200) {
+function page(title, body, status = 200, nonce) {
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · RochaPro</title><style>body{font:16px/1.5 system-ui,sans-serif;background:#f3f3f3;color:#171717;margin:0;padding:32px 16px}.box{max-width:380px;margin:10vh auto;background:#fff;border-radius:12px;padding:28px;box-shadow:0 5px 20px #0002}h1{font-size:1.5rem;margin:0 0 12px}label{display:block;font-weight:700;margin:20px 0 6px}input{font:inherit;width:100%;box-sizing:border-box;padding:12px;border:1px solid #888;border-radius:7px}button{font:700 1rem system-ui;background:#d00;color:#fff;border:0;border-radius:7px;padding:12px 18px;margin-top:18px;cursor:pointer}.error{color:#a00}a{color:#a00}</style></head><body class="internal-site"><main class="box">${body}</main></body></html>`;
-  return new Response(html.replace('</head>', `${appHead}<style>${centeredLayout}${interfaceStyles}</style></head>`), { status, headers: headers() });
+  return new Response(html.replace('</head>', `${appHead}<style>${centeredLayout}${interfaceStyles}</style></head>`), { status, headers: headers('text/html; charset=utf-8', nonce) });
 }
 
-function loginPage(error = false, realLogin = false) {
-  if(realLogin) return page('Área interna', `<img src="/brand/logo-horizontal-escuro.svg" width="246" height="62" alt="RochaPro Auto Peças" style="display:block;max-width:100%;height:auto;margin:0 0 24px"><h1>Área interna</h1><p>Entre com seu e-mail e senha individuais.</p>${error?'<p class="error" role="alert">Não foi possível entrar. Confira suas credenciais ou tente novamente.</p>':''}<form method="post" action="/login"><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required autofocus maxlength="254"><label for="password">Senha</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128"><button type="submit">Entrar</button></form><a class="password-help" href="/nao-sei-a-senha" style="display:block;margin-top:16px;padding:12px 18px;border:1px solid #ccc;border-radius:12px;background:#f3f3f3;color:#333;font-weight:700;text-decoration:none">Não sei a senha</a>`);
-  return page('Área interna', `<img src="/brand/logo-horizontal-escuro.svg" width="246" height="62" alt="RochaPro Auto Peças" style="display:block;max-width:100%;height:auto;margin:0 0 24px"><h1>Área interna</h1><p>Entre com a senha de administrador ou da equipe.</p>${error ? '<p class="error" role="alert">Senha inválida. Tente novamente.</p>' : ''}<form method="post" action="/login"><label for="password">Senha</label><input id="password" name="password" type="password" inputmode="numeric" autocomplete="current-password" required autofocus maxlength="128"><button type="submit">Entrar</button></form>`);
+function loginPage(error = false, realLogin = false, remember = false) {
+  const nonce = base64url(crypto.getRandomValues(new Uint8Array(16)));
+  const message = realLogin ? 'Não foi possível entrar. Confira suas credenciais ou tente novamente.' : 'Senha inválida. Tente novamente.';
+  return page('Área interna', `<style>
+    .password-field{display:flex;align-items:stretch;gap:8px}
+    .password-field input{flex:1;min-width:0}
+    .password-field button{flex:none;margin:0;padding:10px;background:#eee;color:#333;font-size:.875rem;min-height:44px}
+    .remember-option{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;cursor:pointer;font-weight:500;margin:16px 0 0}
+    .remember-option input{width:20px;height:20px;margin:0;accent-color:#d00;flex:none}
+    .remember-note{font-size:.8125rem;color:#555;margin:0 0 4px}
+    .login-submit{width:100%}
+    :is(.password-field button,.remember-option input,.login-submit):focus-visible{outline:3px solid #171717;outline-offset:3px}
+  </style><img src="/brand/logo-horizontal-escuro.svg" width="246" height="62" alt="RochaPro Auto Peças" style="display:block;max-width:100%;height:auto;margin:0 0 24px"><h1>Área interna</h1><p>${realLogin ? 'Entre com seu e-mail e senha individuais.' : 'Entre com a senha de administrador ou da equipe.'}</p>${error ? `<p class="error" role="alert">${message}</p>` : ''}<form method="post" action="/login">
+    ${realLogin ? '<label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required autofocus maxlength="254">' : ''}
+    <label for="password">Senha</label><div class="password-field"><input id="password" name="password" type="password" autocomplete="current-password" required ${realLogin ? '' : 'inputmode="numeric" autofocus'} maxlength="128"><button id="toggle-password" type="button" aria-controls="password" aria-pressed="false" hidden>Mostrar senha</button></div>
+    <label class="remember-option" for="remember"><input id="remember" name="remember" type="checkbox" value="1" aria-describedby="remember-note"${remember ? ' checked' : ''}>Manter conectado</label><p id="remember-note" class="remember-note">Por até 30 dias neste dispositivo.</p>
+    <button class="login-submit" type="submit">Entrar</button></form>${realLogin ? '<a class="password-help" href="/nao-sei-a-senha" style="display:block;margin-top:16px;padding:12px 18px;border:1px solid #ccc;border-radius:12px;background:#f3f3f3;color:#333;font-weight:700;text-decoration:none">Não sei a senha</a>' : ''}
+    <script nonce="${nonce}">
+      const password = document.getElementById('password');
+      const toggle = document.getElementById('toggle-password');
+      toggle.hidden = false;
+      toggle.addEventListener('click', () => {
+        const visible = password.type === 'password';
+        password.type = visible ? 'text' : 'password';
+        toggle.textContent = visible ? 'Ocultar senha' : 'Mostrar senha';
+        toggle.setAttribute('aria-pressed', String(visible));
+      });
+      document.querySelector('form').addEventListener('submit', () => {
+        password.type = 'password';
+        toggle.textContent = 'Mostrar senha';
+        toggle.setAttribute('aria-pressed', 'false');
+      });
+    </script>`, 200, nonce);
 }
 
 function recoveryRequestPage(state = '', status = 200) {
@@ -140,8 +170,8 @@ async function signingKey(secret) {
   return crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 }
 
-async function createSession(identity, secret) {
-  const payload = base64url(encoder.encode(JSON.stringify({ ...(typeof identity==='string'?{role:identity}:identity), expires: Date.now() + SESSION_SECONDS * 1000, nonce: base64url(crypto.getRandomValues(new Uint8Array(16))) })));
+async function createSession(identity, secret, expires) {
+  const payload = base64url(encoder.encode(JSON.stringify({ ...(typeof identity==='string'?{role:identity}:identity), expires, nonce: base64url(crypto.getRandomValues(new Uint8Array(16))) })));
   const signature = base64url(new Uint8Array(await crypto.subtle.sign('HMAC', await signingKey(secret), encoder.encode(payload))));
   return `${payload}.${signature}`;
 }
@@ -287,21 +317,25 @@ export default {
       if (Number(request.headers.get('Content-Length')) > 2048) return loginPage(true,realLogin);
       const body = await request.text();
       if (body.length > 2048) return loginPage(true,realLogin);
-      const password = new URLSearchParams(body).get('password') || '';
-      if (!password || password.length > 128) return loginPage(true,realLogin);
-      const email=new URLSearchParams(body).get('email')?.trim()||'';
-      if(realLogin && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254))return loginPage(true,true);
+      const form = new URLSearchParams(body);
+      const remember = form.get('remember') === '1';
+      const password = form.get('password') || '';
+      if (!password || password.length > 128) return loginPage(true,realLogin,remember);
+      const email=form.get('email')?.trim()||'';
+      if(realLogin && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254))return loginPage(true,true,remember);
       const role = realLogin?await authenticateUser(env,email,password):await passwordRole(password, env);
-      if (!role) return loginPage(true,realLogin);
+      if (!role) return loginPage(true,realLogin,remember);
+      const sessionSeconds = remember ? REMEMBER_SESSION_SECONDS : SESSION_SECONDS;
+      const expires = Date.now() + sessionSeconds * 1000;
       if (realLogin && env.AUTH_SESSION_STORE==='durable') {
-        if (!env.SUPABASE_SESSIONS || !/^[a-f0-9]{64}$/.test(env.SUPABASE_WORKER_KEY||'')) return loginPage(true,true);
+        if (!env.SUPABASE_SESSIONS || !/^[a-f0-9]{64}$/.test(env.SUPABASE_WORKER_KEY||'')) return loginPage(true,true,remember);
         const sid=base64url(crypto.getRandomValues(new Uint8Array(32)));
-        try { await storeSupabaseSession(env,sid,role.sub,role.upstream,Date.now()+SESSION_SECONDS*1000); } catch { return loginPage(true,true); }
+        try { await storeSupabaseSession(env,sid,role.sub,role.upstream,expires); } catch { return loginPage(true,true,remember); }
         delete role.upstream;
         role.sid=sid;
       }
-      const token = await createSession(role, env.SESSION_SECRET);
-      return redirect('/', `${COOKIE}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${SESSION_SECONDS}`);
+      const token = await createSession(role, env.SESSION_SECRET, expires);
+      return redirect('/', `${COOKIE}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/${remember ? `; Max-Age=${sessionSeconds}` : ''}`);
     }
     const identity = await readSession(request, env.SESSION_SECRET,env);
     const role = identity?.role || null;

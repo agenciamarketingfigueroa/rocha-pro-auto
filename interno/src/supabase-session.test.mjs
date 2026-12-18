@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {SupabaseSession,storeSupabaseSession,getSupabaseToken} from './supabase-session.mjs';
+import {SupabaseSession,storeSupabaseSession,getSupabaseToken,REMEMBER_SESSION_SECONDS} from './supabase-session.mjs';
 import worker from './worker.mjs';
 import {importSalesOnce} from './sales-import-once.mjs';
 
@@ -55,6 +55,55 @@ test('durable login keeps Supabase tokens off browser and uses scoped capability
   assert.equal(logout.status,303);
   const after=await worker.fetch(new Request(origin+'/api/vendas',{headers:{Cookie:cookie}}),env);
   assert.equal(after.status,401);
+});
+
+test('remembered durable login lasts 30 days, refreshes after eight hours and remains revocable',async t=>{
+  let now = Date.now();
+  t.mock.method(Date,'now',()=>now);
+  const {env,records}=fixture();
+  let refreshes=0;
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    if(url.includes('/auth/v1/token')) {
+      if(url.includes('refresh_token')) {refreshes++;assert.equal(JSON.parse(options.body).refresh_token,'synthetic-refresh');}
+      return Response.json({access_token:'synthetic-access',refresh_token:'synthetic-refresh',expires_in:3600,user:{id:sub,email_confirmed_at:'2026-01-01'}});
+    }
+    return Response.json({as_of:null,rows:null});
+  });
+  const login=async remember=>worker.fetch(new Request(origin+'/login',{method:'POST',headers:{Origin:origin},body:new URLSearchParams({email:'user@example.test',password:'synthetic-password',remember})}),env);
+  const normal=await login('');
+  assert.equal(normal.status,303);
+  assert.doesNotMatch(normal.headers.get('Set-Cookie'),/Max-Age|Expires=/);
+  const remembered=await login('1');
+  assert.equal(remembered.status,303);
+  const cookie=remembered.headers.get('Set-Cookie');
+  assert.match(cookie,/Max-Age=2592000/);
+  assert.doesNotMatch(cookie,/synthetic-access|synthetic-refresh|synthetic-password/);
+  const payload=JSON.parse(Buffer.from(cookie.split('=')[1].split('.')[0],'base64url'));
+  assert.equal(payload.expires,now+REMEMBER_SESSION_SECONDS*1000);
+  const req=path=>new Request(origin+path,{headers:{Cookie:cookie.split(';')[0]}});
+  now+=9*60*60*1000;
+  assert.equal((await worker.fetch(new Request(origin+'/',{headers:{Cookie:normal.headers.get('Set-Cookie').split(';')[0]}}),env)).status,303);
+  assert.equal((await worker.fetch(req('/'),env)).status,200);
+  assert.equal(await getSupabaseToken(env,payload.sid,sub),'synthetic-access');
+  assert.equal(refreshes,1);
+  assert.equal((await worker.fetch(req('/'),{...env,AUTH_USERS_JSON:'{}'})).status,303);
+  now=payload.expires-1;
+  assert.equal((await worker.fetch(req('/'),env)).status,200);
+  now++;
+  assert.equal((await worker.fetch(req('/'),env)).status,303);
+  assert.ok(!JSON.stringify([...records.values()].map(data=>[...data])).includes('synthetic-refresh'));
+  const fresh=await login('1');
+  const freshCookie=fresh.headers.get('Set-Cookie').split(';')[0];
+  assert.equal((await worker.fetch(new Request(origin+'/logout',{method:'POST',headers:{Cookie:freshCookie,Origin:origin}}),env)).status,303);
+  assert.equal((await worker.fetch(new Request(origin+'/',{headers:{Cookie:freshCookie}}),env)).status,303);
+});
+
+test('durable session storage refuses expiration beyond the remember limit',async t=>{
+  const now=Date.now();
+  t.mock.method(Date,'now',()=>now);
+  const {env}=fixture();
+  await assert.rejects(()=>storeSupabaseSession(env,sid,sub,upstream(),now+REMEMBER_SESSION_SECONDS*1000+1));
+  await storeSupabaseSession(env,sid,sub,upstream(),now+REMEMBER_SESSION_SECONDS*1000);
 });
 
 test('one-time import requires feature flag, admin session and same origin; keeps secrets and data out of HTML',async t=>{

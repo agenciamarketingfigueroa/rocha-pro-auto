@@ -193,6 +193,44 @@ test('login page preserves the origin for same-origin browser form submissions',
   assert.equal(response.headers.get('Referrer-Policy'), 'same-origin');
 });
 
+test('login options are available in both providers with a nonce-authorized password toggle', async () => {
+  for (const provider of [undefined, 'supabase']) {
+    const env = {...setup().env, AUTH_PROVIDER: provider, SUPABASE_URL:'https://project.example.test', SUPABASE_API_KEY:'synthetic-key', AUTH_USERS_JSON:'{}'};
+    const response = await worker.fetch(request('/login'), env);
+    const html = await response.text();
+    assert.match(html, /id="password"[^>]+type="password"/);
+    assert.match(html, /id="toggle-password" type="button" aria-controls="password" aria-pressed="false"/);
+    assert.match(html, />Mostrar senha<\/button>/);
+    assert.match(html, /name="remember" type="checkbox" value="1"/);
+    assert.doesNotMatch(html, /value="1"[^>]*checked/);
+    const nonce = html.match(/<script nonce="([^"]+)">/)[1];
+    assert.ok(response.headers.get('Content-Security-Policy').includes(`script-src 'nonce-${nonce}'`));
+    assert.doesNotMatch(response.headers.get('Content-Security-Policy'), /script-src 'unsafe-inline'/);
+  }
+});
+
+test('remembering login is opt-in, bounds signed expiry and persists the choice after an error', async t => {
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  for (const remember of ['', '0', 'true', '1']) {
+    const {env} = setup();
+    const response = await worker.fetch(request('/login', {method:'POST', headers:{Origin:origin}, body:new URLSearchParams({password:'staff-example', remember})}), env);
+    const cookie = response.headers.get('Set-Cookie');
+    const seconds = remember === '1' ? 30 * 24 * 60 * 60 : 8 * 60 * 60;
+    assert.equal(JSON.parse(Buffer.from(cookie.split('=')[1].split('.')[0], 'base64url')).expires, now + seconds * 1000);
+    if (remember === '1') assert.match(cookie, /Max-Age=2592000/);
+    else assert.doesNotMatch(cookie, /Max-Age|Expires=/);
+    const authenticated = () => worker.fetch(request('/', {headers:{Cookie:cookie.split(';')[0]}}), env);
+    now += seconds * 1000 - 1;
+    assert.equal((await authenticated()).status, 200);
+    now++;
+    assert.equal((await authenticated()).status, 303);
+  }
+  const response = await worker.fetch(request('/login', {method:'POST', headers:{Origin:origin}, body:new URLSearchParams({password:'wrong', remember:'1'})}), setup().env);
+  assert.equal(response.headers.get('Set-Cookie'), null);
+  assert.match(await response.text(), /value="1"[^>]*checked/);
+});
+
 test('null and missing origins do not allow cross-site or sibling-domain form submissions', async () => {
   for (const headers of [
     { Origin: 'null' },
