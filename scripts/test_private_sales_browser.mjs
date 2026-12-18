@@ -69,13 +69,14 @@ try {
   state.fail=false;state.stockFail=true;await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await page.waitForFunction(()=>document.getElementById('update').textContent.includes('Falha no estoque'));await tvScreen('Produtos');assert.match(await page.locator('#board').innerText(),/Kit fictício A/);await tvScreen('Estoque');assert.match(await page.locator('#board').innerText(),/Peça fictícia/);
   state.stockFail=false;
   const baseRow=state.rows[0], baseStock=state.stock[0];
-  state.rows=Array.from({length:12},(_,i)=>({...baseRow,order_id:'DEMO-'+i,sku:i===0?'KITDEMOA':'KITTEST'+i,product:'Kit fictício '+i,destination_state:'AC AL AP AM BA CE DF ES GO MA MT MS'.split(' ')[i]}));
+  const stateUfs='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
+  state.rows=stateUfs.map((uf,i)=>({...baseRow,order_id:'DEMO-'+i,sku:i===0?'KITDEMOA':'KITTEST'+i,product:'Kit fictício '+i,destination_state:uf}));
   state.stock=Array.from({length:17},(_,i)=>({...baseStock,listing_id:'MLB'+(100000000+i),sku:i===0?'KITDEMOA':'KITTEST'+i,product:'Kit fictício '+i,components:Array.from({length:5},(_,j)=>({code:'DEMO-'+j,name:'Componente fictício com identificação longa para teste '+j,quantity:j+1}))}));
   for(const viewport of [{width:1920,height:1080},{width:1280,height:720}]) {
     await page.setViewportSize(viewport);await page.goto(base+'/painel-vendas/tv');await page.waitForFunction(()=>document.getElementById('status').textContent.includes('CONECTADA'));
     await page.screenshot({path:`.tmp/sales-private-qa/tv-dispatch-${viewport.width}.png`});
     const tabs=await page.locator('#tabs button').count();assert.ok(tabs>5);
-    let inventoryRows=0;
+    let inventoryRows=0,mapRows=0,mapSlides=0;
     for(let i=0;i<tabs;i++) {
       const result=await page.evaluate(()=>{const board=document.querySelector('#board'),card=board.querySelector('.list-card'),list=board.querySelector('.product-list'),tabs=document.querySelector('#tabs').getBoundingClientRect(),active=document.querySelector('#tabs [aria-current=page]').getBoundingClientRect();return {height:document.documentElement.scrollHeight,viewport:innerHeight,width:document.documentElement.scrollWidth,viewportWidth:innerWidth,activeVisible:active.left>=tabs.left-1&&active.right<=tabs.right+1,cardOverflow:card?card.scrollHeight-card.clientHeight:0,listOverflow:list?list.scrollHeight-list.clientHeight:0,count:board.querySelectorAll('.inventory-row').length};});
       assert.ok(result.height<=result.viewport+1,`page scroll at ${viewport.width}x${viewport.height}`);
@@ -89,9 +90,12 @@ try {
         assert.equal(overflow,false,`map/announcement content must fit at ${viewport.width}x${viewport.height}`);
         await page.screenshot({path:`.tmp/sales-private-qa/tv-${geography?'map':'audience'}-${viewport.width}-${i}.png`});
       }
+      if(geography){mapSlides++;mapRows+=await page.locator('.tv-state-list li').count();}
       inventoryRows+=result.count;await page.locator('#next').click();
     }
     assert.ok(inventoryRows>=17,'all inventory entries must have a visible slide');
+    assert.equal(mapRows,27,'every state must appear once in the map ranking');
+    assert.equal(mapSlides,viewport.height<850?2:1,'map needs at most two pages in 720p and one in 1080p');
   }
   assert.deepEqual(errors,[]);assert.ok(requests.every(url=>url.startsWith(base+'/')));
   await context.clearCookies();await page.goto(base+'/painel-vendas/tv');assert.match(page.url(),/\/login$/);

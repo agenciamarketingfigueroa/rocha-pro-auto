@@ -53,12 +53,13 @@ test('TV paginates every located state, excludes returns and keeps unknown desti
   const orders=ufs.map((uf,i)=>({id:'DEMO-'+i,status:'paid',currency:'BRL',day:'2026-12-17',destinationState:uf,items:[]}));
   orders.push({...orders[0]},{...orders[0],id:'DEMO-UNKNOWN',destinationState:null},{...orders[0],id:'DEMO-RETURN',status:'returned',destinationState:'SP'});
   const data={mode:'live',source:'supabase',end:'2026-12-17',orders,stock:null};
-  for(const size of [4,6]) {
-    const slides=tvSlides(data,7,3,size).filter(s=>s.type==='geography');
+  for(const size of [14,28]) {
+    const slides=tvSlides(data,7,3,4,size).filter(s=>s.type==='geography');
     assert.equal(slides.length,Math.ceil(ufs.length/size));
     assert.deepEqual(slides.flatMap(s=>s.items).map(([uf])=>uf).sort(),[...ufs].sort());
     assert.equal(slides[0].geography.total,16);assert.equal(slides[0].geography.located,15);assert.equal(slides[0].geography.unknown,1);
   }
+  assert.equal(tvSlides(data,7,3,4).filter(s=>s.type==='geography').length,1);
   const pending=tvSlides({mode:'disconnected',source:'supabase',orders:null,stock:null}).find(s=>s.type==='geography');
   assert.equal(pending.geography,null);assert.deepEqual(pending.items,[]);
   const html=tvPage('','map-test',{privateSales:true});
