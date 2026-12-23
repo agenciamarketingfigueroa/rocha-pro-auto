@@ -16,12 +16,13 @@ try {
   const context=await browser.newContext();const page=await context.newPage(),errors=[],requests=[];
   page.on('pageerror',error=>errors.push(error.message));page.on('request',request=>requests.push(request.url()));
   await page.goto(base+'/painel-expedicao');assert.match(page.url(),/\/login$/);
+  await page.goto(base+'/painel-expedicao/tv');assert.match(page.url(),/\/login$/);
   assert.equal((await context.request.get(base+'/api/expedicao/estoque')).status(),401);
   await page.locator('#email').fill('preview@example.test');await page.locator('#password').fill('preview-only');
   await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.waitForURL(base+'/');
   assert.equal(await page.getByRole('link',{name:'Abrir Expedição',exact:true}).count(),1);
-  assert.equal((await context.request.head(base+'/painel-expedicao/')).status(),200);
-  assert.equal((await context.request.post(base+'/api/expedicao/estoque')).status(),405);
+  assert.equal(await page.evaluate(async()=> (await fetch('/painel-expedicao/', {method:'HEAD',redirect:'manual'})).status),200);
+  assert.equal(await page.evaluate(async()=> (await fetch('/api/expedicao/estoque', {method:'POST'})).status),405);
   state.rows=[]; // Stock must work without any sales history.
   state.stock=Array.from({length:133},(_,i)=>({listing_id:'MLB'+(1000000+i),variation_id:null,sku:'KIT'+(10001+i),product:'Kit fictício '+i,quantity:i%7===0?null:i%11,status:i%2?'active':'paused',components:null}));
   state.stock.push({...state.stock[1],listing_id:'MLB2000000'});
@@ -35,8 +36,12 @@ try {
   for(const viewport of [{width:1920,height:1080},{width:1366,height:768},{width:3840,height:2160},{width:900,height:640},{width:390,height:844}]) {
     await page.setViewportSize(viewport);await page.goto(base+'/painel-expedicao/tv');
     await page.waitForFunction(()=>document.getElementById('status').textContent==='Estoque conectado');
-    const response=await context.request.get(base+'/api/expedicao/estoque');assert.equal(response.headers()['cache-control'],'private, no-store');
-    const payload=await response.json();assert.equal(payload.kits.length,133,'only sheet SKUs');assert.equal(payload.kits.filter(row=>row.sku==='KIT10002').length,1);
+    const {cache,payload}=await page.evaluate(async()=>{
+      const response=await fetch('/api/expedicao/estoque');
+      return {cache:response.headers.get('cache-control'),payload:await response.json()};
+    });
+    assert.equal(cache,'private, no-store');
+    assert.equal(payload.kits.length,133,'only sheet SKUs');assert.equal(payload.kits.filter(row=>row.sku==='KIT10002').length,1);
     assert.equal(payload.kits.find(row=>row.sku==='KIT10002').quantity,1);
     assert.deepEqual(Object.keys(payload).sort(),['kits','message','mode','stockAsOf']);
     assert.equal(await page.locator('.stock-column').count(), viewport.width>=1200?3:viewport.width>=720?2:1);

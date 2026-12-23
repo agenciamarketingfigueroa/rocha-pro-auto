@@ -201,7 +201,7 @@ ${head}<style>${dispatchStyles}</style></head>
 <main>
   <div class="heading"><div class="title"><h1>Estoque de kits</h1><span id="kit-count"></span></div>
     <ul class="legend" aria-label="Faixas de estoque em unidades">
-      <li class="critical"><i></i>0–2</li><li class="low"><i></i>3–4</li><li class="ok"><i></i>5+</li><li class="unknown"><i></i>Sem saldo</li>
+      <li class="critical"><i></i>0–2</li><li class="low"><i></i>3–4</li><li class="ok"><i></i>5+</li><li class="unknown"><i></i>Indefinido</li>
     </ul>
   </div>
   <div id="board" aria-label="Estoque dos kits"></div>
