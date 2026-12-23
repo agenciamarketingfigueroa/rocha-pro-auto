@@ -3,14 +3,17 @@ import assert from 'node:assert/strict';
 import {dispatchInventory,dispatchPage} from './dispatch-tv.mjs';
 import {supabaseStockData} from './stock-data.mjs';
 
-test('dispatch includes every catalog kit, every balance, and deduplicates shared listings without summing',()=>{
+test('dispatch shows only stock sheet kits, deduplicates shared balances and applies all color thresholds',()=>{
   const item=(sku,quantity,status='active')=>({sku,quantity,status,gross:'999.99'});
-  const rows=dispatchInventory([item('KIT10',7),item('KIT10',7),item('KIT2',0),item('KIT3',1),item('KIT4',2),item('KIT5',null),item('KIT6',3),item('KIT6',4),item('KIT7',8,'paused'),item('KIT8',1,'closed'),item('OTHER',4)],[{code:'KIT9'},{code:'KIT10'}]);
-  assert.deepEqual(rows.map(r=>r.sku),['KIT2','KIT3','KIT4','KIT5','KIT6','KIT7','KIT9','KIT10']);
-  assert.equal(rows.at(-1).quantity,7);
-  assert.equal(rows[0].state,'zero');assert.equal(rows[1].state,'low');assert.equal(rows[2].state,'low');
-  assert.equal(rows[3].state,'unknown');assert.equal(rows[4].quantity,null);assert.equal(rows[4].conflict,true);
-  assert.equal(rows[5].quantity,8);assert.equal(rows[6].quantity,null);
+  const rows=dispatchInventory([item('KIT10',5),item(' kit10 ',5),item('KIT2',0),item('KIT3',1),item('KIT4',2),
+    item('KIT5',null),item('KIT6',3),item('KIT6',4),item('KIT7',3,'paused'),item('KIT8',1,'closed'),
+    item('KIT9',4,'unknown'),item('OTHER',4)]);
+  assert.deepEqual(rows.map(r=>[r.sku,r.quantity,r.state]),[
+    ['KIT2',0,'critical'],['KIT3',1,'critical'],['KIT4',2,'critical'],['KIT5',null,'unknown'],
+    ['KIT6',null,'unknown'],['KIT7',3,'low'],['KIT9',4,'low'],['KIT10',5,'ok']
+  ]);
+  assert.equal(rows.find(r=>r.sku==='KIT6').conflict,true);
+  assert.deepEqual(dispatchInventory(null),[]);
   for(const row of rows)assert.deepEqual(Object.keys(row),['sku','quantity','state','conflict']);
 });
 

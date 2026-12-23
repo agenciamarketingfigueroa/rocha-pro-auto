@@ -1,8 +1,8 @@
 import {interfaceStyles} from '../../content/interface.mjs';
 import {hubPage, dashboardPage, toolsNav} from './internal-ui.mjs';
-import {salesData,stockData} from './sales-api.mjs';
+import {salesData} from './sales-api.mjs';
+import {supabaseStockData} from './stock-data.mjs';
 import {dispatchInventory,dispatchPage} from './dispatch-tv.mjs';
-import {salesCatalog} from './sales-catalog.mjs';
 import {tvPage} from './sales-tv.mjs';
 import {connectionStatus,startMeliAuthorization,finishMeliAuthorization} from './meli-oauth.mjs';
 import {meliConnectionPage} from './meli-ui.mjs';
@@ -370,8 +370,8 @@ export default {
         }
       }
       if(dispatch) {
-        const data=await stockData(salesEnv);
-        return new Response(JSON.stringify({mode:data.mode,kits:dispatchInventory(data.stock,salesCatalog),stockAsOf:data.stockAsOf,message:data.message||''}),{headers:jsonHeaders});
+        const data=await supabaseStockData(salesEnv);
+        return new Response(JSON.stringify({mode:data.mode,kits:dispatchInventory(data.stock),stockAsOf:data.stockAsOf,message:data.message||''}),{headers:jsonHeaders});
       }
       const data=await salesData(salesEnv);
       if(data.mode==='live' && env.SALES_SOURCE==='supabase')data.photos=await selectedKitPhotos(env,data);
@@ -401,9 +401,10 @@ export default {
       const nonce = base64url(crypto.getRandomValues(new Uint8Array(16)));
       return new Response(request.method === 'HEAD' ? null : tvPage(appHead,nonce,{privateSales:env.SALES_SOURCE==='supabase'}), {headers:headers('text/html; charset=utf-8',nonce)});
     }
-    if (['/painel-expedicao','/painel-expedicao/'].includes(url.pathname)) {
+    if (/^\/painel-expedicao(?:\/tv)?\/?$/.test(url.pathname)) {
       const nonce=base64url(crypto.getRandomValues(new Uint8Array(16)));
-      return new Response(request.method==='HEAD'?null:dispatchPage(appHead,nonce),{headers:headers('text/html; charset=utf-8',nonce)});
+      const tv=url.pathname.replace(/\/$/,'').endsWith('/tv');
+      return new Response(request.method==='HEAD'?null:dispatchPage(appHead,nonce,tv),{headers:headers('text/html; charset=utf-8',nonce)});
     }
     if (['/mercado-livre','/mercado-livre/'].includes(url.pathname)) {
       const connectionHeaders=headers();

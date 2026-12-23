@@ -96,10 +96,7 @@ export function kitProductRanking(orders,start,end) {
   return productRanking(orders.map(order=>({...order,items:order.items.map(item=>({...item,id:String(item.sku||item.id).trim().toUpperCase(),variation:null}))})),start,end);
 }
 
-export function kitInventoryRows(stock,orders,end,minimum=2) {
-  const start=shiftDay(end,-29),ranking=kitProductRanking(orders,start,end);
-  const sales=new Map(ranking.map(row=>[row.sku?.trim().toUpperCase()||row.id,row]));
-  const champions=new Set(ranking.filter(row=>row.units>0).slice(0,12).map(row=>row.sku?.trim().toUpperCase()||row.id));
+export function kitStockBalances(stock) {
   const kits=new Map();
   for(const row of stock) {
     if(['closed','deleted'].includes(row.status))continue;
@@ -109,11 +106,20 @@ export function kitInventoryRows(stock,orders,end,minimum=2) {
   return [...kits].map(([sku,items])=>{
     const balances=new Set(items.map(row=>row.quantity??null));
     const quantity=balances.size===1?[...balances][0]:null;
+    return {sku,items,quantity,balanceConflict:balances.size>1};
+  });
+}
+
+export function kitInventoryRows(stock,orders,end,minimum=2) {
+  const start=shiftDay(end,-29),ranking=kitProductRanking(orders,start,end);
+  const sales=new Map(ranking.map(row=>[row.sku?.trim().toUpperCase()||row.id,row]));
+  const champions=new Set(ranking.filter(row=>row.units>0).slice(0,12).map(row=>row.sku?.trim().toUpperCase()||row.id));
+  return kitStockBalances(stock).map(({sku,items,quantity,balanceConflict})=>{
     const sold=sales.get(sku)?.units||0;
     const state=quantity===null?'unknown':quantity===0?'zero':quantity<=minimum?'low':'ok';
     const champion=champions.has(sku);
     return {...items[0],key:`kit:${sku}`,id:sku,variation:null,sku,quantity,listingCount:items.length,
-      balanceConflict:balances.size>1,sold,champion,priority:champion&&['zero','low'].includes(state),state,
+      balanceConflict,sold,champion,priority:champion&&['zero','low'].includes(state),state,
       coverage:quantity===null||!sold?null:quantity/(sold/30)};
   }).sort((a,b)=>Number(b.priority)-Number(a.priority)||({zero:0,low:1,unknown:2,ok:3}[a.state]-{zero:0,low:1,unknown:2,ok:3}[b.state])||b.sold-a.sold||a.sku.localeCompare(b.sku));
 }
