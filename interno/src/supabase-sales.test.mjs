@@ -69,7 +69,13 @@ test('private reader exposes only a validated destination state, including older
 const line=(id,sku,gross,fee,shipping,net,status='paid',day='2026-12-02')=>({id,day,status,currency:'BRL',gross,fee,sellerShipping:shipping,net,items:[{id:sku,sku,title:sku,quantity:1,gross}]});
 test('exact totals and ranking deduplicate orders, exclude returns and respect date filters',()=>{
   const orders=[line('order-a','DEMO-A','0.10','0.01','0.02','0.07'),line('order-a','DEMO-B','0.20','0.02','0.01','0.17'),line('returned','DEMO-A','90.00','9.00','1.00','80.00','returned'),line('cancel','DEMO-A','90.00','9.00','1.00','80.00','cancelled'),line('old','DEMO-A','50.00','5.00','2.00','43.00','paid','2026-11-01')];
-  assert.deepEqual(salesSummary(orders,'2026-12-01','2026-12-02'),{gross:'0.30',fee:'0.03',sellerShipping:'0.03',net:'0.24',orders:1,units:2,ticket:'0.30',cancelled:2});
+  assert.deepEqual(salesSummary(orders,'2026-12-01','2026-12-02'),{gross:'0.30',fee:'0.03',sellerShipping:'0.03',net:'0.24',refundGross:'90.00',refundOrders:1,orders:1,units:2,ticket:'0.30',cancelled:2});
+  const refunded=[...orders,line('returned','DEMO-B','0.75',null,null,null,'refunded')];
+  const summary=salesSummary(refunded,'2026-12-01','2026-12-02');
+  assert.equal(summary.refundOrders,1);
+  assert.equal(summary.refundGross,'90.75');
+  assert.equal(summary.gross,'0.30');
+  assert.equal(salesSummary([...refunded,line('missing','DEMO-C',null,null,null,null,'returned')],'2026-12-01','2026-12-02').refundGross,null);
   assert.equal(productRanking(orders,'2026-12-01','2026-12-02').length,2);
   assert.equal(salesSummary(orders,'2026-11-01','2026-11-01').gross,'50.00');
   assert.equal(dailySales(orders,'2026-12-01','2026-12-02')[0].gross,'0.00');

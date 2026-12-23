@@ -26,7 +26,7 @@ try {
   assert.equal((await context.request.get(base+'/fotos/demo.webp',{maxRedirects:0})).status(),303);
   await page.locator('#email').fill('preview@example.test');await page.locator('#password').fill('preview-only');await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.waitForURL(base+'/');
   await page.goto(base+'/painel-vendas');await page.waitForFunction(()=>document.getElementById('gross-value').textContent.includes('100,10'));
-  for(const [id,value] of [['received','85,07'],['fee','10,01'],['shipping','5,02']])assert.match(await page.locator('#'+id+'-value').innerText(),new RegExp(value));
+  for(const [id,value] of [['received','85,07'],['fee','10,01'],['shipping','5,02'],['refund','999,99']])assert.match(await page.locator('#'+id+'-value').innerText(),new RegExp(value));
   assert.equal(await page.locator('#orders-value').innerText(),'1');assert.equal(await page.locator('#estoque').isVisible(),true);assert.equal(await page.locator('#export').isVisible(),false);
   assert.match(await page.locator('#stock-body').innerText(),/KITDEMOA/);assert.doesNotMatch(await page.locator('#stock-body').innerText(),/Kit fictício A/);assert.match(await page.locator('#stock-count').innerText(),/atualizado em/);
   await page.getByRole('button',{name:'30 dias',exact:true}).click();assert.match(await page.locator('#gross-value').innerText(),/300,30/);
@@ -50,6 +50,7 @@ try {
   assert.equal(await page.locator('#dispatch-time').inputValue(),'16:00');
   await page.locator('#dispatch-time').fill('14:30');await page.locator('#dispatch-time').dispatchEvent('change');
   assert.match(await page.locator('#board').innerText(),/85,07/);assert.doesNotMatch(await page.locator('#board').innerText(),/Estoque|Reposição|Receita recebida/);
+  assert.match(await page.locator('.command-finance .metric').filter({hasText:'Reembolsos'}).innerText(),/999,99/);
   assert.match(await page.locator('.finance-champion').innerText(),/KITDEMOA/);
   await page.locator('#period').selectOption('0');assert.match(await page.locator('#ticker-gross').innerText(),/350,35/);assert.match(await page.locator('.finance-champion').innerText(),/KITOLD/);assert.match(await page.locator('.finance-champion').innerText(),/10 un/);
   await page.reload();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('CONECTADA'));assert.equal(await page.locator('#period').inputValue(),'0');

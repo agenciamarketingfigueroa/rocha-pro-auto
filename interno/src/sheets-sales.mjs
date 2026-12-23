@@ -27,7 +27,8 @@ export function normalizeSheetSales(values,observedAt) {
   if(!Array.isArray(values))throw new Error('ROWS');
   const records=values.filter(row=>Array.isArray(row)&&row.some(v=>v!==null&&v!==undefined&&v!=='')).map(row=>{
     const [date,order,sku,product,status,quantity,gross,fee,shipping,afterFees,net,included,line,uf]=row;
-    const mapping=states.get(status);
+    const scheduledShipping = /^Para enviar no dia (?:0?[1-9]|[12][0-9]|3[01]) de (?:janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)$/;
+    const mapping=states.get(scheduledShipping.test(status) ? 'Para enviar' : status);
     if(!mapping||included!==mapping[1])throw new Error('STATUS_REVIEW');
     // Orders and line IDs must have been verified as text in Sheets cell metadata.
     if(typeof order!=='string'||typeof line!=='string')throw new Error('ID_TEXT');

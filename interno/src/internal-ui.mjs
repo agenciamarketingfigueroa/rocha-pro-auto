@@ -47,6 +47,6 @@ export function dashboardPage(head,nonce,{privateSales=false}={}) {
     .replace('Produto / anúncio','Código KIT')
     .replace('Saldo disponível no Mercado Livre · giro dos últimos 30 dias','Saldo único por KIT · giro dos últimos 30 dias')
     .replace('Baixo: até o mínimo ou até 7 dias de cobertura.','Prioridades: zerados e campeões com 1 unidade.')
-    .replace(metric('received','Receita recebida','Valores efetivamente liberados'),metric('received','Líquido após tarifas e frete','Não representa lucro nem dinheiro liberado')+metric('fee','Tarifas','Custos informados na planilha')+metric('shipping','Frete do vendedor','Custos informados na planilha'));
+    .replace(metric('received','Receita recebida','Valores efetivamente liberados'),metric('received','Líquido após tarifas e frete','Não representa lucro nem dinheiro liberado')+metric('refund','Reembolsos','Bruto dos itens reembolsados, pela data da venda')+metric('fee','Tarifas','Custos informados na planilha')+metric('shipping','Frete do vendedor','Custos informados na planilha'));
   return document('Painel de vendas',head,view,`<script nonce="${nonce}">${sharedSalesSource}\n${geographySource}\n${dashboardSource}\nsalesDashboardClient(${privateSales});</script>`);
 }

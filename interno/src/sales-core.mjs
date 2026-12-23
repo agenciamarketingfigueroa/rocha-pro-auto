@@ -35,7 +35,9 @@ export function salesSummary(orders, start, end, exact=false) {
   if (exact || orders.some(o=>Object.hasOwn(o,'fee'))) {
     const gross=exactMoneySum(paid.map(o=>o.gross));
     const count=new Set(paid.map(o=>o.id)).size;
+    const refunded=selected.filter(o=>o.status==='returned' || o.status==='refunded');
     return {gross,fee:exactMoneySum(paid.map(o=>o.fee)),sellerShipping:exactMoneySum(paid.map(o=>o.sellerShipping)),net:exactMoneySum(paid.map(o=>o.net)),
+      refundGross:exactMoneySum(refunded.map(o=>o.gross)),refundOrders:new Set(refunded.map(o=>o.id)).size,
       orders:count,units:paid.reduce((sum,o)=>sum+o.items.reduce((n,i)=>n+i.quantity,0),0),
       ticket:gross===null||!count?null:centsDecimal((BigInt(gross.replace('.',''))+BigInt(Math.floor(count/2)))/BigInt(count)),
       cancelled:new Set(selected.filter(o=>['cancelled','returned','refunded'].includes(o.status)).map(o=>o.id)).size};

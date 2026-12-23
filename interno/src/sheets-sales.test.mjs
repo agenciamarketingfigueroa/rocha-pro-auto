@@ -32,3 +32,16 @@ test('preserva o bruto original e o saldo pós-reembolso sem incluir estornos na
   assert.equal(result.gross,'59.90');assert.equal(result.net,'-48.84');assert.equal(result.status,'returned');
   reversed[10]='';assert.equal(normalizeSheetSales([reversed],date).rows[0].net,null);
 });
+
+test('envio agendado conta como venda somente com data reconhecida e inclusão confirmada',()=>{
+  const scheduled=[...row];
+  for(const status of ['Para enviar no dia 4 de janeiro','Para enviar no dia 7 de janeiro','Para enviar no dia 31 de março']) {
+    scheduled[4]=status;
+    assert.equal(normalizeSheetSales([scheduled],date).rows[0].status,'paid');
+  }
+  scheduled[11]='Não';
+  assert.throws(()=>normalizeSheetSales([scheduled],date),/STATUS_REVIEW/);
+  scheduled[11]='Sim';
+  scheduled[4]='Para enviar no dia 7 de janeiro - cancelada';
+  assert.throws(()=>normalizeSheetSales([scheduled],date),/STATUS_REVIEW/);
+});

@@ -131,6 +131,9 @@ export function salesDashboardClient(privateSales=false) {
     if(privateSales) {
       const summary=ready?salesSummary(data.orders,range.start,range.end,true):{};
       const previous=ready?salesPreviousSummary(data.orders,range,true):{};
+      kpi('refund',summary.refundGross??null,previous.refundGross??null,true);
+      if(ready) $('refund-value').parentElement.querySelector('.kpi-detail').textContent=summary.refundOrders+' pedido'+(summary.refundOrders===1?'':'s')+' · bruto dos itens reembolsados, pela data da venda';
+      else $('refund-value').parentElement.querySelector('.kpi-detail').textContent='Bruto dos itens reembolsados, pela data da venda';
       kpi('received',summary.net??null,previous.net??null,true);kpi('fee',summary.fee??null,previous.fee??null,true);kpi('shipping',summary.sellerShipping??null,previous.sellerShipping??null,true);
     }
     renderGeography(ready,range.start,range.end);
