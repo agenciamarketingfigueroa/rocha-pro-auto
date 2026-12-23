@@ -31,6 +31,18 @@ try {
   await page.goto(base+'/painel-expedicao');
   await page.waitForSelector('.stock-row');
   assert.equal(await page.locator('#play').count(),0);
+  await page.locator('#priority').click();
+  assert.equal(await page.locator('#priority').getAttribute('aria-pressed'),'true');
+  assert((await page.locator('.balance').allTextContents()).every(value=>value==='0'));
+  await page.locator('[data-group="all"]').click();
+  await page.locator('#search').fill(' kit 10002 ');
+  assert.deepEqual(await page.locator('.kit-code').allTextContents(),['KIT10002']);
+  await page.locator('#search').fill('ausente');
+  await page.getByRole('button',{name:'Limpar filtros'}).click();
+  assert.equal(await page.locator('#search').inputValue(),'');
+  await page.locator('[data-group="unknown"]').click();
+  assert((await page.locator('.balance').allTextContents()).every(value=>value==='—'));
+  await page.locator('[data-group="all"]').click();
   await page.getByRole('link',{name:'Modo TV',exact:true}).click();
   await page.waitForURL(base+'/painel-expedicao/tv');
   for(const viewport of [{width:1920,height:1080},{width:1366,height:768},{width:3840,height:2160},{width:900,height:640},{width:390,height:844}]) {
@@ -44,13 +56,16 @@ try {
     assert.equal(payload.kits.length,133,'only sheet SKUs');assert.equal(payload.kits.filter(row=>row.sku==='KIT10002').length,1);
     assert.equal(payload.kits.find(row=>row.sku==='KIT10002').quantity,1);
     assert.deepEqual(Object.keys(payload).sort(),['kits','message','mode','stockAsOf']);
-    assert.equal(await page.locator('.stock-column').count(), viewport.width>=1200?3:viewport.width>=720?2:1);
+    const quantities=payload.kits.map(row=>row.quantity??Infinity);
+    assert.deepEqual(quantities,[...quantities].sort((a,b)=>a-b),'stock must always start at zero');
+    assert.equal(await page.locator('.band h2').first().innerText(),'Zerados');
+    assert.equal(await page.locator('.urgent-band table').count(), viewport.width>=1200?3:viewport.width>=720?2:1);
     const firstRows=await page.locator('.stock-row').evaluateAll(rows=>rows.map(row=>({
       columns:row.cells.length, amount:row.cells[1].textContent, color:getComputedStyle(row.cells[1]).color
     })));
     assert(firstRows.every(row=>row.columns===2 && /^(?:[0-9.]+|—)$/.test(row.amount)));
     for(const row of firstRows) {
-      const expected=row.amount==='—'?'rgb(170, 170, 175)':Number(row.amount)<=2?'rgb(255, 115, 125)':Number(row.amount)<=4?'rgb(255, 207, 96)':'rgb(88, 223, 156)';
+      const expected=row.amount==='—'?'rgb(194, 195, 202)':row.amount==='0'?'rgb(255, 116, 123)':Number(row.amount)<=2?'rgb(255, 149, 153)':Number(row.amount)<=4?'rgb(255, 211, 104)':'rgb(113, 226, 166)';
       assert.equal(row.color,expected);
     }
     if(viewport.width===1920) assert(firstRows.length>=54,'at least 18 rows in each Full HD column');
@@ -97,6 +112,44 @@ try {
   await page.clock.fastForward(60*1000);
   await refreshed;
   assert.equal(stockReads(),initialReads+1);
+
+  // Match the distribution observed on the picking floor, using synthetic kit codes.
+  const quantities=[13,70,28,10,6,4,1,1].flatMap((kits,quantity)=>Array(kits).fill(quantity));
+  state.stock=quantities.map((quantity,i)=>({listing_id:'MLB'+(2000000+i),variation_id:null,sku:'KIT'+(10322-i),product:'Kit de teste',quantity,status:'active',components:null}));
+  for(const mode of ['painel-expedicao','painel-expedicao/tv']) {
+    await page.goto(base+'/'+mode);
+    await page.waitForFunction(()=>document.getElementById('status').textContent==='Estoque conectado');
+    assert.equal(await page.locator('#zero-count').innerText(),'13');
+    assert.deepEqual(await page.locator('.urgent-band .balance').allTextContents(),Array(13).fill('0'));
+    assert.equal(await page.locator('.band:not(.urgent-band) .balance').first().innerText(),'1');
+    assert.equal(await page.locator('[data-group="critical"] [data-count]').innerText(),'70');
+    assert.equal(await page.locator('[data-group="two"] [data-count]').innerText(),'28');
+    await page.screenshot({path:'.tmp/dispatch-qa/reposicao-'+(mode.endsWith('/tv')?'tv':'painel')+'.png'});
+  }
+  // A newly depleted kit should appear on screen during automatic playback.
+  await page.locator('#play').click();
+  await page.locator('#next').click();
+  assert.match(await page.locator('#page-count').innerText(),/^02/);
+  state.stock.at(-1).quantity=0;
+  await page.locator('#refresh').click();
+  await page.waitForFunction(()=>document.getElementById('zero-count').textContent==='14');
+  assert.match(await page.locator('#page-count').innerText(),/^01/);
+  state.stock.forEach(row=>{row.quantity=null});
+  await page.locator('#refresh').click();
+  await page.waitForFunction(()=>document.getElementById('zero-count').textContent==='0');
+  assert.equal(await page.locator('.urgent-band').count(),0);
+  assert.equal(await page.locator('.band h2').first().innerText(),'A conferir');
+  await page.locator('#play').click();
+  state.stock.forEach((row,index)=>{row.quantity=index<85?0:1});
+  await page.locator('#refresh').click();
+  await page.waitForFunction(()=>document.getElementById('zero-count').textContent==='85');
+  const slideCount=Number((await page.locator('#page-count').innerText()).split('/')[1]);
+  const balances=[];
+  for(let slide=0;slide<slideCount;slide++) {
+    balances.push(...await page.locator('.balance').allTextContents());
+    await page.locator('#next').click();
+  }
+  assert.deepEqual(balances,[...Array(85).fill('0'),...Array(48).fill('1')]);
   assert.equal(requests.filter(url=>url.endsWith('/api/vendas')).length,0);
   assert(state.calls.every(path=>path.endsWith('/rocha_stock_snapshot')),'dispatch must never query financial snapshots');
   assert.deepEqual(errors,[]);

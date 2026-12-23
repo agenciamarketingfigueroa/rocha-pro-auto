@@ -9,12 +9,18 @@ test('dispatch shows only stock sheet kits, deduplicates shared balances and app
     item('KIT5',null),item('KIT6',3),item('KIT6',4),item('KIT7',3,'paused'),item('KIT8',1,'closed'),
     item('KIT9',4,'unknown'),item('OTHER',4)]);
   assert.deepEqual(rows.map(r=>[r.sku,r.quantity,r.state]),[
-    ['KIT2',0,'critical'],['KIT3',1,'critical'],['KIT4',2,'critical'],['KIT5',null,'unknown'],
-    ['KIT6',null,'unknown'],['KIT7',3,'low'],['KIT9',4,'low'],['KIT10',5,'ok']
+    ['KIT2',0,'critical'],['KIT3',1,'critical'],['KIT4',2,'critical'],['KIT7',3,'low'],
+    ['KIT9',4,'low'],['KIT10',5,'ok'],['KIT5',null,'unknown'],['KIT6',null,'unknown']
   ]);
   assert.equal(rows.find(r=>r.sku==='KIT6').conflict,true);
   assert.deepEqual(dispatchInventory(null),[]);
   for(const row of rows)assert.deepEqual(Object.keys(row),['sku','quantity','state','conflict']);
+});
+
+test('zero-stock orders come first across kit numbers and unknown balances stay last',()=>{
+  const rows=dispatchInventory([{sku:'KIT1',quantity:null},{sku:'KIT3',quantity:6},{sku:'KIT2',quantity:1},
+    {sku:'KIT99',quantity:0},{sku:'KIT20',quantity:0},{sku:'KIT7',quantity:2}]);
+  assert.deepEqual(rows.map(row=>row.sku),['KIT20','KIT99','KIT2','KIT7','KIT3','KIT1']);
 });
 
 test('dispatch stock reader queries only stock, including when sales have never been imported',async()=>{
