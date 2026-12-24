@@ -2,16 +2,44 @@ const salesHeaders_ = ['Data e hora','Pedido ML','SKU','Produto','Situação no 
 const stockHeaders_ = ['SKU','ID do anúncio','ID da variação','Saldo disponível','Data e hora da consulta','Fonte'];
 
 function readTab_(id, tab) {
-  const lastColumn = tab === 'Pedidos' ? 'O' : 'G';
+  const range = tab === 'Despacho' ? 'A1:C' : tab === 'Pedidos' ? 'B5:O' : 'B5:G';
   const doc = Sheets.Spreadsheets.get(id, {
-    ranges: [tab + '!B5:' + lastColumn],
+    ranges: [tab + '!' + range],
     fields: 'properties(timeZone),sheets(properties(title),data(rowData(values(formattedValue,userEnteredValue,effectiveValue))))'
   });
   if (doc.properties.timeZone !== 'America/Sao_Paulo' || doc.sheets[0].properties.title !== tab) throw Error('ABA_OU_FUSO');
   return doc.sheets[0].data[0].rowData;
 }
 
+function prepareDispatch_(grid, observedAt) {
+  const headers = ['Data de referência', 'Horário limite de despacho', 'Consultado em'];
+  if (headers.some((name,i) => name !== grid[0]?.values?.[i]?.formattedValue)) throw Error('CABECALHO_DESPACHO');
+  const rows = [];
+  const days = new Set();
+  for (const record of grid.slice(1)) {
+    const cells = record.values || [];
+    if (cells.some(cell => cell.effectiveValue?.errorValue)) throw Error('ERRO_DE_CELULA');
+    const cutoff = cells[1]?.formattedValue?.trim();
+    // A blank cutoff never erases a previously confirmed time.
+    if (!cutoff) continue;
+    const day = cells[0]?.formattedValue?.trim() || '';
+    const stamp = cells[2]?.formattedValue?.trim() || '';
+    const zone = 'America/Sao_Paulo';
+    const datePattern = 'dd/MM/yyyy';
+    const stampPattern = stamp.length === 19 ? datePattern+' HH:mm:ss' : datePattern+' HH:mm';
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(cutoff) || days.has(day)) throw Error('HORARIO_DESPACHO');
+    const date = Utilities.parseDate(day,zone,datePattern);
+    const checked = Utilities.parseDate(stamp,zone,stampPattern);
+    if (Utilities.formatDate(date,zone,datePattern)!==day || Utilities.formatDate(checked,zone,stampPattern)!==stamp)
+      throw Error('DATA_DESPACHO');
+    days.add(day);
+    rows.push({day:Utilities.formatDate(date,zone,'yyyy-MM-dd'),cutoff,observed_at:checked.toISOString()});
+  }
+  return {rows,observed_at:observedAt};
+}
+
 function prepareTab_(tab, grid, observedAt) {
+  if (tab === 'Despacho') return prepareDispatch_(grid, observedAt);
   const header = grid[0].values.map(cell => cell.formattedValue || '');
   const sales = tab === 'Pedidos';
   const expected = sales ? salesHeaders_ : stockHeaders_;
@@ -83,7 +111,9 @@ function sendBatch_(config, tab, batch) {
   if (login.getResponseCode() !== 200) throw Error('SUPABASE_LOGIN_' + login.getResponseCode());
   const token = JSON.parse(login.getContentText()).access_token;
   if (!token) throw Error('SUPABASE_LOGIN');
-  const result = post('/rest/v1/rpc/rocha_sheet_sync', {p_tab:tab,p_batch:batch}, {Authorization:'Bearer ' + token});
+  const dispatch = tab === 'Despacho';
+  const rpc = dispatch ? 'rocha_import_dispatch_deadlines' : 'rocha_sheet_sync';
+  const result = post('/rest/v1/rpc/'+rpc, dispatch ? {p_rows:batch.rows} : {p_tab:tab,p_batch:batch}, {Authorization:'Bearer ' + token});
   if (result.getResponseCode() !== 200) {
     const message = JSON.parse(result.getContentText()).message;
     if (message === 'Incomplete stock coverage') throw Error('COBERTURA_ESTOQUE');
@@ -101,7 +131,7 @@ function runImport_(apply) {
     const config = props.getProperties();
     if (!config.SPREADSHEET_ID) throw Error('CONFIGURAR_PLANILHA');
     const errors = [];
-    for (const tab of ['Pedidos','Estoque']) {
+    for (const tab of ['Pedidos','Estoque','Despacho']) {
       try {
         const observedAt = new Date().toISOString();
         const batch = prepareTab_(tab, readTab_(config.SPREADSHEET_ID, tab), observedAt);

@@ -66,6 +66,8 @@ export function salesTvClient(privateSales=false) {
   const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const shortDate=day=>`${day.slice(8,10)}/${day.slice(5,7)}`;
   const dispatchFormatter=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+  const dispatchDayFormatter=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
+  let confirmedDispatch=null;
   const photo=(sku,kind)=>{
     const key=String(sku||'').trim().toUpperCase();
     const path=data.photos?.[key];
@@ -73,7 +75,7 @@ export function salesTvClient(privateSales=false) {
     return `<span class="kit-photo ${kind}" aria-label="${valid?'Foto do kit':'Foto indisponível'}">${valid?`<img src="${escape(path)}" alt="" loading="eager">`:''}<span class="photo-placeholder">SEM FOTO</span></span>`;
   };
   let settings={seconds:20,days:7,playing:true,dispatchTime:'14:30'};
-  try {const saved=JSON.parse(localStorage.getItem('rochapro.tv.v1'));if(saved){if([10,20,30,60].includes(saved.seconds))settings.seconds=saved.seconds;if([-1,0,1,7,14,30].includes(saved.days))settings.days=saved.days;if(typeof saved.playing==='boolean')settings.playing=saved.playing;if(typeof saved.dispatchTime==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(saved.dispatchTime))settings.dispatchTime=saved.dispatchTime;}} catch {}
+  try {const saved=JSON.parse(localStorage.getItem('rochapro.tv.v1'));if(saved){if([10,20,30,60].includes(saved.seconds))settings.seconds=saved.seconds;if([-1,0,1,7,14,30].includes(saved.days))settings.days=saved.days;if(typeof saved.playing==='boolean')settings.playing=saved.playing;if(!privateSales && typeof saved.dispatchTime==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(saved.dispatchTime))settings.dispatchTime=saved.dispatchTime;}} catch {}
   let data={mode:'disconnected',orders:null,stock:null,...(privateSales?{source:'supabase'}:{})};
   let liveData=data;
   const buildSlides=()=>tvSlides(data,settings.days,3,innerWidth>700&&innerHeight<1000?4:6,innerWidth>700&&innerHeight<850?14:28,Math.max(1,Math.min(innerHeight<850?8:14,Math.floor((innerHeight-360)/(innerHeight<850?42:50)))));
@@ -199,9 +201,16 @@ export function salesTvClient(privateSales=false) {
   function move(amount) {index=(index+amount+slides.length)%slides.length;nextAt=Date.now()+settings.seconds*1000;render();}
   function tick() {
     $('clock').textContent=new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'America/Sao_Paulo'}).format(new Date());
-    const deadline=tvDispatchDeadline(new Date(),settings.dispatchTime,dispatchFormatter);
-    $('dispatch-status').textContent=deadline.label;
-    $('dispatch-indicator').classList.toggle('closed',deadline.closed);
+    const now=new Date();
+    let time=settings.dispatchTime;
+    if(privateSales) {
+      const current=data.mode!=='demo' && confirmedDispatch?.day===dispatchDayFormatter.format(now);
+      time=current?confirmedDispatch.time:'';
+      $('dispatch-time').value=time;
+    }
+    const deadline=time?tvDispatchDeadline(now,time,dispatchFormatter):null;
+    $('dispatch-status').textContent=deadline?.label || 'Aguardando horário de despacho de hoje';
+    $('dispatch-indicator').classList.toggle('closed',deadline?.closed===true);
     if(!settings.playing || document.hidden) {nextAt=Date.now()+settings.seconds*1000;$('progress').style.width='0%';return;}
     if(Date.now()>=nextAt) move(1);
     $('progress').style.width=`${Math.max(0,Math.min(100,100-(nextAt-Date.now())/(settings.seconds*10)))}%`;
@@ -220,17 +229,18 @@ export function salesTvClient(privateSales=false) {
       if(privateSales&&next.mode==='live'&&next.stock===null&&next.stockError&&Array.isArray(data.stock)&&data.stockAsOf){next.stock=data.stock;next.stockAsOf=data.stockAsOf;next.photos={...data.photos,...next.photos};next.stockError='Falha no estoque · dados anteriores';}
       liveData=next;
       if(id!==request||data.mode==='demo')return;
+      if(privateSales && Object.hasOwn(next,'dispatch')) confirmedDispatch=next.dispatch;
       if(next.mode!=='live'&&data.mode==='live')error=next.message;
       else {data=next;error='';}
-      render();
+      render();tick();
     } catch {if(id===request&&data.mode!=='demo'){error='Não foi possível atualizar.';render();}}
     finally {busy=false;}
   }
   $('previous').addEventListener('click',()=>move(-1));$('next').addEventListener('click',()=>move(1));
   $('play').addEventListener('click',()=>{settings.playing=!settings.playing;nextAt=Date.now()+settings.seconds*1000;save();render();});
   $('interval').addEventListener('change',()=>{settings.seconds=Number($('interval').value);nextAt=Date.now()+settings.seconds*1000;save();});
-  $('dispatch-time').value=settings.dispatchTime;
-  $('dispatch-time').addEventListener('change',event=>{const value=event.target.value;if(/^([01]\d|2[0-3]):[0-5]\d$/.test(value)){settings.dispatchTime=value;save();tick();}else event.target.value=settings.dispatchTime;});
+  if(!privateSales) $('dispatch-time').value=settings.dispatchTime;
+  if(!privateSales) $('dispatch-time').addEventListener('change',event=>{const value=event.target.value;if(/^([01]\d|2[0-3]):[0-5]\d$/.test(value)){settings.dispatchTime=value;save();tick();}else event.target.value=settings.dispatchTime;});
   $('period').addEventListener('change',()=>{settings.days=Number($('period').value);index=0;slides=buildSlides();nextAt=Date.now()+settings.seconds*1000;save();render();});
   $('tabs').addEventListener('click',event=>{const button=event.target.closest('[data-slide]');if(button){index=Number(button.dataset.slide);nextAt=Date.now()+settings.seconds*1000;render();}});
   $('demo').addEventListener('click',()=>{request++;data=data.mode==='demo'?liveData:demoSales(undefined,privateSales);if(privateSales)data.source='supabase';error='';index=0;slides=buildSlides();nextAt=Date.now()+settings.seconds*1000;render();});
@@ -243,7 +253,7 @@ export function salesTvClient(privateSales=false) {
 }
 
 export function tvPage(head,nonce,{privateSales=false}={}) {
-  const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Modo TV · RochaPro</title>${head}<style>${tvStyles}</style></head><body><header><a class="brand" href="/" aria-label="Central de ferramentas RochaPro"><img src="/brand/logo-horizontal-claro.svg" alt="RochaPro Auto Peças" width="192" height="48"></a><div class="header-title"><strong>PAINEL</strong><span>VENDAS &amp; ESTOQUE</span></div><span id="status" role="status">CONEXÃO PENDENTE</span><div class="clock"><strong id="clock"></strong><span>Brasília</span></div><div class="header-actions"><button id="demo">Ver demonstração</button><a href="/mercado-livre">Conexão</a><button id="fullscreen">Tela cheia</button><a href="/painel-vendas">Voltar ao painel</a></div></header><main><div class="heading"><div><div class="eyebrow"><span id="page-count"></span><i></i><span id="page-label"></span></div><h1 id="page-title"></h1></div><div class="dispatch-indicator" id="dispatch-indicator" role="group" aria-label="Horário limite diário de despacho"><span class="dispatch-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="dispatch-copy"><label for="dispatch-time">Limite diário de despacho</label><strong id="dispatch-status">Calculando horário…</strong></span><input id="dispatch-time" type="time" value="14:30" aria-label="Alterar horário limite diário de despacho" title="Alterar horário neste dispositivo"></div><div class="period-info"><label for="period" class="sr-only">Período das vendas</label><select id="period"><option value="1">Hoje</option><option value="-1">Ontem</option><option value="0">Desde o início</option><option value="7">Últimos 7 dias</option><option value="14">Últimos 14 dias</option><option value="30">Últimos 30 dias</option></select><span id="date-range"></span></div></div><section id="board" class="board" aria-label="Conteúdo da tela atual"></section></main><footer><div class="tv-controls"><div class="playback"><button id="previous">Anterior</button><button id="play" aria-pressed="true">Pausar</button><button id="next">Próxima</button><label for="interval" class="sr-only">Tempo por tela</label><select id="interval"><option value="10">10 segundos</option><option value="20" selected>20 segundos</option><option value="30">30 segundos</option><option value="60">60 segundos</option></select></div><nav id="tabs" aria-label="Telas do painel"></nav><span id="update"></span></div><div class="ticker"><strong>SOMENTE PRODUTOS ROCHAPRO</strong><span>BRUTO <b id="ticker-gross">—</b></span><span>PEDIDOS <b id="ticker-orders">—</b></span><span>ZERADOS <b id="ticker-zero">—</b></span><span id="hint">Estética automotiva fora do recorte</span></div><div class="progress-track"><div id="progress"></div></div></footer><script nonce="${nonce}">${sharedSalesSource}\n${tvSource}\nsalesTvClient(${privateSales});</script></body></html>`;
+  const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Modo TV · RochaPro</title>${head}<style>${tvStyles}</style></head><body><header><a class="brand" href="/" aria-label="Central de ferramentas RochaPro"><img src="/brand/logo-horizontal-claro.svg" alt="RochaPro Auto Peças" width="192" height="48"></a><div class="header-title"><strong>PAINEL</strong><span>VENDAS &amp; ESTOQUE</span></div><span id="status" role="status">CONEXÃO PENDENTE</span><div class="clock"><strong id="clock"></strong><span>Brasília</span></div><div class="header-actions"><button id="demo">Ver demonstração</button><a href="/mercado-livre">Conexão</a><button id="fullscreen">Tela cheia</button><a href="/painel-vendas">Voltar ao painel</a></div></header><main><div class="heading"><div><div class="eyebrow"><span id="page-count"></span><i></i><span id="page-label"></span></div><h1 id="page-title"></h1></div><div class="dispatch-indicator" id="dispatch-indicator" role="group" aria-label="Horário limite diário de despacho"><span class="dispatch-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="dispatch-copy"><label for="dispatch-time">Limite diário de despacho</label><strong id="dispatch-status">Calculando horário…</strong></span><input id="dispatch-time" type="time" ${privateSales?'readonly aria-label="Horário limite diário de despacho" title="Horário informado na planilha"':'value="14:30" aria-label="Alterar horário limite diário de despacho" title="Alterar horário neste dispositivo"'}></div><div class="period-info"><label for="period" class="sr-only">Período das vendas</label><select id="period"><option value="1">Hoje</option><option value="-1">Ontem</option><option value="0">Desde o início</option><option value="7">Últimos 7 dias</option><option value="14">Últimos 14 dias</option><option value="30">Últimos 30 dias</option></select><span id="date-range"></span></div></div><section id="board" class="board" aria-label="Conteúdo da tela atual"></section></main><footer><div class="tv-controls"><div class="playback"><button id="previous">Anterior</button><button id="play" aria-pressed="true">Pausar</button><button id="next">Próxima</button><label for="interval" class="sr-only">Tempo por tela</label><select id="interval"><option value="10">10 segundos</option><option value="20" selected>20 segundos</option><option value="30">30 segundos</option><option value="60">60 segundos</option></select></div><nav id="tabs" aria-label="Telas do painel"></nav><span id="update"></span></div><div class="ticker"><strong>SOMENTE PRODUTOS ROCHAPRO</strong><span>BRUTO <b id="ticker-gross">—</b></span><span>PEDIDOS <b id="ticker-orders">—</b></span><span>ZERADOS <b id="ticker-zero">—</b></span><span id="hint">Estética automotiva fora do recorte</span></div><div class="progress-track"><div id="progress"></div></div></footer><script nonce="${nonce}">${sharedSalesSource}\n${tvSource}\nsalesTvClient(${privateSales});</script></body></html>`;
   const withMap=html.replace('</head>',`<style>${geographyStyles}</style></head>`).replace('</footer>',`</footer><template id="tv-brazil-map">${brazilMapSvg()}</template>`).replace(`${sharedSalesSource}\n${tvSource}`,`${sharedSalesSource}\n${geographySource}\n${tvSource}`);
   return privateSales?withMap.replace('VENDAS &amp; ESTOQUE','VENDAS').replace('<a href="/mercado-livre">Conexão</a>','').replace('ZERADOS <b','LÍQUIDO <b').replace('Estética automotiva fora do recorte','Líquido após tarifas e frete · não é lucro'):withMap;
 }

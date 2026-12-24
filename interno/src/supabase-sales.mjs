@@ -8,10 +8,13 @@ export async function supabaseSalesData(env, fetcher = fetch) {
   try {
     const end = dayInSaoPaulo();
     const result = await supabaseRpc(env,env.AUTH_SESSION_STORE==='durable'?'rocha_authenticated_sales_snapshot':'rocha_sales_snapshot',{p_start:null,p_end:end},env.SUPABASE_READER_TOKEN,fetcher);
+    const observed=result?.dispatch;
+    const dispatch=observed?.day===end && /^([01]\d|2[0-3]):[0-5]\d$/.test(observed.time) && Number.isFinite(Date.parse(observed.observed_at))
+      ? {day:end,time:observed.time,observedAt:observed.observed_at} : null;
     // An empty database is distinct from an empty period: the former has no
     // observation timestamp and must not be presented as zero sales or as a
     // temporary failure. A timestamped snapshot with no rows is a valid period.
-    if (result && result.as_of === null && Array.isArray(result.rows) && result.rows.length === 0) return {mode:'disconnected',message:'A fonte de vendas está conectada, mas ainda não recebeu uma carga de dados. Importe uma base de vendas validada para preencher o painel.',orders:null,stock:null,asOf:null};
+    if (result && result.as_of === null && Array.isArray(result.rows) && result.rows.length === 0) return {mode:'disconnected',dispatch,message:'A fonte de vendas está conectada, mas ainda não recebeu uma carga de dados. Importe uma base de vendas validada para preencher o painel.',orders:null,stock:null,asOf:null};
     if (!result || !Array.isArray(result.rows) || !result.as_of || !Number.isFinite(Date.parse(result.as_of))) throw new Error('INVALID');
     const orders = result.rows.map(row => {
       if (typeof row.order_id !== 'string' || typeof row.line_id !== 'string' || typeof row.sku !== 'string' || typeof row.product !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.sale_day) || !Number.isFinite(Date.parse(row.sale_day)) || new Date(row.sale_day).toISOString().slice(0,10)!==row.sale_day || row.sale_day > end || !Number.isSafeInteger(row.quantity) || row.quantity < 1 || !['paid','cancelled','returned','refunded','pending'].includes(row.status)) throw new Error('INVALID');
@@ -32,7 +35,7 @@ export async function supabaseSalesData(env, fetcher = fetch) {
     const snapshot=await supabaseStockData(env,fetcher);
     const {stock,stockAsOf}=snapshot;
     const stockError=snapshot.message||'';
-    return {mode:'live',source:'supabase',account:'RochaPro · fonte privada',asOf:result.as_of,queriedAt:new Date().toISOString(),start,operationStart,end,orders,stock,stockAsOf,stockError,financial:true};
+    return {mode:'live',source:'supabase',dispatch,account:'RochaPro · fonte privada',asOf:result.as_of,queriedAt:new Date().toISOString(),start,operationStart,end,orders,stock,stockAsOf,stockError,financial:true};
   } catch {
     return {mode:'error',message:'Não foi possível atualizar a fonte privada. Os últimos dados válidos permanecem na tela.',orders:null,stock:null,asOf:null};
   }

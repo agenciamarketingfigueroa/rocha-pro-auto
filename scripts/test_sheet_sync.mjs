@@ -18,6 +18,10 @@ test('repete a mesma observação após timeout e mantém estoque ativo com pedi
     UrlFetchApp:{fetch(url,options){
       const response = body=>({getResponseCode:()=>200,getContentText:()=>JSON.stringify(body)});
       if (url.endsWith('grant_type=password')) return response({access_token:'fixtureToken'});
+      if (url.endsWith('/rest/v1/rpc/rocha_import_dispatch_deadlines')) {
+        assert.deepEqual(JSON.parse(options.payload),{p_rows:[{quantity:1}]});
+        return response({applied:1,replayed:false});
+      }
       assert.ok(url.endsWith('/rest/v1/rpc/rocha_sheet_sync'));
       assert.equal(options.headers.Authorization,'Bearer fixtureToken');
       const {p_batch:batch,p_tab:tab}=JSON.parse(options.payload);
@@ -47,4 +51,30 @@ test('repete a mesma observação após timeout e mantém estoque ativo com pedi
   assert.equal(received[3].tab,'Estoque');
   assert.equal(triggers.length,1);
   assert.equal(triggers[0].interval,15);
+});
+
+test('aba Despacho aceita o formato da planilha e conserva confirmações quando o limite vem vazio',()=>{
+  const env={Utilities:{
+    parseDate(value,zone,pattern){
+      assert.equal(zone,'America/Sao_Paulo');
+      const [date,time='00:00']=value.split(' ');
+      const [d,m,y]=date.split('/');
+      return new Date(y+'-'+m+'-'+d+'T'+time+(time.length===5?':00':'')+'-03:00');
+    },
+    formatDate(date,zone,pattern){
+      const local=new Date(date.getTime()-3*3600000).toISOString();
+      const day=local.slice(8,10)+'/'+local.slice(5,7)+'/'+local.slice(0,4);
+      if(pattern==='yyyy-MM-dd')return local.slice(0,10);
+      return pattern==='dd/MM/yyyy'?day:day+' '+local.slice(11,pattern.endsWith('ss')?19:16);
+    }
+  }};
+  vm.runInNewContext(script,env);
+  const cells=(...values)=>({values:values.map(formattedValue=>({formattedValue}))});
+  const header=cells('Data de referência','Horário limite de despacho','Consultado em');
+  const row=cells('23/12/2026','15:15','23/12/2026 19:31');
+  const run=rows=>env.prepareTab_('Despacho',[header,...rows],'2026-12-24T00:00:00Z');
+  const result=run([row,cells('24/12/2026','','24/12/2026 09:00')]);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.rows)),[{day:'2026-12-23',cutoff:'15:15',observed_at:'2026-12-23T22:31:00.000Z'}]);
+  assert.throws(()=>run([row,row]),/HORARIO_DESPACHO/);
+  assert.throws(()=>run([cells('23/12/2026','25:15','23/12/2026 19:31')]),/HORARIO_DESPACHO/);
 });
