@@ -1,5 +1,10 @@
 import {interfaceStyles} from '../../content/interface.mjs';
 import {hubPage, dashboardPage, toolsNav} from './internal-ui.mjs';
+import {purchaseHistoryApi} from './purchase-history.mjs';
+export {PurchaseHistory} from './purchase-history.mjs';
+import {scannerApi} from './scanner-api.mjs';
+import {scannerPage} from './scanner-page.mjs';
+export {ScannerReferences} from './scanner-store.mjs';
 import {salesData} from './sales-api.mjs';
 import {supabaseStockData} from './stock-data.mjs';
 import {dispatchInventory,dispatchPage} from './dispatch-tv.mjs';
@@ -240,7 +245,8 @@ async function privatePage(env, tool = 'consulta') {
     .replace('<script>', `<script nonce="${nonce}">`)
     .replace('</head>', `${appHead}<style>${centeredLayout}${interfaceStyles}.tools-nav{max-width:1080px;margin:20px auto 0;padding:0 20px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.tools-nav a{display:inline-block;padding:11px 18px;border-radius:8px;color:#222;background:#e6e6e6;text-decoration:none;font-weight:700}.tools-nav a[aria-current="page"]{background:#e10606;color:white}.tools-nav a:focus{outline:3px solid #e10606;outline-offset:2px}@media print{.tools-nav{display:none}}</style></head>`)
     .replace('</header>', `</header>${toolsNav(tool)}`);
-  return new Response(html, { headers: headers('text/html; charset=utf-8', nonce) });
+  const result=tool==='pedido'?html.replace('</body>',`<script nonce="${nonce}" src="/pedido-de-compra/historico.mjs" defer></script></body>`):html;
+  return new Response(result, { headers: headers('text/html; charset=utf-8', nonce) });
 }
 
 async function privatePhoto(env, path) {
@@ -341,6 +347,8 @@ export default {
     }
     const identity = await readSession(request, env.SESSION_SECRET,env);
     const role = identity?.role || null;
+    if (url.pathname==='/api/compras/pedidos') return purchaseHistoryApi(request,env,identity,headers,sameOrigin);
+    if (url.pathname.startsWith('/api/scanner/')) return scannerApi(request,env,identity,headers,sameOrigin);
     if (url.pathname === '/admin/importacao') {
       if (env.ONE_TIME_SALES_IMPORT!=='enabled' || env.AUTH_PROVIDER!=='supabase' || env.AUTH_SESSION_STORE!=='durable') return new Response('Não encontrado',{status:404,headers:headers('text/plain; charset=utf-8')});
       if (!role) return redirect('/login');
@@ -392,6 +400,29 @@ export default {
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Método não permitido', { status: 405, headers: headers('text/plain; charset=utf-8') });
     if (['/', '/index.html', '/central', '/central/'].includes(url.pathname)) {
       return new Response(request.method === 'HEAD' ? null : hubPage(appHead), {headers:headers()});
+    }
+    if (/^\/scanner-de-pecas\/?$/.test(url.pathname)) {
+      const nonce=base64url(crypto.getRandomValues(new Uint8Array(16)));
+      const responseHeaders=headers('text/html; charset=utf-8',nonce);
+      responseHeaders['Content-Security-Policy'] = "default-src 'none'; script-src 'self' 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+      responseHeaders['Permissions-Policy']='camera=(self), microphone=(), geolocation=()';
+      return new Response(request.method==='HEAD'?null:scannerPage(appHead,nonce,role),{headers:responseHeaders});
+    }
+    if (url.pathname==='/pedido-de-compra/historico.mjs') {
+      const file=await env.PRIVATE_ASSETS.fetch(new Request('https://assets.internal/scanner-ui/purchase-history-client.mjs'));
+      return new Response(request.method==='HEAD'?null:file.body,{status:file.status,headers:headers('text/javascript; charset=utf-8')});
+    }
+    const modelAsset=url.pathname.match(/^\/scanner-de-pecas\/modelo-v1\/(tf\.min\.js|model\.json|weights\.bin)$/);
+    if (modelAsset) {
+      const name=modelAsset[1],asset=await env.PRIVATE_ASSETS.fetch(new Request('https://assets.internal/scanner-model/'+name));
+      const type={'tf.min.js':'text/javascript','model.json':'application/json','weights.bin':'application/octet-stream'}[name];
+      return new Response(request.method==='HEAD'?null:asset.body,{status:asset.status,headers:{...headers(type),'Cache-Control':asset.ok?'private, max-age=604800':'private, no-store'}});
+    }
+    const scannerAsset=url.pathname.match(/^\/scanner-de-pecas\/(scanner-client\.mjs|scanner-vision\.mjs|scanner-embedding\.mjs|scanner\.css)$/);
+    if (scannerAsset) {
+      const asset=await env.PRIVATE_ASSETS.fetch(new Request('https://assets.internal/scanner-ui/'+scannerAsset[1]));
+      const type=scannerAsset[1].endsWith('.css')?'text/css':'text/javascript';
+      return new Response(request.method==='HEAD'?null:asset.body,{status:asset.status,headers:headers(type+'; charset=utf-8')});
     }
     if (['/painel-vendas', '/painel-vendas/'].includes(url.pathname)) {
       const nonce = base64url(crypto.getRandomValues(new Uint8Array(16)));

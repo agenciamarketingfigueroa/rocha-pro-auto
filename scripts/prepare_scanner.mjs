@@ -1,0 +1,74 @@
+import {readFile,writeFile,mkdir,copyFile,readdir,unlink} from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+import {spawn} from 'node:child_process';
+import {catalogLines} from '../interno/src/scanner-catalog.mjs';
+import {supplierCode} from '../interno/src/purchase-core.mjs';
+import {hasScannerModel,offlineEmbedding,modelDir,modelFiles} from './scanner-model.mjs';
+import {SAMPLE_SIZE,visualDescriptor} from '../interno/src/scanner-vision.mjs';
+
+const root=fileURLToPath(new URL('../',import.meta.url));
+async function optional(file,fallback) {
+  try { return JSON.parse(await readFile(path.join(root,'private',file),'utf8')); }
+  catch (error) { if (error.code==='ENOENT') return fallback; throw error; }
+}
+
+export async function reviewedVectors(entries,kits,output,{exposure=1}={}) {
+  const neural=await hasScannerModel();
+  const jobs=entries.map(entry=>{
+    const kit=kits.find(k=>k.codigo===entry.kit);
+    const lines=catalogLines(kit?.composicao);
+    const file='private/fotos/'+entry.file;
+    if (!/^[a-z0-9][a-z0-9._-]*\.webp$/i.test(entry.file) || !/^[a-f0-9]{64}$/.test(entry.sha256) ||
+      !kit?.imagens.includes(file) || kit.pastas_fotos.length!==1 || lines.length!==1 ||
+      lines[0].code!==entry.code || lines[0].unit!=='PC'||!lines[0].quantity ||
+      !Array.isArray(entry.box) || entry.box.length!==4 || !entry.box.every(Number.isFinite))
+      throw Error('A ficha ou a foto do piloto requer nova conferência: '+entry.kit);
+    const id='seed-'+createHash('sha256').update(JSON.stringify([entry.sha256,entry.box])).digest('hex').slice(0,24);
+    return {id,path:path.join(root,file),box:entry.box,sha256:entry.sha256,size:SAMPLE_SIZE,neural,out:output?path.join(output,id+'.jpg'):null};
+  });
+  if (!jobs.length) return [];
+  if (new Set(jobs.map(j=>j.id)).size!==jobs.length) throw Error('Recorte repetido no piloto.');
+  const child=spawn(process.env.ROCHA_PYTHON||'python3',[path.join(root,'scripts/scanner_crop.py')],{stdio:['pipe','pipe','inherit']});
+  const chunks=[];
+  child.stdout.on('data',b=>chunks.push(b));
+  const done=new Promise((resolve,reject)=>{
+    child.once('error',reject);
+    child.once('close',code=>code===0?resolve():reject(Error('Confira a foto, a ficha e o Python com Pillow (ROCHA_PYTHON).')));
+  });
+  child.stdin.end(JSON.stringify(jobs));
+  await done;
+  const samples=JSON.parse(Buffer.concat(chunks));
+  const refs=[];
+  for(const [i,job] of jobs.entries()){
+    const [thumb,large]=samples[i];
+    refs.push({id:job.id,code:entries[i].code,proof:'Ficha '+entries[i].kit+' · '+entries[i].file,
+      vector:visualDescriptor(Uint8ClampedArray.from(Buffer.from(thumb,'base64'),(v,j)=>j%4===3?v:v*exposure)),
+      embedding:large?await offlineEmbedding(job.id,Buffer.from(large,'base64'),exposure):null});
+  }
+  return refs;
+}
+
+export async function prepareScanner(kits,destination) {
+  const [pilot,quotes]=await Promise.all([optional('scanner-referencias.json',{}),optional('orcamentos-borrachas-rocha.json',[])]);
+  const photoDir=path.join(destination,'scanner-fotos'),uiDir=path.join(destination,'scanner-ui');
+  await Promise.all([mkdir(photoDir,{recursive:true}),mkdir(uiDir,{recursive:true})]);
+  const neural=await hasScannerModel();
+  if(neural){
+    const dir=path.join(destination,'scanner-model');await mkdir(dir,{recursive:true});
+    for(const f of modelFiles)await copyFile(path.join(modelDir,f),path.join(dir,f));
+  }
+  const references=await reviewedVectors(pilot.references||[],kits,photoDir);
+  if (references.some(r=>!r.vector)) throw Error('Uma referência não tem uma peça isolada suficiente para indexação.');
+  const current=new Set(references.map(r=>r.id+'.jpg'));
+  for(const file of await readdir(photoDir)) if(/^seed-[a-f0-9]{24}\.jpg$/.test(file)&&!current.has(file))await unlink(path.join(photoDir,file));
+  const descriptive={};
+  for (const q of [...quotes].sort((a,b)=>a.data.localeCompare(b.data))) {
+    descriptive[supplierCode(q.codigo)]={description:q.descricao,unit:q.unidade};
+  }
+  await writeFile(path.join(destination,'scanner-index.json'),JSON.stringify({neural,quotes:descriptive,
+    specs:pilot.specs||{},families:pilot.families||[],references}));
+  for (const file of ['scanner-client.mjs','scanner-vision.mjs','scanner-embedding.mjs','scanner.css','purchase-history-client.mjs'])
+    await copyFile(path.join(root,'interno/src',file),path.join(uiDir,file));
+}

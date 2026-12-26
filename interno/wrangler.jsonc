@@ -5,9 +5,9 @@
   "workers_dev": false,
   "preview_urls": false,
   "durable_objects": {
-    "bindings": [{ "name": "MELI_CONNECTION", "class_name": "MercadoLivreConnection" }, { "name": "SUPABASE_SESSIONS", "class_name": "SupabaseSession" }]
+    "bindings": [{ "name": "MELI_CONNECTION", "class_name": "MercadoLivreConnection" }, { "name": "SUPABASE_SESSIONS", "class_name": "SupabaseSession" }, { "name": "SCANNER_REFERENCES", "class_name": "ScannerReferences" }, { "name": "PURCHASE_HISTORY", "class_name": "PurchaseHistory" }]
   },
-  "migrations": [{ "tag": "meli-connection-v1", "new_sqlite_classes": ["MercadoLivreConnection"] }, { "tag": "supabase-session-v1", "new_sqlite_classes": ["SupabaseSession"] }],
+  "migrations": [{ "tag": "meli-connection-v1", "new_sqlite_classes": ["MercadoLivreConnection"] }, { "tag": "supabase-session-v1", "new_sqlite_classes": ["SupabaseSession"] }, { "tag": "scanner-references-v1", "new_sqlite_classes": ["ScannerReferences", "PurchaseHistory"] }],
   "routes": [{ "pattern": "interno.rochaproauto.com.br", "custom_domain": true }],
   "assets": {
     "directory": "../.tmp/interno-assets",

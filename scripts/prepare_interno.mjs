@@ -2,6 +2,7 @@ import { mkdir, readFile, readdir, copyFile, writeFile, unlink } from 'node:fs/p
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import {buildSalesCatalog} from './build_sales_catalog.mjs';
+import {prepareScanner} from './prepare_scanner.mjs';
 import { buildCosts } from './prepare_custos.mjs';
 import { salesClientModule } from './build_sales_clients.mjs';
 
@@ -33,6 +34,7 @@ const purchaseHtml = purchaseTemplate.replace('/*__KITS__*/ []', JSON.stringify(
   .replace('/*__PURCHASE_CORE__*/', purchaseCore.replace(/^export /gm, ''));
 await writeFile(path.join(destination, 'pedido-compra.html'), purchaseHtml);
 await writeFile(path.join(destination, 'custos.html'), await buildCosts(kits));
+await prepareScanner(kits, destination);
 let photos = 0;
 const currentPhotos = new Set();
 for (const entry of await readdir(path.join(source, 'fotos'), { withFileTypes: true })) {
