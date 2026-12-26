@@ -51,7 +51,7 @@ export async function reviewedVectors(entries,kits,output,{exposure=1}={}) {
 }
 
 export async function prepareScanner(kits,destination) {
-  const [pilot,quotes]=await Promise.all([optional('scanner-referencias.json',{}),optional('orcamentos-borrachas-rocha.json',[])]);
+  const [pilot,quotes,rocha]=await Promise.all([optional('scanner-referencias.json',{}),optional('orcamentos-borrachas-rocha.json',[]),optional('scanner-rocha.json',{})]);
   const photoDir=path.join(destination,'scanner-fotos'),uiDir=path.join(destination,'scanner-ui');
   await Promise.all([mkdir(photoDir,{recursive:true}),mkdir(uiDir,{recursive:true})]);
   const neural=await hasScannerModel();
@@ -61,6 +61,15 @@ export async function prepareScanner(kits,destination) {
   }
   const references=await reviewedVectors(pilot.references||[],kits,photoDir);
   if (references.some(r=>!r.vector)) throw Error('Uma referência não tem uma peça isolada suficiente para indexação.');
+  // Supplier photographs have a documented individual-code association and do
+  // not have to be cropped from a kit. Their original provenance stays private.
+  for(const ref of rocha.references||[]){
+    if(!/^seed-[a-f0-9]{24}$/.test(ref.id)||(!ref.vector&&!ref.embedding))throw Error('Reimporte a referência individual Rocha.');
+    if(references.some(item=>item.id===ref.id))continue;
+    await copyFile(path.join(root,'private/scanner-rocha-fotos',ref.id+'.jpg'),path.join(photoDir,ref.id+'.jpg'));
+    const {source,...publicReference}=ref;
+    references.push(publicReference);
+  }
   const current=new Set(references.map(r=>r.id+'.jpg'));
   for(const file of await readdir(photoDir)) if(/^seed-[a-f0-9]{24}\.jpg$/.test(file)&&!current.has(file))await unlink(path.join(photoDir,file));
   const descriptive={};
@@ -68,7 +77,8 @@ export async function prepareScanner(kits,destination) {
     descriptive[supplierCode(q.codigo)]={description:q.descricao,unit:q.unidade};
   }
   await writeFile(path.join(destination,'scanner-index.json'),JSON.stringify({neural,quotes:descriptive,
-    specs:pilot.specs||{},families:pilot.families||[],references}));
-  for (const file of ['scanner-client.mjs','scanner-vision.mjs','scanner-embedding.mjs','scanner.css','purchase-history-client.mjs'])
+    catalogParts:rocha.catalogParts||[],catalogCoverage:rocha.report||null,
+    specs:{...(rocha.specs||{}),...(pilot.specs||{})},families:[...(pilot.families||[]),...(rocha.families||[])],references}));
+  for (const file of ['scanner-client.mjs','scanner-live.mjs','scanner-vision.mjs','scanner-embedding.mjs','scanner.css','purchase-history-client.mjs'])
     await copyFile(path.join(root,'interno/src',file),path.join(uiDir,file));
 }

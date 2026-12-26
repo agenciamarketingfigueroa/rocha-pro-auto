@@ -418,7 +418,7 @@ export default {
       const type={'tf.min.js':'text/javascript','model.json':'application/json','weights.bin':'application/octet-stream'}[name];
       return new Response(request.method==='HEAD'?null:asset.body,{status:asset.status,headers:{...headers(type),'Cache-Control':asset.ok?'private, max-age=604800':'private, no-store'}});
     }
-    const scannerAsset=url.pathname.match(/^\/scanner-de-pecas\/(scanner-client\.mjs|scanner-vision\.mjs|scanner-embedding\.mjs|scanner\.css)$/);
+    const scannerAsset=url.pathname.match(/^\/scanner-de-pecas\/(scanner-client\.mjs|scanner-live\.mjs|scanner-vision\.mjs|scanner-embedding\.mjs|scanner\.css)$/);
     if (scannerAsset) {
       const asset=await env.PRIVATE_ASSETS.fetch(new Request('https://assets.internal/scanner-ui/'+scannerAsset[1]));
       const type=scannerAsset[1].endsWith('.css')?'text/css':'text/javascript';

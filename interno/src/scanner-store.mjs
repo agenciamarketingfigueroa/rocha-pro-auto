@@ -69,6 +69,13 @@ export class ScannerReferences {
 
 export function mergedReferences(seeds,records,codes) {
   const refs=new Map(seeds.map(ref=>[ref.id,{...ref,revision:0,active:true}]));
-  for (const row of records) if (row.kind==='ref') refs.set(row.id,row);
+  for (const row of records) if (row.kind==='ref') {
+    if(row.id.startsWith('seed-')) {
+      const seed=refs.get(row.id);
+      // Reviews keep their code, revision and retirement status, while a rebuilt
+      // catalog supplies the current descriptors. Removed seeds stay dormant.
+      if(seed)refs.set(row.id,{...seed,...row,vector:seed.vector,embedding:seed.embedding});
+    } else refs.set(row.id,row);
+  }
   return [...refs.values()].filter(ref=>ref.active&&codes.has(ref.code));
 }

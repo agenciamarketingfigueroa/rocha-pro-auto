@@ -4,10 +4,10 @@
 
 ## Na bancada
 
-1. Em **Escanear peça**, permita o uso da câmera pelo site. No iPhone, o scanner pede preferência pela câmera traseira. No Mac, o navegador pode usar a câmera integrada. Centralize uma peça inteira em um fundo claro, fosco e uniforme. Toque em **Capturar foto**. **Enviar foto** aceita uma imagem da galeria ou do computador.
-2. Compare as fotografias e o código completo. Use **Recortar foto** quando houver outros objetos no quadro. Abra o filtro de paquímetro para informar medidas em milímetros. O filtro usa o intervalo quando há tolerância documentada e o nominal exato quando só há nominal. Uma ficha sem aquela dimensão continua visível com uma pendência.
-3. Confira o código físico ou a ficha antes de **Confirmar peça**. A consulta mostra as composições, as quantidades originais por unidade e as fotos disponíveis. Toque em outro código para percorrer os kits que o utilizam. O campo **Consultar por código** funciona também para peças sem foto, sem estoque publicado ou sem pedido associado.
-4. Use **Escanear próxima peça** para descartar a foto e voltar à captura. A câmera encerra ao fotografar, trocar de tela ou deixar o site em segundo plano. As fotos de consulta ficam em memória. Somente a ação administrativa **Validar e salvar foto** envia uma imagem individual ao Worker.
+1. Toque em **Iniciar scanner** e permita o uso da câmera. Enquadre uma peça inteira sobre um fundo claro e uniforme. A câmera traseira é preferida no celular. A leitura é automática: após estabilidade e três sugestões consecutivas compatíveis, o scanner congela a vista e encerra a câmera.
+2. O resultado mostra o nome da peça e os kits cadastrados que a utilizam. Quando há alternativas, a tela diz **Possíveis peças**. Sem correspondência, mostra **Não encontramos resultado.** Uma leitura de até 15 segundos sem evidência suficiente também termina sem identificação; isso não comprova que a peça não exista no catálogo.
+3. Toque em **Ver detalhes** para abrir fotografia, código completo, ficha e composição dos kits. **Conferir leitura** oferece medidas e teste de bancada. A leitura visual é uma sugestão: confira a identificação física para separar variantes. Medidas nominais não recebem tolerâncias inventadas.
+4. **Escanear outra peça** inicia a próxima leitura. **Mais opções** reúne consulta por código, envio de foto, acervo e validação administrativa. Dentro de **Opções da câmera**, é possível pausar a análise ou congelar uma imagem manualmente. A câmera também encerra ao trocar de tela, ocultar a página ou ocorrer erro. Somente **Validar e salvar foto**, por um administrador, envia uma foto ao Worker; as consultas permanecem no aparelho.
 
 ## Trabalhar com a Nathalia
 
@@ -35,27 +35,36 @@ A função de planejamento de montagem recebe contagens avulsas por código, uni
 
 O Worker lê as fichas da mesma consulta de expedição e usa os campos descritivos dos orçamentos privados. O vínculo inicial de foto exige composição inequívoca de uma só referência vendida em PC, ficha e imagem conferidas, recorte explícito e verificação do arquivo de origem. Linhas livres continuam identificadas para conferência. A aplicação veicular segue o texto cadastrado do kit.
 
-O navegador calcula uma representação visual de 512 valores com MobileNet V1 0.50 e compara as referências por similaridade de cosseno, com uma contribuição de forma e tonalidade. O modelo e o TensorFlow.js são servidos pelo próprio domínio. O primeiro uso carrega aproximadamente 4,8 MB de software e pesos públicos, que o navegador pode reutilizar. A rota de imagem privada exige sessão e responde com `private, no-store`. Quando o modelo não abre, a interface informa o uso do comparador local de forma e cor. Nenhuma consulta usa um serviço externo de inferência. [MobileNet do TensorFlow](https://github.com/tensorflow/tfjs-models/tree/master/mobilenet)
+O navegador calcula uma representação visual de 512 valores com MobileNet V1 0.50 e compara as referências por similaridade de cosseno, com uma contribuição de forma e tonalidade. A segmentação usa fundo adaptativo e transparência, preservando o PU vermelho. Referências com contorno incerto podem usar somente o vetor neural, sempre como possibilidade ambígua. Os limites de rejeição são heurísticos e não representam probabilidades. O ciclo sequencial evita inferências sobrepostas; repetir sugestões estabiliza a interface, sem aumentar artificialmente a certeza. O modelo e o TensorFlow.js são servidos pelo próprio domínio. O primeiro uso carrega aproximadamente 4,8 MB de software e pesos públicos. Quando o modelo não abre, a comparação por forma e cor fica disponível e novas tentativas respeitam um intervalo. Nenhuma consulta usa um serviço externo de inferência. [MobileNet do TensorFlow](https://github.com/tensorflow/tfjs-models/tree/master/mobilenet)
 
 Com a escala atual, o telefone percorre o índice em memória. O pgvector do Supabase poderia indexar buscas maiores. Nesta versão a busca no aparelho dispensa o envio até do vetor da foto consultada. Os dois Durable Objects SQLite do Worker guardam as validações administrativas e o histórico imutável de pedidos confirmados. O Supabase continua fornecendo autenticação, estoque e giro pelas capacidades existentes. [pgvector no Supabase](https://supabase.com/docs/guides/database/extensions/pgvector) · [Armazenamento dos Durable Objects](https://developers.cloudflare.com/durable-objects/platform/limits/)
 
 O acervo de origem está em `private/scanner-referencias.json`. Cada recorte contém kit de origem, código completo, arquivo, impressão SHA-256 e bordas normalizadas. As medidas incluem origem documental. As imagens de avaliação ficam identificadas separadamente em `private/scanner-avaliacao.json`. Preserve esses arquivos privados junto de `private/expedicao.html`, orçamentos e fotos. O cadastro cotidiano pela interface fica persistido no Worker e sobrepõe as associações de origem, inclusive as retiradas.
 
+O acervo adicional autorizado da Borrachas Rocha é importado por `scripts/import_scanner_rocha.mjs`, a partir de `../Borrachas Rocha/catalog.js` e das pastas de fotos desse projeto. Um caminho de origem alternativo pode ser passado como primeiro argumento. O importador requer o modelo local, Node, Playwright e Chrome; `ROCHA_PLAYWRIGHT_PATH` e `ROCHA_CHROME_PATH` configuram as instalações. Ele não precisa de Python, não envia imagens e não altera o projeto de origem. Gera `private/scanner-rocha.json`, `private/scanner-rocha-fotos/` e `private/scanner-rocha-relatorio.json`. Fotos PU com tratamento generativo conhecido usam os JPGs originais preservados. Identidades de PU, zeros e sufixos são mantidos; não se criam composições de kits.
+
+A importação de 26/12/2026 preparou **606 referências neurais** de **754 fichas**, sendo **582 com descritor de forma** e **24 somente neurais**. Há **148 fichas sem foto**, **126 fichas com medidas explicitamente estruturadas** e **13 famílias com aparência compartilhada documentada**. Dos **576 códigos de composição** presentes neste checkout, **199 têm foto nesse acervo**. O catálogo combinado contém 1.073 códigos e preserva os 786 kits. Esses números medem cobertura e integridade; não medem precisão com peças na bancada.
+
+O preparo mantém correções, revisões e retiradas administrativas, utilizando vetores novos das seeds reindexadas. Uma seed que saiu do acervo não reaparece por uma revisão antiga. Fotografias administrativas individuais continuam persistidas no Worker. Medidas externas em milímetros não são estimadas pela câmera: isso exigiria escala e calibração próprias.
+
 Para reproduzir no computador, use Node e Python com Pillow. `ROCHA_PYTHON` pode apontar para o executável local. Execute na raiz do projeto.
 
 ```sh
 node scripts/prepare_scanner_model.mjs
+node scripts/import_scanner_rocha.mjs
 node scripts/prepare_interno.mjs
-node scripts/evaluate_scanner.mjs
-node --test interno/src/scanner.test.mjs
+node --test interno/src/scanner*.test.mjs scripts/import_scanner_rocha.test.mjs
+node scripts/test_scanner_live_browser.mjs
 node scripts/preview_scanner.mjs
 ```
 
-O primeiro comando baixa somente o software e os pesos públicos e verifica os arquivos com SHA-256. O segundo prepara os arquivos privados. Sem o manifesto de origem, é possível começar validando fotos individuais pela interface. A prévia local usa o catálogo do computador, senhas efêmeras, bancos locais e o endereço de loopback. Use o domínio HTTPS da Central para a câmera do iPhone. [Câmera em contexto seguro](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)
+O primeiro comando baixa somente software e pesos públicos e verifica SHA-256. O importador prepara o acervo e o terceiro comando monta os assets privados. Recortes históricos de `scanner-referencias.json`, se presentes, ainda requerem Python com Pillow. `evaluate_scanner.mjs` avalia o piloto histórico e requer também o conjunto reservado de `scanner-avaliacao.json`; esses manifestos não estão neste checkout. A prévia local usa o catálogo do computador, senhas efêmeras, bancos locais e loopback. Use o domínio HTTPS da Central para a câmera do iPhone. [Câmera em contexto seguro](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)
 
-Para o teste de integração em navegador, use a prévia `node scripts/preview_scanner.mjs --qa` e, em outro terminal, `node scripts/test_scanner_browser.mjs`. O teste usa Playwright com Chromium e WebKit instalados localmente e um banco separado em `.tmp/scanner-test-preview`. Ele verifica a interface móvel, leitura e confirmação das referências, pedidos, recusa da câmera, descarte da captura e webcam simulada em janela de notebook. As capturas de tela e os dados de teste ficam em `.tmp/scanner-qa`.
+`test_scanner_live_browser.mjs` usa um servidor isolado e uma peça sintética para testar leitura automática, resultado básico, expansão dos detalhes, ausência de resultado, nova leitura, recorte, falha de upload, permissão recusada, encerramento da câmera e telas de 360/390 px. Os artefatos ficam em `.tmp/scanner-live-qa`. Esse teste valida comportamento, não precisão. `test_scanner_browser.mjs` permanece como teste histórico do piloto e depende de seus manifestos e do fluxo anterior.
 
-## Validação do acervo inicial
+Com `preview_scanner.mjs` aberto, execute `node scripts/test_scanner_catalog_browser.mjs` para conferir o Worker com o acervo real e o login efêmero local. Ele verifica privacidade, referências compartilhadas, fotografias neurais sem contorno, execução local do modelo, nomes, kits e detalhes expansíveis. As capturas ficam em `.tmp/scanner-catalog-qa`. O teste aceita apenas loopback e reutiliza uma fotografia cadastrada; por isso também não substitui a avaliação com tomadas novas de bancada.
+
+## Histórico: validação do acervo inicial
 
 A origem tem 786 fichas de kit e 586 códigos de peça pesquisáveis. A revisão visual admitiu 112 referências individuais de 64 códigos. Os outros 522 aparecem na busca por código e na fila para receber fotos. A avaliação reservou 62 tomadas distintas das imagens usadas no cadastro.
 

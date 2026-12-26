@@ -52,6 +52,8 @@ export async function scannerApi(request,env,identity,headers,sameOrigin) {
     if (path==='kits') {
       const code=url.searchParams.get('codigo');
       if (!codes.has(code)) return json({error:'Código ausente no catálogo.'},404);
+      if(url.searchParams.get('resumo')==='1')
+        return json({kits:(byPart.get(code)||[]).map(({sku,name})=>({sku,name}))});
       const [[stock,sold],history]=await Promise.all([scannerStock(env,identity),purchasesForPart(env,code)]);
       return json({...history,kits:prioritizeKits(byPart.get(code)||[],code,stock,sold).map(({photos,...kit})=>kit),mode:stock.mode,stockAsOf:stock.stockAsOf,
         stale:!!stock.stockAsOf && Date.now()-Date.parse(stock.stockAsOf)>30*60*1000});
@@ -65,7 +67,7 @@ export async function scannerApi(request,env,identity,headers,sameOrigin) {
       }
       return json({available:records!==null,neural:data.neural===true, parts:parts.map(part=>({...part,spec:specs.get(part.code)||{},
         variants:(data.families||[]).find(f=>f.includes(part.code))?.filter(c=>c!==part.code&&codes.has(c))||[]})),
-        references:refs.map(({id,code,vector,embedding,proof,revision})=>({id,code,vector,embedding,proof,revision}))});
+        references:refs.map(({id,code,vector,embedding,proof,revision,sharedCodes})=>({id,code,vector,embedding,proof,revision,...(sharedCodes?.length?{sharedCodes}:{})}))});
     }
     if (!records) return json({error:'Base de referências indisponível.'},503);
     if (!edit) return json({error:'Não encontrado.'},404);

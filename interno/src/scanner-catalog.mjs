@@ -52,6 +52,20 @@ export function scannerCatalog(html, productData={}) {
     part.description=quote.description;
     part.saleUnit=quote.unit;
   }
+  // Full supplier references remain searchable even before a local kit uses
+  // them. Importing the catalog never creates or guesses kit compositions.
+  for(const item of productData.catalogParts||[]){
+    const code=item.code;
+    if(!validCode(code))continue;
+    if(!parts.has(code))parts.set(code,{code,units:new Set(),suppliers:new Set()});
+    const part=parts.get(code);
+    part.suppliers.add('BORRACHAS ROCHA');
+    part.description=item.description||part.description||'';
+    part.application=item.application||'';
+    part.material=item.material||'';
+    part.brand=item.brand||'';
+    part.originalCode=item.originalCode||'';
+  }
   return {byPart, parts:[...parts.values()].map(p=>({...p,units:[...p.units],suppliers:[...p.suppliers]}))};
 }
 

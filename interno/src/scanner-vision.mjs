@@ -3,40 +3,79 @@
 export const SAMPLE_SIZE = 72;
 export const DESCRIPTOR_SIZE = 56;
 
-export function visualDescriptor(pixels) {
-  const n = SAMPLE_SIZE;
-  if (pixels.length !== n * n * 4) return null;
+const median=values=>values.sort((a,b)=>a-b)[Math.floor(values.length/2)];
+
+// This is a foreground/quality heuristic, not a detector trained on parts. Keep
+// it shared by live capture and the descriptor so the UI can explain rejection.
+function foreground(pixels,n) {
+  if (!Number.isInteger(n)||n<8||pixels?.length!==n*n*4) return null;
   const border = [[], [], []];
+  const alpha=[];
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    if (x > 2 && y > 2 && x < n - 3 && y < n - 3) continue;
-    for (let c = 0; c < 3; c++) border[c].push(pixels[(y * n + x) * 4 + c]);
+    if (x > 1 && y > 1 && x < n - 2 && y < n - 2) continue;
+    const p=(y*n+x)*4;alpha.push(pixels[p+3]);
+    if(pixels[p+3]>=128)for(let c=0;c<3;c++)border[c].push(pixels[p+c]);
   }
-  const bg = border.map(values => values.sort((a,b) => a-b)[Math.floor(values.length / 2)]);
+  const transparent=median(alpha)<128;
+  const bg=border.map(values=>values.length?median(values):255);
+  const deviation=[];
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    if(x>1&&y>1&&x<n-2&&y<n-2)continue;
+    const p=(y*n+x)*4;if(pixels[p+3]<128)continue;
+    deviation.push(Math.max(...bg.map((value,c)=>Math.abs(pixels[p+c]-value))));
+  }
+  // A quiet background permits pale parts too. A noisy border raises the
+  // threshold, instead of assuming every bench has the same light/color.
+  const noise=deviation.length?median(deviation):0;
+  const threshold=Math.min(66,Math.max(18,noise*2.5+14));
   const mask = new Uint8Array(n * n);
+  let luminance=0,sharpness=0;
   for (let i = 0; i < mask.length; i++) {
     const [r,g,b] = pixels.subarray(i*4, i*4+3);
     const contrast = Math.max(Math.abs(r-bg[0]), Math.abs(g-bg[1]), Math.abs(b-bg[2]));
-    // Ignore skin on light benches when photographing a dark part in the hand.
-    const hand = r > 80 && r > g * 1.19 && g > b * 1.06 && r-b > 32;
-    mask[i] = Number(contrast >= 42 && !hand);
+    const light=.299*r+.587*g+.114*b;luminance+=light;
+    if(i%n>0)sharpness+=Math.abs(light-(.299*pixels[(i-1)*4]+.587*pixels[(i-1)*4+1]+.114*pixels[(i-1)*4+2]));
+    if(i>=n)sharpness+=Math.abs(light-(.299*pixels[(i-n)*4]+.587*pixels[(i-n)*4+1]+.114*pixels[(i-n)*4+2]));
+    // Red/orange PU is a real catalog material. A skin-color veto removes
+    // those parts and cannot reliably distinguish a hand from the product.
+    mask[i] = Number(transparent?pixels[i*4+3]>=128:pixels[i*4+3]>=128&&contrast>=threshold);
   }
-  // Keep one connected object. Reject background-only and excessively cluttered frames.
   let largest = [], second = 0;
   for (let i = 0; i < mask.length; i++) {
     if (!mask[i]) continue;
     const group = [i];
     mask[i] = 0;
     for (let j = 0; j < group.length; j++) {
-      const p = group[j], x = p % n;
-      for (const next of [x ? p-1 : -1, x < n-1 ? p+1 : -1, p-n, p+n]) {
-        if (next >= 0 && next < mask.length && mask[next]) { mask[next] = 0; group.push(next); }
+      const p=group[j],x=p%n,y=Math.floor(p/n);
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+        const nx=x+dx,ny=y+dy;if((dx===0&&dy===0)||nx<0||ny<0||nx>=n||ny>=n)continue;
+        const next=ny*n+nx;if(mask[next]){mask[next]=0;group.push(next);}
       }
     }
     if (group.length > largest.length) { second = largest.length; largest = group; }
     else second = Math.max(second, group.length);
   }
-  const size = largest.length;
-  if (size < 45 || size > n*n*0.84 || second > size*0.72) return null;
+  const size=largest.length,occupancy=size/(n*n);
+  let left=n,top=n,right=0,bottom=0,edge=0;
+  for(const p of largest){const x=p%n,y=Math.floor(p/n);left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);if(x===0||x===n-1||y===0||y===n-1)edge++;}
+  const bounds=size?[left/n,top/n,(right-left+1)/n,(bottom-top+1)/n]:null;
+  let state='ready',reason='Peça inteira no quadro.';
+  if(size<Math.max(28,n*n*.006)){state=noise>18?'low-contrast':'empty';reason='Centralize uma peça sobre um fundo uniforme.';}
+  else if(occupancy>.86||edge>n*.8){state='too-close';reason='Afaste um pouco para mostrar a peça inteira.';}
+  else if(second>size*.55){state='cluttered';reason='Deixe apenas uma peça no enquadramento.';}
+  return {state,reason,bounds,occupancy,sharpness:sharpness/(n*n*2),luminance:luminance/(n*n),largest};
+}
+
+export function foregroundAnalysis(pixels,n=SAMPLE_SIZE) {
+  const result=foreground(pixels,n);
+  if(!result)return {state:'empty',reason:'Quadro indisponível.',bounds:null,occupancy:0,sharpness:0,luminance:0};
+  const {largest,...quality}=result;return quality;
+}
+
+export function visualDescriptor(pixels) {
+  const n=SAMPLE_SIZE,object=foreground(pixels,n);
+  if(!object||object.state!=='ready')return null;
+  const {largest}=object,size=largest.length;
   let cx=0, cy=0, xx=0, yy=0, xy=0;
   for (const p of largest) { cx += p % n; cy += Math.floor(p/n); }
   cx /= size; cy /= size;
@@ -83,27 +122,54 @@ export function visualDistance(a,b) {
 }
 
 export const validEmbedding=s=>typeof s==='string' && /^[A-Za-z0-9+/]{683}=$/.test(s);
+const validDescriptor=v=>Array.isArray(v)&&v.length===DESCRIPTOR_SIZE&&v.every(value=>Number.isFinite(value)&&value>=0&&value<=1);
+const embeddingCache=new Map();
+function decodedEmbedding(value,cache=false){
+  if(!validEmbedding(value))return null;
+  if(cache&&embeddingCache.has(value))return embeddingCache.get(value);
+  const bytes=Uint8Array.from(atob(value),c=>c.charCodeAt(0));
+  const norm=Math.sqrt(bytes.reduce((sum,v)=>sum+v*v,0));
+  if(!norm)return null;
+  const result={bytes,norm};
+  if(cache){
+    if(embeddingCache.size>=1536)embeddingCache.delete(embeddingCache.keys().next().value);
+    embeddingCache.set(value,result);
+  }
+  return result;
+}
 function cosine(a,b) {
-  let product=0,left=0,right=0;
-  for(let i=0;i<a.length;i++){const x=a.charCodeAt(i),y=b.charCodeAt(i);product+=x*y;left+=x*x;right+=y*y;}
-  return product/(Math.sqrt(left*right)||1);
+  let product=0;
+  for(let i=0;i<a.bytes.length;i++)product+=a.bytes[i]*b.bytes[i];
+  return Math.min(1,Math.max(0,product/(a.norm*b.norm)));
 }
 export function visualMatches(vector,references,embedding=null) {
-  if (!vector) return {state:'unknown',matches:[]};
-  const best = new Map(),query=validEmbedding(embedding)?atob(embedding):null;
-  for (const ref of references) {
-    const shape=visualDistance(vector,ref.vector);
-    const neural=!!query && validEmbedding(ref.embedding);
-    const distance=neural ? .88*(1-cosine(query,atob(ref.embedding)))+.12*shape:shape;
-    // When a learned index is available, old shape-only references use a conservative scale.
-    const rank=distance+(query && !neural ? .12 : 0);
-    if (!best.has(ref.code) || rank<best.get(ref.code).distance)
-      best.set(ref.code,{code:ref.code,id:ref.id,distance:rank});
+  const shapeReady=validDescriptor(vector),query=decodedEmbedding(embedding);
+  if(!shapeReady&&!query)return {state:'unknown',matches:[]};
+  const best=new Map();
+  for(const ref of references||[]){
+    if(!ref||typeof ref.code!=='string')continue;
+    const hasShape=shapeReady&&validDescriptor(ref.vector),learned=query?decodedEmbedding(ref.embedding,true):null;
+    if(!hasShape&&!learned)continue;
+    const shape=hasShape?visualDistance(vector,ref.vector):null;
+    const neural=learned?1-cosine(query,learned):null;
+    const distance=neural==null ? shape : hasShape ? .82*neural+.18*shape : neural;
+    // These are conservative retrieval limits, not probabilities. Recalibrate
+    // against reserved bench sessions before claiming real-world accuracy.
+    const limit=neural==null ? .14 : hasShape ? .16 : .115;
+    if(distance>limit)continue;
+    // A strong shape conflict is useful negative evidence. Do not promote a
+    // vaguely similar generic ImageNet feature over a visibly different part.
+    if(hasShape&&neural!=null&&shape>.34&&neural>.025)continue;
+    const rank=distance+(query&&!learned ? .07 : 0);
+    const row={code:ref.code,id:ref.id,distance:rank,evidence:neural==null?'shape':hasShape?'neural+shape':'neural',
+      uncertain:!hasShape||shape>.25||Array.isArray(ref.sharedCodes)&&ref.sharedCodes.length>1};
+    if(!best.has(ref.code)||rank<best.get(ref.code).distance)best.set(ref.code,row);
   }
   const ordered=[...best.values()].sort((a,b)=>a.distance-b.distance || a.code.localeCompare(b.code));
-  if (!ordered.length || ordered[0].distance>(query ? .24 : .185)) return {state:'unknown',matches:[]};
-  const matches=ordered.filter(row=>row.distance<=Math.min(query ? .30 : .22,ordered[0].distance+.09)).slice(0,6);
-  const ambiguous=matches[0].distance>.105 || (matches[1] && matches[1].distance-matches[0].distance<.035);
+  if(!ordered.length)return {state:'unknown',matches:[]};
+  const matches=ordered.filter(row=>row.distance<=ordered[0].distance+.065).slice(0,6);
+  const first=matches[0],margin=matches[1]?matches[1].distance-first.distance:Infinity;
+  const ambiguous=first.uncertain||first.distance>(first.evidence==='shape' ? .055 : .08)||margin<.035;
   return {state:ambiguous?'ambiguous':'suggested',matches};
 }
 
