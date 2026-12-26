@@ -6,6 +6,7 @@ import {normalizeBatch} from './sales-import.mjs';
 // silently changing sales totals.
 const states = new Map([
   ['Para enviar',['paid','Sim']], ['A caminho',['paid','Sim']], ['Entregue',['paid','Sim']],
+  ['Pronta para emitir NF-e da venda',['paid','Sim']],
   ['Cancelada pelo comprador',['cancelled','Não']], ['Devolução com reembolso',['returned','Não']],
   ['Reclamação encerrada com reembolso',['refunded','Não']],
 ]);

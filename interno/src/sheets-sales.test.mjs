@@ -45,3 +45,15 @@ test('envio agendado conta como venda somente com data reconhecida e inclusão c
   scheduled[4]='Para enviar no dia 7 de janeiro - cancelada';
   assert.throws(()=>normalizeSheetSales([scheduled],date),/STATUS_REVIEW/);
 });
+
+test('pedido pronto para emitir NF-e exige inclusão confirmada e não bloqueia vendas posteriores',()=>{
+  const invoice=[...row];invoice[4]='Pronta para emitir NF-e da venda';
+  const later=[...row];later[0]='25/12/2026 13:54';later[1]='00090071992547409932';later[12]='item-02';later[4]='Para enviar no dia 29 de dezembro';
+  const batch=normalizeSheetSales([invoice,later],date);
+  assert.equal(batch.rows.length,2);
+  assert.ok(batch.rows.every(record=>record.status==='paid'));
+  invoice[11]='Não';
+  assert.throws(()=>normalizeSheetSales([invoice,later],date),/STATUS_REVIEW/);
+  invoice[11]='Sim';invoice[4]='Pronta para emitir NF-e da venda - cancelada';
+  assert.throws(()=>normalizeSheetSales([invoice,later],date),/STATUS_REVIEW/);
+});
