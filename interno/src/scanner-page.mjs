@@ -43,24 +43,25 @@ export function scannerPage(head,nonce,role) {
             <div class="stage-bottom"><span id="live-status" role="status" aria-live="polite">Posicione a peça</span><span id="live-detail">Mantenha a peça inteira dentro do quadro.</span></div>
             <div id="crop-box" hidden></div>
           </div>
-          <div class="capture-actions"><button id="open-camera" class="button">${internalIcon('scan',21)} Iniciar scanner</button><button id="stop" class="text-button" hidden>Cancelar</button>
-          <details class="camera-options"><summary>Opções da câmera</summary><button id="snap" class="button secondary" hidden>Congelar imagem</button><button id="live-toggle" class="button secondary" hidden>Pausar análise</button></details></div>
-          <p id="capture-hint" class="hint camera-hint">Uma peça por vez, sobre um fundo claro.</p><p id="capture-status" class="message" role="status"></p>
+          <div class="capture-actions"><button id="open-camera" class="button">${internalIcon('scan',21)} Iniciar scanner</button><button id="snap" class="button" hidden>${icon('camera')} Capturar imagem</button><button id="stop" class="text-button" hidden>Cancelar</button></div>
+          <p id="capture-hint" class="hint camera-hint">Uma peça por vez, sobre um fundo claro.</p>
         </article>
       </section>
+      <p id="capture-status" class="message" role="status"></p>
       <section id="candidates" class="results-panel" hidden aria-labelledby="results-title"><span class="result-eyebrow">RESULTADO</span><h2 id="results-title" tabindex="-1">Peça encontrada</h2><p id="result-note" class="hint"></p>
         <div id="matches" class="candidate-list"></div>
         <button id="result-again" class="button">${internalIcon('scan',20)} Escanear outra peça</button>
         <details class="result-options"><summary>Conferir leitura</summary><details id="caliper"><summary>Conferir medidas</summary><div class="measures">${measureFields('filter')}</div></details>
         ${admin?`<details id="bench"><summary>Registrar teste de bancada</summary><p class="hint">Use o código conferido para registrar o resultado desta leitura.</p><label for="truth">Código correto</label><input id="truth" list="codes" autocomplete="off"><label class="check"><input id="unknown-truth" type="checkbox">A peça não tem referência visual cadastrada.</label><div class="capture-actions"><button class="button secondary" id="record-test">Registrar resultado</button><button class="text-button" id="export-tests">Baixar resultados (CSV)</button></div><p id="test-totals" class="hint" role="status"></p></details>`:''}</details>
       </section>
+      <div class="photo-actions"><button type="button" data-import-photo class="button secondary">${icon('upload')} Enviar foto</button><input id="upload" class="photo-input" type="file" accept="image/*" aria-label="Escolher uma foto da peça" tabindex="-1"></div>
+      <details class="camera-options"><summary>Opções da câmera</summary><button id="live-toggle" class="button secondary" hidden>Pausar análise</button></details>
       <section id="kit-panel" class="scan-panel results-panel" hidden aria-labelledby="kit-title"><div class="panel-heading"><h2 id="kit-title" tabindex="-1">Kits relacionados</h2><button id="refresh-kits" class="text-button">Atualizar saldo</button></div><p id="kit-note" class="hint" role="status"></p>
         <div class="chips" aria-label="Filtrar kits"><button data-level="all" aria-pressed="true">Todos</button><button data-level="zero" aria-pressed="false">Zerados</button><button data-level="low" aria-pressed="false">Saldo baixo</button></div><div id="kits"></div><button class="button secondary" id="next-kit">Escanear outra peça</button>
       </section>
       <details id="scanner-tools" class="scanner-tools"><summary>Mais opções</summary><div class="tools-content">
         <nav class="scan-tabs" aria-label="Scanner"><button data-tab="scan" aria-pressed="true">Scanner</button><button data-tab="library" aria-pressed="false">Acervo</button>${admin?'<button data-tab="admin" aria-pressed="false">Validar base</button>':''}</nav>
         <section class="lookup-panel"><h2>Consultar pelo código</h2><form id="lookup"><label for="code">Código completo da peça</label><div class="input-action"><input id="code" list="codes" placeholder="Digite o código" autocomplete="off" required><button class="button secondary">Consultar</button></div></form></section>
-        <div class="upload-row"><label for="upload" class="button secondary upload-button">${icon('upload')} Enviar uma foto<input id="upload" type="file" accept="image/*"></label></div>
         <div id="shot-actions" class="actions-line" hidden><button class="text-button" id="crop">Recortar foto</button>${admin?'<button class="text-button" id="validate-shot">Validar esta foto</button>':''}<button class="text-button" id="next">Escanear outra peça</button></div>
         <section class="reference-panel"><p class="hint" id="ref-count"></p><div id="samples" class="samples"></div><button class="text-button" data-open-library>Ver todo o acervo ${icon('arrow')}</button></section>
       </div></details>

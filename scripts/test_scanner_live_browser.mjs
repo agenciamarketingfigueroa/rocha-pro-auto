@@ -15,6 +15,7 @@ for(let y=0;y<SAMPLE_SIZE;y++)for(let x=0;x<SAMPLE_SIZE;x++){
 }
 const fixture={available:true,neural:false,references:[{id:'synthetic-ring',code:'QA0304',vector:visualDescriptor(rgba),proof:'Peça sintética de teste'}],
   parts:[{code:'QA0304',description:'Anel sintético de teste',spec:{material:'Fixture',dimensions:{}},units:['PC'],suppliers:['Teste'],variants:[]}]};
+const originalVector=fixture.references[0].vector;
 const ring='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#f6f6f6"/><circle cx="100" cy="100" r="58" fill="#181818"/><circle cx="100" cy="100" r="26" fill="#f6f6f6"/></svg>';
 const modules=new Set(['scanner-client.mjs','scanner-live.mjs','scanner-vision.mjs','scanner-embedding.mjs','scanner.css']);
 const requests=[];
@@ -44,12 +45,17 @@ try{
   await context.route(/^https?:\/\//,route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   await context.addInitScript(()=>{
     Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{
-      const canvas=document.createElement('canvas');canvas.width=600;canvas.height=600;
+      window.scannerQACameraRequests=(window.scannerQACameraRequests||0)+1;
+      const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=800;
       const ctx=canvas.getContext('2d');
       const draw=()=>{
-        ctx.fillStyle='#f6f6f6';ctx.fillRect(0,0,600,600);
-        ctx.fillStyle='#181818';ctx.beginPath();ctx.arc(300,300,85,0,Math.PI*2);ctx.fill();
-        ctx.fillStyle='#f6f6f6';ctx.beginPath();ctx.arc(300,300,38,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#f6f6f6';ctx.fillRect(0,0,1200,800);
+        ctx.fillStyle='#181818';ctx.beginPath();ctx.arc(600,400,115,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#f6f6f6';ctx.beginPath();ctx.arc(600,400,51,0,Math.PI*2);ctx.fill();
+        // Small corner marks prove a manual shot preserves the complete camera
+        // frame rather than silently clipping it to the automatic guide.
+        ctx.fillStyle='#ef3040';ctx.fillRect(20,20,30,30);
+        ctx.fillStyle='#3040ef';ctx.fillRect(1150,750,30,30);
       };
       draw();const timer=setInterval(draw,120),stream=canvas.captureStream(8);
       window.scannerQATrack=stream.getVideoTracks()[0];
@@ -60,14 +66,43 @@ try{
   });
   const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto(origin+'/scanner-de-pecas');await page.waitForFunction(()=>document.getElementById('ref-count')?.textContent.includes('códigos'));
+  const uploadButton=page.locator('[data-import-photo]');
+  assert.equal(await uploadButton.count(),1,'one upload action must remain available in every view');
+  assert.equal(await uploadButton.isVisible(),true,'gallery upload must be visible before opening the camera');
+  assert.equal(await page.locator('#upload').getAttribute('accept'),'image/*');
+  assert.equal(await page.locator('#upload').getAttribute('capture'),null,'the native camera must not be forced instead of the iPhone gallery');
+  const galleryPhoto=Buffer.from(await page.evaluate(()=>{
+    const canvas=document.createElement('canvas');canvas.width=400;canvas.height=400;
+    const c=canvas.getContext('2d');c.fillStyle='#f6f6f6';c.fillRect(0,0,400,400);
+    c.fillStyle='#181818';c.beginPath();c.arc(200,200,116,0,Math.PI*2);c.fill();
+    c.fillStyle='#f6f6f6';c.beginPath();c.arc(200,200,52,0,Math.PI*2);c.fill();
+    return canvas.toDataURL('image/jpeg',.98).split(',')[1];
+  }),'base64');
+  const galleryFile={name:'iphone-gallery-photo.jpg',mimeType:'image/jpeg',buffer:galleryPhoto};
   await page.screenshot({path:resolve(folder,'desktop-idle.png'),fullPage:true});
   for(const width of [390,360]){
     await page.setViewportSize({width,height:844});
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'mobile layout must not overflow at '+width);
     await page.screenshot({path:resolve(folder,'mobile-idle-'+width+'.png'),fullPage:true});
   }
-  await page.setViewportSize({width:1440,height:1000});
+  // Capture immediately, before the automatic quality/consensus gate has time
+  // to accept three readings. The visible action must work without a submenu.
   await page.locator('#open-camera').click();
+  await page.waitForFunction(()=>document.getElementById('camera').videoWidth===1200);
+  assert.equal(await page.locator('#snap').isVisible(),true);
+  assert.equal(await page.locator('.camera-options').evaluate(node=>node.open),false);
+  assert.equal(await uploadButton.isVisible(),true,'gallery upload must also be available during automatic scanning');
+  await page.screenshot({path:resolve(folder,'mobile-camera-actions-360.png'),fullPage:true});
+  await page.locator('#snap').click();
+  await page.waitForFunction(()=>!document.getElementById('candidates').hidden);
+  const manualFrame=await page.locator('#shot').evaluate(canvas=>({width:canvas.width,height:canvas.height,corner:[...canvas.getContext('2d').getImageData(30,30,1,1).data]}));
+  assert.equal(manualFrame.width/manualFrame.height,1.5,'manual capture must retain the camera aspect ratio');
+  assert(manualFrame.width>=1200,'manual capture must preserve the available camera detail');
+  assert(manualFrame.corner[0]>180&&manualFrame.corner[1]<100,'manual capture must include pixels outside the automatic guide');
+  assert.equal(await page.evaluate(()=>window.scannerQATrack.readyState),'ended');
+  assert.equal(await uploadButton.isVisible(),true,'gallery upload must remain visible on a result');
+  await page.setViewportSize({width:1440,height:1000});
+  await page.locator('#result-again').click();
   await page.waitForFunction(()=>document.getElementById('camera').videoWidth>0);
   await page.locator('.camera-options summary').click();await page.locator('#live-toggle').click();
   assert.equal(await page.locator('#live-mode').innerText(),'PAUSADO');
@@ -93,7 +128,6 @@ try{
   assert.equal(await page.evaluate(()=>window.scannerQATrack.readyState),'ended');
   await page.locator('#next-kit').click();
   await page.waitForFunction(()=>document.getElementById('camera').videoWidth>0);
-  if(!await page.locator('.camera-options').evaluate(node=>node.open))await page.locator('.camera-options summary').click();
   await page.locator('#snap').click();await page.waitForFunction(()=>!document.getElementById('shot').hidden);
   assert.equal(await page.evaluate(()=>window.scannerQATrack.readyState),'ended');
   await page.waitForFunction(()=>document.getElementById('live-mode').textContent==='CONGELADO');
@@ -104,25 +138,87 @@ try{
   assert.equal(await page.locator('#main').getAttribute('data-view'),'review');
   assert.equal(await page.locator('#shot').isVisible(),true,'crop must reveal the frozen frame');
   await page.locator('#crop').click();assert.equal(await page.locator('#main').getAttribute('data-view'),'result');
-  await page.locator('#upload').setInputFiles({name:'invalid.jpg',mimeType:'image/jpeg',buffer:Buffer.from('not-an-image')});
+  const invalidChooser=page.waitForEvent('filechooser');await uploadButton.click();
+  await (await invalidChooser).setFiles({name:'invalid.jpg',mimeType:'image/jpeg',buffer:Buffer.from('not-an-image')});
   await page.waitForFunction(()=>document.getElementById('capture-status').textContent.includes('formato'));
   assert.equal(await page.locator('#main').getAttribute('data-view'),'idle');
   assert.equal(await page.locator('#open-camera').isVisible(),true,'a failed upload must restore the main action');
+  assert.equal(await uploadButton.isVisible(),true,'a failed upload must not hide the gallery action');
   await page.locator('#open-camera').click();
   await page.waitForFunction(()=>document.getElementById('camera').videoWidth>0);
+  // Cancel the native chooser and verify the existing camera survives. A real
+  // file chooser is intercepted by Playwright; dispatch cancel mirrors its
+  // standard input event without opening an OS dialog in the QA run.
+  const canceledChooser=page.waitForEvent('filechooser');await uploadButton.click();await canceledChooser;
+  assert.equal(await page.locator('#live-toggle').getAttribute('aria-pressed'),'true','opening the picker must pause automatic recognition');
+  assert.equal(await page.evaluate(()=>window.scannerQATrack.readyState),'live');
+  await page.locator('#upload').dispatchEvent('cancel');
+  await page.waitForFunction(()=>document.getElementById('live-toggle').getAttribute('aria-pressed')==='false');
+  assert.equal(await page.evaluate(()=>window.scannerQATrack.readyState),'live','canceling gallery selection must preserve the camera');
+  const cameraRequestsBeforeGallery=await page.evaluate(()=>window.scannerQACameraRequests);
+  const galleryChooser=page.waitForEvent('filechooser');await uploadButton.click();
+  const slowGalleryChooser=await galleryChooser;
+  await page.evaluate(()=>{window.dispatchEvent(new Event('focus'));document.dispatchEvent(new Event('visibilitychange'));});
+  // iPhone can regain focus before the native picker finishes delivering or
+  // transcoding its image. Waiting beyond the 300ms focus fallback reproduces
+  // that ordering and must not reopen the camera or clear the selected input.
+  await page.waitForTimeout(450);
+  assert.equal(await page.evaluate(()=>window.scannerQACameraRequests),cameraRequestsBeforeGallery,'focus before a delayed gallery change must not reopen the camera');
+  assert.equal(await page.locator('#live-toggle').getAttribute('aria-pressed'),'true');
+  await slowGalleryChooser.setFiles(galleryFile);
+  await page.waitForFunction(()=>!document.getElementById('candidates').hidden&&document.querySelector('.candidate-name')?.textContent==='Anel sintético de teste');
+  assert.equal(await page.evaluate(()=>window.scannerQATrack.readyState),'ended','choosing a gallery photo must release the camera');
+  assert.equal(await page.locator('#main').getAttribute('data-view'),'result');
+  await page.locator('#result-again').click();await page.waitForFunction(()=>document.getElementById('camera').videoWidth>0);
   await page.locator('#scanner-tools>summary').click();await page.locator('[data-tab=library]').click();
   assert.equal(await page.evaluate(()=>window.scannerQATrack.readyState),'ended');
   await page.locator('[data-tab=scan]').click();
   fixture.references[0].vector=Array(56).fill(1);
   await page.locator('#open-camera').click();
+  await page.waitForFunction(()=>document.getElementById('camera').videoWidth>0);
+  await page.evaluate(()=>{const original=Date.now;window.scannerQARestoreClock=()=>{Date.now=original;};Date.now=()=>original()+20000;});
+  await page.waitForFunction(()=>document.getElementById('live-toggle').getAttribute('aria-pressed')==='true');
+  await page.evaluate(()=>window.scannerQARestoreClock());
+  assert.equal(await page.evaluate(()=>window.scannerQATrack.readyState),'live','slow automatic recognition must leave the camera available for a manual shot');
+  assert.equal(await page.locator('#snap').isVisible(),true);assert.equal(await uploadButton.isVisible(),true);
+  await page.screenshot({path:resolve(folder,'mobile-slow-scanner-390.png'),fullPage:true});
+  await page.locator('#snap').click();
   await page.waitForFunction(()=>document.getElementById('results-title').textContent==='Não encontramos resultado.');
   assert.equal(await page.locator('#matches .candidate').count(),0);assert.equal(await page.locator('#result-again').isVisible(),true);
   assert.equal(await page.evaluate(()=>window.scannerQATrack.readyState),'ended');
+  assert.equal(await uploadButton.isVisible(),true,'a failed identification must offer gallery upload directly');
   await page.screenshot({path:resolve(folder,'mobile-no-result-390.png'),fullPage:true});
+  // Hold a neural inference in flight, then take a manual shot. The second
+  // inference resolves immediately; releasing the old one must not overwrite
+  // its result or replace the full-frame capture with the automatic crop.
+  fixture.references[0].vector=originalVector;fixture.references[0].embedding=Buffer.alloc(512,255).toString('base64');fixture.neural=true;
+  await page.evaluate(()=>{
+    const features=new Float32Array(512).fill(1);
+    window.scannerQAEmbeddingHeld=false;
+    window.tf={setBackend:async()=>true,ready:async()=>{},tidy:fn=>fn(),tensor4d:()=>({div(){return this;},sub(){return this;}}),
+      loadLayersModel:async()=>({predict:()=>({data:()=>{
+        if(window.scannerQAEmbeddingHeld)return Promise.resolve(features);
+        window.scannerQAEmbeddingHeld=true;
+        return new Promise(resolve=>{window.scannerQAReleaseEmbedding=()=>resolve(features);});
+      },dispose(){}})})};
+  });
+  await page.locator('#result-again').click();
+  await page.waitForFunction(()=>typeof window.scannerQAReleaseEmbedding==='function');
+  assert.equal(await page.locator('#snap').isEnabled(),true,'pending automatic inference must not block manual capture');
+  await page.locator('#snap').click();
+  const finalShot=await page.locator('#shot').evaluate(canvas=>({width:canvas.width,height:canvas.height}));
+  assert.equal(finalShot.width/finalShot.height,1.5);
+  assert.equal(await page.evaluate(()=>window.scannerQATrack.readyState),'ended','capture must release the camera even while the previous inference finishes');
+  await page.evaluate(()=>window.scannerQAReleaseEmbedding());
+  await page.waitForFunction(()=>!document.getElementById('candidates').hidden&&document.querySelector('.candidate-name')?.textContent==='Anel sintético de teste');
+  assert.deepEqual(await page.locator('#shot').evaluate(canvas=>({width:canvas.width,height:canvas.height})),finalShot);
+  assert.equal(await page.locator('#main').getAttribute('data-view'),'result');
+  assert.equal(await page.evaluate(()=>window.scannerQATrack.readyState),'ended');
+  assert.equal(await page.locator('#matches .candidate-name').first().innerText(),'Anel sintético de teste');
   await page.evaluate(()=>Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{throw new DOMException('Denied','NotAllowedError');}}));
   await page.locator('#result-again').click();await page.waitForFunction(()=>document.getElementById('capture-status').textContent.includes('galeria'));
   assert.deepEqual(errors,[]);assert.equal(requests.some(req=>req.method!=='GET'),false,'recognition must not upload the image');
-  console.log('Scanner live: automatic reading, basic name/kits, collapsed details, no-result retry, pause/resume, manual freeze, crop, invalid upload recovery, track teardown, denied permission, mobile layout and no uploads passed.');
+  console.log('Scanner live: automatic reading, visible full-frame capture, gallery upload/cancel in all views, slow-scan fallback, stale inference cancellation, basic name/kits, details, crop, invalid upload recovery, track teardown, denied permission, mobile layout and no uploads passed.');
 }finally{
   await browser?.close();await new Promise(resolve=>server.close(resolve));
 }
