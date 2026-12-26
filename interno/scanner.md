@@ -2,6 +2,8 @@
 
 [Abra o scanner na Central](https://interno.rochaproauto.com.br/scanner-de-pecas). Ele usa a mesma sessão do restante da área interna. Equipe e administradores podem escanear peças soltas, consultar códigos e ver os kits relacionados. Os administradores também podem validar referências e registrar testes de bancada.
 
+Publicado no domínio interno em **26/12/2026**, versão **`62831765-230b-4865-b588-3b410eb9862f`**, com `--keep-vars`. A Cloudflare confirmou essa versão com 100% do tráfego. Os 44 testes passaram e os assets preparados foram conferidos com as fontes. Após publicar, a rota do scanner sem sessão redirecionou ao login e a API do catálogo respondeu 401. Uma página já aberta precisa ser recarregada para mostrar a interface nova.
+
 ## Na bancada
 
 1. Toque em **Iniciar scanner** e permita o uso da câmera. Enquadre uma peça inteira sobre um fundo claro e uniforme. A câmera traseira é preferida no celular. A leitura é automática: após estabilidade e três sugestões consecutivas compatíveis, o scanner congela a vista e encerra a câmera.
