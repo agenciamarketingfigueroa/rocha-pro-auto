@@ -67,7 +67,7 @@ export async function scannerApi(request,env,identity,headers,sameOrigin) {
       }
       return json({available:records!==null,neural:data.neural===true, parts:parts.map(part=>({...part,spec:specs.get(part.code)||{},
         variants:(data.families||[]).find(f=>f.includes(part.code))?.filter(c=>c!==part.code&&codes.has(c))||[]})),
-        references:refs.map(({id,code,vector,embedding,proof,revision,sharedCodes})=>({id,code,vector,embedding,proof,revision,...(sharedCodes?.length?{sharedCodes}:{})}))});
+        references:refs.map(({id,code,vector,embedding,objectEmbedding,proof,revision,sharedCodes})=>({id,code,vector,embedding,objectEmbedding:objectEmbedding||null,proof,revision,...(sharedCodes?.length?{sharedCodes}:{})}))});
     }
     if (!records) return json({error:'Base de referências indisponível.'},503);
     if (!edit) return json({error:'Não encontrado.'},404);
@@ -85,11 +85,12 @@ export async function scannerApi(request,env,identity,headers,sameOrigin) {
     } else {
       const old=refs.find(ref=>ref.id===body.id);
       if (!referenceId.test(body.id)||typeof body.active!=='boolean' || (!old && (body.id.startsWith('seed-')||!body.active)) ||
-          (!old && (!validVector(body.vector)||typeof body.photo!=='string'||(body.embedding!=null&&!validEmbedding(body.embedding)))) || (old && body.photo!=null))
+          (!old && (!validVector(body.vector)||typeof body.photo!=='string'||(body.embedding!=null&&!validEmbedding(body.embedding))||(body.objectEmbedding!=null&&!validEmbedding(body.objectEmbedding)))) || (old && body.photo!=null))
         return json({error:'Referência inválida. Selecione a foto e confira a associação.'},400);
       if (!old) photo=body.photo;
       key='ref:'+body.id;
-      entry={kind:'ref',...common,id:body.id,active:body.active,vector:old?.vector||body.vector,embedding:old?.embedding??body.embedding??null};
+      entry={kind:'ref',...common,id:body.id,active:body.active,vector:old?.vector||body.vector,embedding:old?.embedding??body.embedding??null,
+        objectEmbedding:old?(old.objectEmbedding??null):(body.objectEmbedding??null)};
     }
     const result=await stub.fetch(new Request('https://scanner.internal/save',{method:'POST',body:JSON.stringify({key,entry,base:body.revision,photo})}));
     return json(await result.json(),result.status);

@@ -14,6 +14,18 @@ async function optional(file,fallback) {
   catch (error) { if (error.code==='ENOENT') return fallback; throw error; }
 }
 
+export function mergeScannerFamilies(groups) {
+  const merged=[];
+  for(const group of groups){
+    const codes=new Set(group);
+    for(let i=merged.length-1;i>=0;i--)if(merged[i].some(code=>codes.has(code))){
+      merged[i].forEach(code=>codes.add(code));merged.splice(i,1);
+    }
+    if(codes.size>1)merged.push([...codes]);
+  }
+  return merged;
+}
+
 export async function reviewedVectors(entries,kits,output,{exposure=1}={}) {
   const neural=await hasScannerModel();
   const jobs=entries.map(entry=>{
@@ -51,7 +63,7 @@ export async function reviewedVectors(entries,kits,output,{exposure=1}={}) {
 }
 
 export async function prepareScanner(kits,destination) {
-  const [pilot,quotes,rocha]=await Promise.all([optional('scanner-referencias.json',{}),optional('orcamentos-borrachas-rocha.json',[]),optional('scanner-rocha.json',{})]);
+  const [pilot,quotes,rocha,local,objects]=await Promise.all([optional('scanner-referencias.json',{}),optional('orcamentos-borrachas-rocha.json',[]),optional('scanner-rocha.json',{}),optional('scanner-local-views.json',{}),optional('scanner-object-index.json',{})]);
   const photoDir=path.join(destination,'scanner-fotos'),uiDir=path.join(destination,'scanner-ui');
   await Promise.all([mkdir(photoDir,{recursive:true}),mkdir(uiDir,{recursive:true})]);
   const neural=await hasScannerModel();
@@ -63,12 +75,20 @@ export async function prepareScanner(kits,destination) {
   if (references.some(r=>!r.vector)) throw Error('Uma referência não tem uma peça isolada suficiente para indexação.');
   // Supplier photographs have a documented individual-code association and do
   // not have to be cropped from a kit. Their original provenance stays private.
-  for(const ref of rocha.references||[]){
-    if(!/^seed-[a-f0-9]{24}$/.test(ref.id)||(!ref.vector&&!ref.embedding))throw Error('Reimporte a referência individual Rocha.');
-    if(references.some(item=>item.id===ref.id))continue;
-    await copyFile(path.join(root,'private/scanner-rocha-fotos',ref.id+'.jpg'),path.join(photoDir,ref.id+'.jpg'));
-    const {source,...publicReference}=ref;
-    references.push(publicReference);
+  for(const [manifest,folder] of [[rocha,'scanner-rocha-fotos'],[local,'scanner-local-fotos']]){
+    for(const ref of manifest.references||[]){
+      if(!/^seed-[a-f0-9]{24}$/.test(ref.id)||(!ref.vector&&!ref.embedding))throw Error('Reimporte a referência individual conferida.');
+      if(references.some(item=>item.id===ref.id))continue;
+      await copyFile(path.join(root,'private',folder,ref.id+'.jpg'),path.join(photoDir,ref.id+'.jpg'));
+      const {source,...publicReference}=ref;
+      references.push(publicReference);
+    }
+  }
+  if(objects.version==='object-v1'&&objects.sampling==='client-rounded-v1')for(const ref of references){
+    const object=objects.references?.[ref.id];
+    if(!object)continue;
+    const hash=createHash('sha256').update(await readFile(path.join(photoDir,ref.id+'.jpg'))).digest('hex');
+    if(object.photoSha256===hash)ref.objectEmbedding=object.objectEmbedding||null;
   }
   const current=new Set(references.map(r=>r.id+'.jpg'));
   for(const file of await readdir(photoDir)) if(/^seed-[a-f0-9]{24}\.jpg$/.test(file)&&!current.has(file))await unlink(path.join(photoDir,file));
@@ -78,7 +98,7 @@ export async function prepareScanner(kits,destination) {
   }
   await writeFile(path.join(destination,'scanner-index.json'),JSON.stringify({neural,quotes:descriptive,
     catalogParts:rocha.catalogParts||[],catalogCoverage:rocha.report||null,
-    specs:{...(rocha.specs||{}),...(pilot.specs||{})},families:[...(pilot.families||[]),...(rocha.families||[])],references}));
-  for (const file of ['scanner-client.mjs','scanner-live.mjs','scanner-vision.mjs','scanner-embedding.mjs','scanner.css','purchase-history-client.mjs'])
+    specs:{...(rocha.specs||{}),...(pilot.specs||{}),...(local.specs||{})},families:mergeScannerFamilies([...(pilot.families||[]),...(rocha.families||[]),...(local.families||[])]),references}));
+  for (const file of ['scanner-client.mjs','scanner-live.mjs','scanner-object.mjs','scanner-vision.mjs','scanner-embedding.mjs','scanner.css','purchase-history-client.mjs'])
     await copyFile(path.join(root,'interno/src',file),path.join(uiDir,file));
 }

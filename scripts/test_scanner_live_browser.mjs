@@ -17,7 +17,7 @@ const fixture={available:true,neural:false,references:[{id:'synthetic-ring',code
   parts:[{code:'QA0304',description:'Anel sintético de teste',spec:{material:'Fixture',dimensions:{}},units:['PC'],suppliers:['Teste'],variants:[]}]};
 const originalVector=fixture.references[0].vector;
 const ring='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#f6f6f6"/><circle cx="100" cy="100" r="58" fill="#181818"/><circle cx="100" cy="100" r="26" fill="#f6f6f6"/></svg>';
-const modules=new Set(['scanner-client.mjs','scanner-live.mjs','scanner-vision.mjs','scanner-embedding.mjs','scanner.css']);
+const modules=new Set(['scanner-client.mjs','scanner-live.mjs','scanner-vision.mjs','scanner-embedding.mjs','scanner-object.mjs','scanner.css']);
 const requests=[];
 const server=createServer(async(req,res)=>{
   try{
@@ -195,12 +195,19 @@ try{
   await page.evaluate(()=>{
     const features=new Float32Array(512).fill(1);
     window.scannerQAEmbeddingHeld=false;
-    window.tf={setBackend:async()=>true,ready:async()=>{},tidy:fn=>fn(),tensor4d:()=>({div(){return this;},sub(){return this;}}),
-      loadLayersModel:async()=>({predict:()=>({data:()=>{
+    window.scannerQAInferenceCount=0;window.scannerQAActiveInferences=0;window.scannerQAMaxActiveInferences=0;window.scannerQADarkPixels=[];
+    window.tf={setBackend:async()=>true,ready:async()=>{},tidy:fn=>fn(),tensor4d:rgb=>{
+      let dark=0;for(let i=0;i<rgb.length;i+=3)if(rgb[i]<80&&rgb[i+1]<80&&rgb[i+2]<80)dark++;
+      window.scannerQADarkPixels.push(dark);return {div(){return this;},sub(){return this;}};
+    },loadLayersModel:async()=>({predict:()=>{
+      window.scannerQAInferenceCount++;window.scannerQAActiveInferences++;
+      window.scannerQAMaxActiveInferences=Math.max(window.scannerQAMaxActiveInferences,window.scannerQAActiveInferences);
+      return {data:()=>{
         if(window.scannerQAEmbeddingHeld)return Promise.resolve(features);
         window.scannerQAEmbeddingHeld=true;
         return new Promise(resolve=>{window.scannerQAReleaseEmbedding=()=>resolve(features);});
-      },dispose(){}})})};
+      },dispose(){window.scannerQAActiveInferences--;}};
+    }})};
   });
   await page.locator('#result-again').click();
   await page.waitForFunction(()=>typeof window.scannerQAReleaseEmbedding==='function');
@@ -215,10 +222,26 @@ try{
   assert.equal(await page.locator('#main').getAttribute('data-view'),'result');
   assert.equal(await page.evaluate(()=>window.scannerQATrack.readyState),'ended');
   assert.equal(await page.locator('#matches .candidate-name').first().innerText(),'Anel sintético de teste');
+  const inference=await page.evaluate(()=>({count:window.scannerQAInferenceCount,maxActive:window.scannerQAMaxActiveInferences,dark:window.scannerQADarkPixels}));
+  assert.equal(inference.count,3,'a cancelled reading must skip its object prediction; the current reading runs raw and object once each');
+  assert.equal(inference.maxActive,1,'raw and normalized model predictions must share the same serial queue');
+  assert(inference.dark[2]>inference.dark[1]*3,'the second current prediction must use the larger centered object, not a repeated raw frame');
+  // The specific photographed family must remain visible even when its second
+  // member would otherwise fall behind three generic visual lookalikes.
+  fixture.references[0].sharedCodes=['QA0304','QA0307'];
+  for(const code of ['QA0305','QA0306','QA0307']){
+    fixture.parts.push({...fixture.parts[0],code,description:code==='QA0307'?'Variante da mesma foto':'Outra peça '+code});
+    fixture.references.push({...fixture.references[0],id:'synthetic-'+code,code,sharedCodes:[]});
+  }
+  await page.locator('[data-import-photo]').click();
+  await page.locator('#upload').setInputFiles(galleryFile);
+  await page.waitForFunction(()=>document.querySelectorAll('#matches .candidate-name').length===3);
+  assert.deepEqual(await page.locator('#matches .candidate-name').allTextContents(),['Anel sintético de teste','Variante da mesma foto','Outra peça QA0305']);
+  assert.equal(await page.locator('#results-title').innerText(),'Possíveis peças');
   await page.evaluate(()=>Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{throw new DOMException('Denied','NotAllowedError');}}));
   await page.locator('#result-again').click();await page.waitForFunction(()=>document.getElementById('capture-status').textContent.includes('galeria'));
   assert.deepEqual(errors,[]);assert.equal(requests.some(req=>req.method!=='GET'),false,'recognition must not upload the image');
-  console.log('Scanner live: automatic reading, visible full-frame capture, gallery upload/cancel in all views, slow-scan fallback, stale inference cancellation, basic name/kits, details, crop, invalid upload recovery, track teardown, denied permission, mobile layout and no uploads passed.');
+  console.log('Scanner live: automatic reading, visible full-frame capture, gallery upload/cancel in all views, slow-scan fallback, serial raw/object inference and cancellation, shared-photo family priority, basic name/kits, details, crop, invalid upload recovery, track teardown, denied permission, mobile layout and no uploads passed.');
 }finally{
   await browser?.close();await new Promise(resolve=>server.close(resolve));
 }

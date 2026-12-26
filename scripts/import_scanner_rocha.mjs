@@ -25,8 +25,8 @@ export function sourceCatalog(source){
 export function documentedDimensions(value){
   // Extract explicit, single nominal dimensions only. Years, vehicle models,
   // bare numbers, olhal, alternatives and dimensional sequences remain text.
-  const result={},patterns={inner:/(?:di[aâ]metro\s+interno|interno\s+do\s+furo|furo(?:\s+interno)?)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*mm\b/gi,
-    outer:/di[aâ]metro\s+externo\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*mm\b/gi,
+  const result={},patterns={inner:/(?:di[aâ]metro\s+interno|interno\s+do\s+furo|interno\s*[øØ⌀]|furo(?:\s+interno)?)\s*[:=]?\s*[øØ⌀]?\s*(\d+(?:[.,]\d+)?)\s*mm\b/gi,
+    outer:/(?:di[aâ]metro\s+externo|externo\s*[øØ⌀])\s*[:=]?\s*[øØ⌀]?\s*(\d+(?:[.,]\d+)?)\s*mm\b/gi,
     length:/(?:comprimento|altura)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\s*mm\b/gi};
   for(const [key,pattern] of Object.entries(patterns)){
     const clauses=String(value||'').split(/[|;\n]/).filter(clause=>!/(?:\bou\b|\bat[eé]\b|\d\s*[-–/]\s*\d)/i.test(clause));

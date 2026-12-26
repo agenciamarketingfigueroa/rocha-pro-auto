@@ -1,4 +1,5 @@
 import {MODEL_SIZE,imageEmbedding} from './scanner-embedding.mjs';
+import {objectSample} from './scanner-object.mjs';
 import {SAMPLE_SIZE,visualDescriptor,visualMatches,foregroundAnalysis,compareMeasures,dimensionKeys,cleanReferenceJpeg} from './scanner-vision.mjs';
 import {createFrameStability,createTemporalConsensus,createSequentialLoop} from './scanner-live.mjs';
 
@@ -245,13 +246,13 @@ async function analyzeLiveFrame(isCurrent) {
   if(!baseReady||!references.length){liveStatus('Referências indisponíveis','Consulte pelo código ou atualize a página.','SEM BASE');return;}
   $('stage').classList.add('scanning');
   liveStatus(livePrepared?'Comparando a peça':'Preparando scanner',livePrepared?'Buscando detalhes nas referências do catálogo.':'Só um instante. Mantenha a peça no quadro.');
-  const inferenceStarted=Date.now(),embedding=await descriptorFor(canvas,isCurrent);if(!isCurrent())return;
+  const inferenceStarted=Date.now(),{embedding,objectEmbedding}=await descriptorsFor(canvas,isCurrent);if(!isCurrent())return;
   // The first model download/compilation is setup time, not a failed attempt
   // to recognize a part. A slow first connection must not consume the scan.
   if(!livePrepared){liveStartedAt+=Date.now()-inferenceStarted;livePrepared=true;}
-  const observation=visualMatches(visualDescriptor(rgba),references,embedding);
+  const observation=visualMatches(visualDescriptor(rgba),references,embedding,objectEmbedding);
   const consensus=temporalConsensus.observe(observation);
-  status('capture-status',neural&&!embedding?'Modelo indisponível neste aparelho. Comparação por forma e cor.':'');
+  status('capture-status',neural&&!embedding&&!objectEmbedding?'Modelo indisponível neste aparelho. Comparação por forma e cor.':'');
   if(!consensus.stable){liveStatus('Comparando vistas','Mantenha firme por mais um instante.');return;}
   const result=consensus.result;
   if(!result.matches.length){
@@ -312,21 +313,32 @@ async function loadModel(){
   try{if(!await tf.setBackend('webgl'))await tf.setBackend('cpu');}catch{await tf.setBackend('cpu');}
   await tf.ready();return tf.loadLayersModel(base+'model.json');
 }
-function descriptorFor(canvas,isCurrent=()=>true){
-  if(!neural||Date.now()<modelRetryAt)return Promise.resolve(null);
+function descriptorsFor(canvas,isCurrent=()=>true){
+  const empty=()=>({embedding:null,objectEmbedding:null});
+  if(!neural||Date.now()<modelRetryAt||!isCurrent())return Promise.resolve(empty());
   // Snapshot pixels before queueing: another capture may replace the visible
   // canvas while an earlier model download or inference is still finishing.
-  const rgba=sample(canvas,MODEL_SIZE),rgb=new Uint8Array(MODEL_SIZE*MODEL_SIZE*3);
-  for(let i=0,j=0;i<rgba.length;i+=4){rgb[j++]=rgba[i];rgb[j++]=rgba[i+1];rgb[j++]=rgba[i+2];}
+  const rgba=sample(canvas,MODEL_SIZE),normalized=objectSample(rgba);
+  const rgbFor=pixels=>{
+    const rgb=new Uint8Array(MODEL_SIZE*MODEL_SIZE*3);
+    for(let i=0,j=0;i<pixels.length;i+=4){rgb[j++]=pixels[i];rgb[j++]=pixels[i+1];rgb[j++]=pixels[i+2];}
+    return rgb;
+  };
+  const rgb=rgbFor(rgba),objectRgb=normalized?rgbFor(normalized):null;
   const work=inferenceTail.then(async()=>{
-    if(!isCurrent()||Date.now()<modelRetryAt)return null;
+    if(!isCurrent()||Date.now()<modelRetryAt)return empty();
+    let embedding=null,objectEmbedding=null;
     try{
       const model=await (modelPromise??=loadModel());
-      if(!isCurrent())return null;
-      return await imageEmbedding(globalThis.tf,model,rgb);
-    }catch{modelPromise=null;modelRetryAt=Date.now()+15000;return null;}
+      if(!isCurrent())return empty();
+      embedding=await imageEmbedding(globalThis.tf,model,rgb);
+      if(!isCurrent())return empty();
+      if(objectRgb)objectEmbedding=await imageEmbedding(globalThis.tf,model,objectRgb);
+      if(!isCurrent())return empty();
+      return {embedding,objectEmbedding};
+    }catch{modelPromise=null;modelRetryAt=Date.now()+15000;return isCurrent()?{embedding,objectEmbedding:null}:empty();}
   });
-  inferenceTail=work.catch(()=>null);
+  inferenceTail=work.catch(empty);
   return work;
 }
 function displayShot(canvas) {
@@ -345,19 +357,26 @@ async function analyze(canvas) {
     status('capture-status','Não foi possível carregar as referências. Tente novamente ou consulte pelo código.');
     $('main').dataset.view='idle';return;
   }
-  const embedding=await descriptorFor($('shot'),()=>version===captureId);if(version!==captureId)return;
-  const result=visualMatches(vector($('shot')),references,embedding);
+  const {embedding,objectEmbedding}=await descriptorsFor($('shot'),()=>version===captureId);if(version!==captureId)return;
+  const result=visualMatches(vector($('shot')),references,embedding,objectEmbedding);
   applyResult(result);
-  status('capture-status',neural&&!embedding?'Modelo indisponível neste aparelho. Comparação por forma e cor.':'');
+  status('capture-status',neural&&!embedding&&!objectEmbedding?'Modelo indisponível neste aparelho. Comparação por forma e cor.':'');
   liveStatus(result.matches[0]?.code||'Sem identificação segura','Compare a referência e confirme o código completo.','CONGELADO');
 }
 function applyResult(result,{live=false}={}) {
-  assessment=result.state;
-  options=result.matches.slice(0,3).map(m=>({...m,alternative:false}));
+  const first=result.matches[0],shared=Array.isArray(first?.sharedCodes)?first.sharedCodes:[];
+  assessment=shared.length>1?'ambiguous':result.state;
+  const family=shared.filter(code=>code!==first.code&&parts.has(code)).map(code=>({
+    ...(result.matches.find(match=>match.code===code)||{code}),alternative:true
+  }));
+  options=[];
+  for(const match of [first,...family,...result.matches.slice(1)].filter(Boolean)){
+    if(options.length<3&&!options.some(row=>row.code===match.code))options.push({...match,alternative:!!match.alternative});
+  }
   // Include registered siblings even if only one variant has an individual photo.
   const siblings=new Set(options.flatMap(m=>parts.get(m.code)?.variants||[]));
   for(const code of siblings) if (options.length<3&&!options.some(m=>m.code===code)) options.push({code,alternative:true});
-  testCase=baseReady?{top:result.matches.slice(0,3).map(m=>m.code),known:new Set(indexed.keys()),state:assessment,logged:false}:null;
+  testCase=baseReady?{top:options.map(m=>m.code),known:new Set(indexed.keys()),state:assessment,logged:false}:null;
   if(admin){$('record-test').disabled=!testCase;$('truth').value='';$('unknown-truth').checked=false;updateBench();}
   $('candidates').hidden=false;renderMatches();
   if(!live)reveal('results-title');
@@ -598,8 +617,8 @@ async function prepareRef(canvas){
   if(data.length>136500)data=frame(copy,copy.width,copy.height,undefined,400).toDataURL('image/jpeg',.7);
   const descriptor=vector(copy);
   if(!descriptor||data.length>136500)throw Error('A peça precisa estar isolada e nítida sobre um fundo liso. Tente outro enquadramento.');
-  const embedding=await descriptorFor(copy,()=>version===refVersion);if(version!==refVersion)return;
-  refDraft={id:crypto.randomUUID(),photo:cleanReferenceJpeg(data.split(',')[1]),vector:descriptor,embedding};
+  const {embedding,objectEmbedding}=await descriptorsFor(copy,()=>version===refVersion);if(version!==refVersion)return;
+  refDraft={id:crypto.randomUUID(),photo:cleanReferenceJpeg(data.split(',')[1]),vector:descriptor,embedding,...(objectEmbedding?{objectEmbedding}:{})};
   $('ref-image').src=data;$('ref-preview').hidden=false;
 }
 async function sourceGallery(){

@@ -2,7 +2,9 @@
 
 [Abra o scanner na Central](https://interno.rochaproauto.com.br/scanner-de-pecas). Ele usa a mesma sessão do restante da área interna. Equipe e administradores podem escanear peças soltas, consultar códigos e ver os kits relacionados. Os administradores também podem validar referências e registrar testes de bancada.
 
-Atualizado no domínio interno em **26/12/2026**, versão **`01d9a6b5-36ef-427a-879f-1b577ce367a1`**, com `--keep-vars`: captura manual e envio de foto visíveis, quadro inteiro preservado e automático sem correspondência pausando com a câmera aberta. Passaram os 44 testes, o teste de navegador com captura durante inferência pendente e seleção demorada de foto, e a integração local com o acervo real. Uma página já aberta precisa ser recarregada para mostrar os novos controles.
+Atualizado no domínio interno em **26/12/2026**, versão **`4d3f62e9-9f1e-4c2d-97b7-e0de2a4ab25f`**, com `--keep-vars`: tema escuro antes da primeira pintura, quatro vistas locais adicionais e ordenação conservadora por objeto. Passaram 59 testes, os testes de navegador do fluxo, da integração local com o acervo real e do carregamento com CSS atrasado. Uma página já aberta precisa ser recarregada para mostrar a atualização. O reconhecimento de bucha na mão continua com limitação documentada abaixo.
+
+A versão `01d9a6b5-36ef-427a-879f-1b577ce367a1` acrescentou captura manual e envio de foto visíveis, quadro inteiro preservado e automático sem correspondência pausando com a câmera aberta.
 
 A primeira publicação do visual clean foi a versão `62831765-230b-4865-b588-3b410eb9862f`. O teste remoto sem sessão confirmou redirecionamento ao login e resposta 401 na API do catálogo; o acervo continua protegido.
 
@@ -42,6 +44,10 @@ O Worker lê as fichas da mesma consulta de expedição e usa os campos descriti
 
 O navegador calcula uma representação visual de 512 valores com MobileNet V1 0.50 e compara as referências por similaridade de cosseno, com uma contribuição de forma e tonalidade. A segmentação usa fundo adaptativo e transparência, preservando o PU vermelho. Referências com contorno incerto podem usar somente o vetor neural, sempre como possibilidade ambígua. Os limites de rejeição são heurísticos e não representam probabilidades. O ciclo sequencial evita inferências sobrepostas; repetir sugestões estabiliza a interface, sem aumentar artificialmente a certeza. O modelo e o TensorFlow.js são servidos pelo próprio domínio. O primeiro uso carrega aproximadamente 4,8 MB de software e pesos públicos. Quando o modelo não abre, a comparação por forma e cor fica disponível e novas tentativas respeitam um intervalo. Nenhuma consulta usa um serviço externo de inferência. [MobileNet do TensorFlow](https://github.com/tensorflow/tfjs-models/tree/master/mobilenet)
 
+A vista original continua determinando quais códigos são aceitos. `scanner-object.mjs` prepara também um recorte quadrado do contorno, com margem de 1,3 e preenchimento neutro fora da imagem. Essa segunda representação apenas reordena códigos já aceitos, sem transformar uma rejeição em sugestão. Quando ela está disponível, uma indicação firme exige concordância das duas comparações. A fila executa até duas inferências em série, invalida consultas antigas e mantém o caminho original para referências administrativas legadas. Mãos e sombras conectadas à peça ainda podem impedir um contorno confiável; o recorte não é um detector treinado de peças.
+
+O CSS do scanner fica no `head`, depois dos estilos comuns, com um tema crítico escuro. O navegador aguarda a folha de estilo antes de pintar o conteúdo. O teste de carregamento segura o CSS por 600 ms e verifica que a primeira pintura já é escura e diagramada.
+
 Com a escala atual, o telefone percorre o índice em memória. O pgvector do Supabase poderia indexar buscas maiores. Nesta versão a busca no aparelho dispensa o envio até do vetor da foto consultada. Os dois Durable Objects SQLite do Worker guardam as validações administrativas e o histórico imutável de pedidos confirmados. O Supabase continua fornecendo autenticação, estoque e giro pelas capacidades existentes. [pgvector no Supabase](https://supabase.com/docs/guides/database/extensions/pgvector) · [Armazenamento dos Durable Objects](https://developers.cloudflare.com/durable-objects/platform/limits/)
 
 O acervo de origem está em `private/scanner-referencias.json`. Cada recorte contém kit de origem, código completo, arquivo, impressão SHA-256 e bordas normalizadas. As medidas incluem origem documental. As imagens de avaliação ficam identificadas separadamente em `private/scanner-avaliacao.json`. Preserve esses arquivos privados junto de `private/expedicao.html`, orçamentos e fotos. O cadastro cotidiano pela interface fica persistido no Worker e sobrepõe as associações de origem, inclusive as retiradas.
@@ -50,16 +56,26 @@ O acervo adicional autorizado da Borrachas Rocha é importado por `scripts/impor
 
 A importação de 26/12/2026 preparou **606 referências neurais** de **754 fichas**, sendo **582 com descritor de forma** e **24 somente neurais**. Há **148 fichas sem foto**, **126 fichas com medidas explicitamente estruturadas** e **13 famílias com aparência compartilhada documentada**. Dos **576 códigos de composição** presentes neste checkout, **199 têm foto nesse acervo**. O catálogo combinado contém 1.073 códigos e preserva os 786 kits. Esses números medem cobertura e integridade; não medem precisão com peças na bancada.
 
+A revisão seguinte acrescentou quatro vistas locais conferidas, totalizando **610 referências**. O importador `import_scanner_reviewed_views.mjs` lê `private/scanner-reviewed-crops.json`, verifica composição, arquivo, SHA-256, recorte e exclusões, e grava `private/scanner-local-views.json` e `private/scanner-local-fotos/`. Fotos compartilhadas entre códigos continuam como família ambígua. Os dados e fotografias permanecem privados. Números de diâmetro escritos como `Externo ø` e `Interno ø` também são extraídos quando expressos inequivocamente em milímetros.
+
+`prepare_scanner_objects.mjs` lê as JPEGs preparadas e gera a segunda representação localmente, preferindo WebGL e usando CPU como alternativa. O mapa `private/scanner-object-index.json` registra versão, amostragem e SHA-256 da JPEG; o cache da inferência usa os pixels normalizados. O preparo só reutiliza um vetor cuja imagem corresponde ao hash registrado. Neste acervo, 590 referências têm vetor normalizado e 20 usam a comparação original.
+
+Uma avaliação pequena separou 28 consultas positivas e 16 controles com as famílias retiradas do índice. A ordenação conservadora passou de 16 para 18 primeiras sugestões corretas, preservando as nove rejeições positivas; nos controles, as sugestões incorretas passaram de três para duas. A normalização usada como comparador principal aumentou erros e foi descartada. Entre quatro tomadas reais reservadas, os dois exemplos de batente foram recuperados após incluir outras vistas; as duas tomadas de bucha na mão continuaram sem resultado. Isso documenta limitações e regressões, sem estabelecer uma taxa de acerto de bancada. Relatórios detalhados ficam em `private/scanner-diagnostics/`.
+
 O preparo mantém correções, revisões e retiradas administrativas, utilizando vetores novos das seeds reindexadas. Uma seed que saiu do acervo não reaparece por uma revisão antiga. Fotografias administrativas individuais continuam persistidas no Worker. Medidas externas em milímetros não são estimadas pela câmera: isso exigiria escala e calibração próprias.
 
-Para reproduzir no computador, use Node e Python com Pillow. `ROCHA_PYTHON` pode apontar para o executável local. Execute na raiz do projeto.
+Para reproduzir no computador, use Node, Playwright e Chrome. Python com Pillow só é necessário para o manifesto histórico opcional; `ROCHA_PYTHON` pode apontar para esse executável. Execute na raiz do projeto.
 
 ```sh
 node scripts/prepare_scanner_model.mjs
 node scripts/import_scanner_rocha.mjs
+# Opcional: requer o manifesto privado de recortes conferidos.
+node scripts/import_scanner_reviewed_views.mjs
 node scripts/prepare_interno.mjs
-node --test interno/src/scanner*.test.mjs scripts/import_scanner_rocha.test.mjs
+node scripts/prepare_scanner_objects.mjs
+node --test interno/src/scanner*.test.mjs scripts/import_scanner_rocha.test.mjs scripts/import_scanner_reviewed_views.test.mjs scripts/prepare_scanner.test.mjs
 node scripts/test_scanner_live_browser.mjs
+node scripts/test_scanner_loading_browser.mjs
 node scripts/preview_scanner.mjs
 ```
 

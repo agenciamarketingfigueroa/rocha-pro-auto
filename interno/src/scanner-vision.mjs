@@ -142,13 +142,14 @@ function cosine(a,b) {
   for(let i=0;i<a.bytes.length;i++)product+=a.bytes[i]*b.bytes[i];
   return Math.min(1,Math.max(0,product/(a.norm*b.norm)));
 }
-export function visualMatches(vector,references,embedding=null) {
-  const shapeReady=validDescriptor(vector),query=decodedEmbedding(embedding);
-  if(!shapeReady&&!query)return {state:'unknown',matches:[]};
+function representationMatches(vector,references,query,{object=false}={}) {
+  const shapeReady=validDescriptor(vector);
+  if((!shapeReady&&!query)||(object&&!query))return {state:'unknown',matches:[]};
   const best=new Map();
   for(const ref of references||[]){
     if(!ref||typeof ref.code!=='string')continue;
-    const hasShape=shapeReady&&validDescriptor(ref.vector),learned=query?decodedEmbedding(ref.embedding,true):null;
+    const hasShape=shapeReady&&validDescriptor(ref.vector),learned=query?decodedEmbedding(object?ref.objectEmbedding:ref.embedding,true):null;
+    if(object&&!learned)continue;
     if(!hasShape&&!learned)continue;
     const shape=hasShape?visualDistance(vector,ref.vector):null;
     const neural=learned?1-cosine(query,learned):null;
@@ -162,6 +163,7 @@ export function visualMatches(vector,references,embedding=null) {
     if(hasShape&&neural!=null&&shape>.34&&neural>.025)continue;
     const rank=distance+(query&&!learned ? .07 : 0);
     const row={code:ref.code,id:ref.id,distance:rank,evidence:neural==null?'shape':hasShape?'neural+shape':'neural',
+      sharedCodes:Array.isArray(ref.sharedCodes)?ref.sharedCodes:[],
       uncertain:!hasShape||shape>.25||Array.isArray(ref.sharedCodes)&&ref.sharedCodes.length>1};
     if(!best.has(ref.code)||rank<best.get(ref.code).distance)best.set(ref.code,row);
   }
@@ -171,6 +173,23 @@ export function visualMatches(vector,references,embedding=null) {
   const first=matches[0],margin=matches[1]?matches[1].distance-first.distance:Infinity;
   const ambiguous=first.uncertain||first.distance>(first.evidence==='shape' ? .055 : .08)||margin<.035;
   return {state:ambiguous?'ambiguous':'suggested',matches};
+}
+
+export function visualMatches(vector,references,embedding=null,objectEmbedding=null) {
+  const raw=representationMatches(vector,references,decodedEmbedding(embedding));
+  const objectQuery=decodedEmbedding(objectEmbedding);
+  if(raw.state==='unknown'||!objectQuery||!references?.some(ref=>validEmbedding(ref.objectEmbedding)))return raw;
+  const normalized=representationMatches(vector,references,objectQuery,{object:true});
+  // Normalized embeddings improve framing, but were not calibrated to accept
+  // new codes. They may reorder only candidates already admitted by raw RGB.
+  // Unknown stays unknown, and disagreement can only lower confidence.
+  const admitted=new Map(raw.matches.map(row=>[row.code,row]));
+  const promoted=normalized.matches.filter(row=>admitted.has(row.code));
+  const used=new Set(promoted.map(row=>row.code));
+  const matches=[...promoted.map(row=>({...admitted.get(row.code),objectDistance:row.distance})),
+    ...raw.matches.filter(row=>!used.has(row.code))];
+  const agreement=raw.state==='suggested'&&normalized.state==='suggested'&&raw.matches[0].code===normalized.matches[0]?.code&&matches[0].code===raw.matches[0].code;
+  return {state:agreement?'suggested':'ambiguous',matches};
 }
 
 export const dimensionKeys = ['inner','outer','length'];

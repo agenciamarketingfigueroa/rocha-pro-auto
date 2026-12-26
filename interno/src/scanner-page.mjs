@@ -29,7 +29,7 @@ function adminPanel() {
 
 export function scannerPage(head,nonce,role) {
   const admin=role==='admin';
-  return internalDocument('Scanner de peças',head,`
+  const page=internalDocument('Scanner de peças',head,`
     <main id="main" class="scanner" data-admin="${admin}" data-view="idle">
       <nav class="scanner-nav" aria-label="Localização"><a href="/">${icon('arrow')} Central</a><span>SCANNER DE PEÇAS</span></nav>
       <div id="load-status" class="message" role="status">Carregando catálogo…</div>
@@ -69,5 +69,8 @@ export function scannerPage(head,nonce,role) {
       ${admin?adminPanel():''}
       <datalist id="codes"></datalist>
       <footer class="scanner-footer">ROCHAPRO <span>/</span> ACERVO BORRACHAS ROCHA</footer>
-    </main>`,`<link rel="stylesheet" href="/scanner-de-pecas/scanner.css"><script type="module" nonce="${nonce}" src="/scanner-de-pecas/scanner-client.mjs"></script>`);
+    </main>`,`<script type="module" nonce="${nonce}" src="/scanner-de-pecas/scanner-client.mjs"></script>`);
+  // Keep the scanner theme after the shared light styles, and load its layout
+  // before rendering the body so a cold stylesheet request cannot flash it.
+  return page.replace('</head>','<style id="scanner-critical-theme">:root{color-scheme:dark;background:#09090b}body{background:#09090b;color:#f6f4f5}</style><link rel="stylesheet" href="/scanner-de-pecas/scanner.css"></head>');
 }

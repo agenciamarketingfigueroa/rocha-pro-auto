@@ -15,6 +15,8 @@ test('medidas importadas distinguem diâmetros e ignoram modelos, anos e alterna
   assert.deepEqual(documentedDimensions('Daily 35S14 2008 | Comprimento: 70 mm | Diâmetro externo: 40 mm | Interno do furo: 16 mm'),{inner:{value:16},outer:{value:40},length:{value:70}});
   assert.deepEqual(documentedDimensions('Furo: 20 mm ou 22 mm | Altura: 35 / 40 mm | Olhal: 40 mm'),{});
   assert.deepEqual(documentedDimensions('Furo: 20,5 mm | Diâmetro externo: 50 mm | Diâmetro externo: 55 mm'),{inner:{value:20.5}});
+  assert.deepEqual(documentedDimensions('Bucha Externo ø 37,0mm Interno ø 14,2mm'),{inner:{value:14.2},outer:{value:37}});
+  assert.deepEqual(documentedDimensions('Aplicação externa 37mm; comprimento: 20mm'),{length:{value:20}});
 });
 test('peças do fornecedor sem kit entram na consulta sem criar vínculo de composição',()=>{
   const html='const KITS = '+JSON.stringify([{codigo:'KIT10001',composicao:'0001A: 2 PC',imagens:[]}])+';';

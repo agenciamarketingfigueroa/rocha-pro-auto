@@ -45,6 +45,9 @@ try{
   const catalogResponse=await context.request.get(origin+'/api/scanner/catalogo');assert.equal(catalogResponse.status(),200);
   const catalog=await catalogResponse.json();assert.equal(catalog.available,true);assert.equal(catalog.neural,true);
   assert.equal(catalog.references.length,index.references.length);
+  const normalized=index.references.filter(ref=>validEmbedding(ref.objectEmbedding));
+  assert(normalized.length>0,'prepared references must include normalized object evidence');
+  for(const ref of normalized)assert.equal(catalog.references.find(row=>row.id===ref.id)?.objectEmbedding,ref.objectEmbedding);
   const expectedShared=index.references.filter(ref=>ref.sharedCodes?.length>1);
   assert(expectedShared.length>0,'the imported catalog should contain documented shared images');
   for(const ref of expectedShared){
@@ -87,7 +90,7 @@ try{
   assert(basic.kits.every(kit=>Object.keys(kit).every(key=>['sku','name'].includes(key))));
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[],'recognition and catalog views must not save photos or registry records');
   console.log(JSON.stringify({references:catalog.references.length,codes:catalog.parts.length,sharedReferences:expectedShared.length,neuralOnly:neuralOnly.length,
-    allNeuralOnlyPhotosDecoded:true,localEmbedding:true,sourceCode:source.code,basicKits:basic.kits.length,privateEndpoints:true,writes:0,screenshots:folder},null,2));
+    allNeuralOnlyPhotosDecoded:true,normalizedReferences:normalized.length,localEmbedding:true,sourceCode:source.code,basicKits:basic.kits.length,privateEndpoints:true,writes:0,screenshots:folder},null,2));
 }catch(error){
   if(page){await page.screenshot({path:resolve(folder,'failure.png'),fullPage:true}).catch(()=>{});}
   throw error;
