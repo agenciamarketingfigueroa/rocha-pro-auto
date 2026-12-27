@@ -1,4 +1,5 @@
 import {interfaceStyles} from '../../content/interface.mjs';
+import {withMobileInputStyles} from './mobile-input-styles.mjs';
 import {hubPage, dashboardPage, toolsNav} from './internal-ui.mjs';
 import {purchaseHistoryApi} from './purchase-history.mjs';
 export {PurchaseHistory} from './purchase-history.mjs';
@@ -257,7 +258,7 @@ async function privatePhoto(env, path) {
   return new Response(object.body, { headers: headers('image/webp') });
 }
 
-export default {
+const internalWorker = {
   async fetch(request, env) {
     const realLogin=env.AUTH_PROVIDER==='supabase';
     const authConfigured=realLogin?env.SUPABASE_URL&&env.SUPABASE_API_KEY&&env.AUTH_USERS_JSON:!env.AUTH_PROVIDER&&env.ADMIN_PASSWORD&&env.STAFF_PASSWORD&&env.ADMIN_PASSWORD!==env.STAFF_PASSWORD;
@@ -447,5 +448,11 @@ export default {
     if (['/custos', '/custos/'].includes(url.pathname)) return privatePage(env, 'custos');
     if (url.pathname.startsWith('/fotos/')) return privatePhoto(env, url.pathname);
     return new Response('Não encontrado', { status: 404, headers: headers('text/plain; charset=utf-8') });
+  },
+};
+
+export default {
+  async fetch(request,env,context){
+    return withMobileInputStyles(await internalWorker.fetch(request,env,context),request.method);
   },
 };
