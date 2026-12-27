@@ -1,8 +1,10 @@
 # Scanner de peças · uso e manutenção
 
+O cadastro fotográfico agora tem **quatro vistas orientadas e uma quinta opcional**, com progresso por ângulo. Veja o [guia de cadastro pelo celular](scanner-cadastro.md) e o [cálculo de armazenamento](scanner-storage.md).
+
 [Abrir na Central RochaPro](https://interno.rochaproauto.com.br/scanner-de-pecas). A autenticação da área interna protege página, catálogo, vetores e fotografias. Revisão de 26/12/2026. O [relatório de validação](scanner-validation.md) registra causas, cobertura, desempenho e limitações reais.
 
-Publicada no domínio interno em 26/12/2026, versão `303afce1-2952-4b42-84fc-8384703c22c2`, preservando as variáveis existentes (`--keep-vars`). Recarregue uma página já aberta para receber a revisão.
+Publicada no domínio interno em 26/12/2026, versão `a1016ad0-56d6-4f9b-a6b5-f2403d785851`, com cadastro de quatro vistas e quinta opcional, preservando as variáveis existentes (`--keep-vars`). Recarregue uma página já aberta para receber a revisão.
 
 ## Uso na expedição
 
@@ -43,7 +45,7 @@ As contagens ficam somente no formulário. Editá-las invalida o resultado e exi
 
 1. Como administradora, abra **Mais opções → Validar base**. Escolha o código exato confirmado por etiqueta, embalagem, ficha ou conferência física.
 2. Registre dados e medidas verificados, informe a origem, marque a conferência pessoal e salve a ficha. Não invente tolerâncias. O campo legado **Comprimento / altura** precisa ser interpretado junto da descrição técnica; não se deduz o eixo pela imagem.
-3. Adicione vistas frontal, lateral e inclinada, variando a luz. Separe outras tomadas para avaliação. Só **Validar e salvar foto** transforma o preview em referência: sugestões nunca são salvas automaticamente.
+3. Abra **Cadastrar peça** ou **Completar as quatro vistas desta peça**. Registre frontal, lateral, 45° e detalhe, com quinta foto opcional. Separe outras tomadas para avaliação. Só **Salvar ficha e fotos conferidas** publica as referências; sugestões nunca são salvas automaticamente.
 4. Fotos de kits podem auxiliar o recorte, mas reutilização entre códigos ou fornecedores exige confirmação física. Uma foto neural válida pode ser cadastrada mesmo sem contorno confiável; continua uma possibilidade ambígua.
 5. **Corrigir associação** permite trocar o código ou retirar a foto. Revisões persistem no cadastro interno sem alterar composições importadas; edições concorrentes exigem recarregar. Fotos enviadas ao cadastro são JPEGs pequenas, sem metadados da câmera. Originais locais permanecem preservados.
 

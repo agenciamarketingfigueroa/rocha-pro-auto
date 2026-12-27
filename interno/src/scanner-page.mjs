@@ -1,4 +1,6 @@
 import {internalDocument,internalIcon} from './internal-ui.mjs';
+import {registrationPanel} from './scanner-registration-page.mjs';
+import {managementPanel} from './scanner-management-page.mjs';
 
 const icons={
   camera:'<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.5"/>',
@@ -21,9 +23,8 @@ function adminPanel() {
     <label for="proof">Origem da conferência</label><input id="proof" maxlength="200" placeholder="Etiqueta, ficha técnica ou identificação da fábrica">
     <label class="check"><input type="checkbox" id="verified">Conferi pessoalmente os dados e o código completo.</label>
     <button class="button secondary" id="save-spec">Salvar ficha conferida</button><hr>
-    <h3>Fotos de referência</h3><button id="kit-sources" class="text-button">Ver fotos dos kits desta peça</button><div id="source-list" class="library"></div><div id="admin-refs" class="ref-list"></div>
-    <label for="new-ref">Adicionar foto individual</label><input type="file" id="new-ref" accept="image/*">
-    <div id="ref-preview" hidden><img id="ref-image" alt="Foto que será salva"><button class="button" id="save-ref">Validar e salvar foto</button></div>
+    <h3>Fotos de referência</h3><button id="register-current" class="button secondary">Completar as quatro vistas desta peça</button><p class="hint">Frontal, lateral, 45° e detalhe, com uma quinta foto opcional. O cadastro guiado registra os ângulos e a conferência física.</p><button id="kit-sources" class="text-button">Ver fotos dos kits desta peça</button><div id="source-list" class="library"></div><div id="admin-refs" class="ref-list"></div>
+    <div hidden><label for="new-ref">Foto individual legada</label><input type="file" id="new-ref" accept="image/*"><div id="ref-preview" hidden><img id="ref-image" alt="Foto que será salva"><button class="button" id="save-ref">Validar e salvar foto</button></div></div>
     </div><p id="admin-status" class="message" role="status"></p></section>`;
 }
 
@@ -44,7 +45,7 @@ export function scannerPage(head,nonce,role) {
             <div id="crop-box" hidden></div>
           </div>
           <div class="capture-actions"><button id="snap" class="button" hidden>${icon('camera')} Capturar imagem</button><button id="stop" class="text-button" hidden>Cancelar</button></div>
-          <div id="shot-actions" class="actions-line review-actions" hidden><button class="button" id="analyze-shot">Analisar foto</button><button class="button secondary" id="crop">Recortar foto</button><details><summary>Mais opções da foto</summary>${admin?'<button class="text-button" id="validate-shot">Validar esta foto</button>':''}<button class="text-button" id="next">Nova foto</button></details></div>
+          <div id="shot-actions" class="actions-line review-actions" hidden><button class="button" id="analyze-shot">Analisar foto</button><button class="button secondary" id="crop">Recortar foto</button><details><summary>Mais opções da foto</summary><label class="check"><input id="query-detail" type="checkbox">Esta foto mostra só um detalhe ou o interior da peça.</label><p class="hint">Fotos de detalhe são comparadas apenas com detalhes cadastrados e sempre precisam de conferência.</p>${admin?'<button class="text-button" id="validate-shot">Cadastrar esta peça</button>':''}<button class="text-button" id="next">Nova foto</button></details></div>
           <p id="capture-hint" class="hint camera-hint">Uma peça por vez, sobre um fundo claro.</p>
         </article>
       </section>
@@ -56,6 +57,7 @@ export function scannerPage(head,nonce,role) {
         ${admin?`<details id="bench"><summary>Registrar teste de bancada</summary><p class="hint">Reserve uma foto nova, fora das referências cadastradas. Confira a peça com a Nathalia, inclusive quando a análise não encontrar resultado. Os registros ficam nesta sessão; baixe o CSV antes de sair.</p><label for="truth">Código correto (ou SEM-CADASTRO)</label><input id="truth" list="codes" autocomplete="off"><label class="check"><input id="unknown-truth" type="checkbox">A peça não tem referência visual cadastrada.</label><label for="test-reviewer">Conferido por</label><input id="test-reviewer" maxlength="100" placeholder="Nome de quem conferiu fisicamente"><label for="test-conditions">Condições do teste</label><input id="test-conditions" maxlength="200" placeholder="iPhone/Safari, luz, fundo, vista, medidas"><label class="check"><input id="test-verified" type="checkbox">Conferimos fisicamente o código e esta tomada não faz parte das fotos de referência.</label><div class="capture-actions"><button class="button secondary" id="record-test">Registrar resultado</button><button class="text-button" id="export-tests">Baixar resultados (CSV)</button></div><p id="test-totals" class="hint" role="status"></p></details>`:''}</details>
       </section>
       <div class="photo-actions"><button type="button" data-native-photo class="button">${icon('camera')} Tirar foto</button><button type="button" data-import-photo class="button secondary">${icon('upload')} Enviar foto</button><button id="open-camera" class="text-button">${internalIcon('scan',21)} Usar câmera no navegador</button><input id="native-photo" class="photo-input" type="file" accept="image/*" capture="environment" aria-label="Tirar foto com a câmera do celular" tabindex="-1"><input id="upload" class="photo-input" type="file" accept="image/*" aria-label="Escolher uma foto da peça" tabindex="-1"></div>
+      ${admin?'<div class="scanner-admin-actions"><button id="register-part" class="button secondary">Cadastrar peça</button><button id="manage-scanner" class="text-button">Andamento do acervo</button></div>':''}
       <details class="camera-options"><summary>Leitura automática · opcional</summary><button id="live-toggle" class="button secondary" hidden>Ativar leitura automática</button></details>
       <section id="kit-panel" class="scan-panel results-panel" hidden aria-labelledby="kit-title"><div class="panel-heading"><h2 id="kit-title" tabindex="-1">Kits relacionados</h2><button id="refresh-kits" class="text-button">Atualizar saldo</button></div><p id="kit-note" class="hint" role="status"></p>
         <div id="confirmed-part"></div><button id="back-candidates" class="text-button">Comparar outras possibilidades</button><div class="chips" aria-label="Filtrar kits"><button data-level="all" aria-pressed="true">Todos</button><button data-level="zero" aria-pressed="false">Zerados</button><button data-level="low" aria-pressed="false">Saldo baixo</button></div><div id="kits"></div><div id="assembly"></div><button class="button secondary" id="next-kit">Escanear outra peça</button>
@@ -67,10 +69,11 @@ export function scannerPage(head,nonce,role) {
       </div></details>
       <section id="library-panel" class="scan-panel" hidden><h2>Acervo de peças</h2><label for="library-search">Pesquisar código, nome ou característica</label><input id="library-search" type="search" placeholder="Buscar em todo o catálogo"><div class="chips" aria-label="Cobertura da base"><button data-coverage="all" aria-pressed="true">Todas</button><button data-coverage="ready" aria-pressed="false">Com foto</button><button data-coverage="missing" aria-pressed="false">Sem foto</button><button data-coverage="measures" aria-pressed="false">Medidas pendentes</button><button data-coverage="technical" aria-pressed="false">Ficha pendente</button></div><details class="catalog-filters"><summary>Filtrar por material e medidas</summary><label for="library-material">Material</label><input id="library-material" list="scanner-materials" placeholder="Material conhecido"><div class="measures">${measureFields('library')}</div><label class="check"><input id="library-unknown" type="checkbox">Incluir fichas com esses dados pendentes</label><p class="hint">Campos vazios não filtram. Uma lacuna pode precisar de conferência de aplicabilidade.</p></details><p id="coverage-summary" class="hint"></p><p id="library-count" class="hint"></p><div id="library" class="library"></div><button id="library-more" class="text-button" hidden>Mostrar mais peças</button></section>
       ${admin?adminPanel():''}
+      ${admin?registrationPanel()+managementPanel():''}
       <datalist id="codes"></datalist><datalist id="scanner-materials"></datalist>
       <footer class="scanner-footer">ROCHAPRO <span>/</span> ACERVO BORRACHAS ROCHA</footer>
     </main>`,`<script type="module" nonce="${nonce}" src="/scanner-de-pecas/scanner-client.mjs"></script>`);
   // Keep the scanner theme after the shared light styles, and load its layout
   // before rendering the body so a cold stylesheet request cannot flash it.
-  return page.replace('</head>','<style id="scanner-critical-theme">:root{color-scheme:dark;background:#09090b}body{background:#09090b;color:#f6f4f5}</style><link rel="stylesheet" href="/scanner-de-pecas/scanner.css"></head>');
+  return page.replace('</head>','<style id="scanner-critical-theme">:root{color-scheme:dark;background:#09090b}body{background:#09090b;color:#f6f4f5}</style><link rel="stylesheet" href="/scanner-de-pecas/scanner.css">'+(admin?'<link rel="stylesheet" href="/scanner-de-pecas/scanner-registration.css"><link rel="stylesheet" href="/scanner-de-pecas/scanner-management.css">':'')+'</head>');
 }

@@ -13,6 +13,7 @@ const endpoint='/api/scanner/';
 const imageUrl=id=>endpoint+'fotos/'+encodeURIComponent(id);
 const fmt=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:4});
 const labels={inner:'Ø interno',outer:'Ø externo',length:'Comprimento / altura'};
+const viewLabels={front:'Vista frontal',side:'Vista lateral',oblique:'Vista a 45°',detail:'Detalhe',extra:'Detalhe adicional'};
 const missing='Não informado';
 let neural=false,modelPromise=null,modelRetryAt=0,candidateVersion=0,modelError='';
 const inferenceGate=createInferenceGate({timeout:45000});
@@ -20,6 +21,7 @@ let parts=new Map(),references=[],indexed=new Map(),baseReady=false,loadId=0;
 let stream=null, captureId=0, queryId=0, shotReady=false, cropStart=null, cropping=false;
 let options=[],assessment='',selected='',kitData=null,level='all',coverage='all',pageSize=36,activeTab='scan';
 let pendingReview=null,adminCode='',refDraft=null,refVersion=0,testCase=null;
+let registration=null,management=null,registrationPromise=null,managementPromise=null;
 let livePaused=false,liveSignature='',lastLiveCanvas=null,liveStartedAt=0,livePrepared=false;
 let photoChoice=null,photoChoiceTimer=null;
 const frameStability=createFrameStability(),temporalConsensus=createTemporalConsensus();
@@ -50,12 +52,12 @@ function setGroup(key,value) {for (const b of document.querySelectorAll('[data-'
 async function api(path,body) {
   return deadline(async signal=>{
     const response=await fetch(endpoint+path,{signal,cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
-    if(response.status===401||response.redirected)throw Error('Sessão expirada. Entre novamente pela Central.');
+    if(response.status===401||response.redirected){const error=Error('Sessão expirada. Entre novamente pela Central.');error.status=401;throw error;}
     if(!response.headers.get('content-type')?.includes('application/json'))throw Error('O servidor não respondeu corretamente. Atualize a página e tente novamente.');
     let result;try{result=await response.json();}catch{throw Error('O servidor enviou uma resposta incompleta. Tente novamente.');}
-    if(!response.ok)throw Error(result.error||'Leitura indisponível. Tente novamente.');
+    if(!response.ok){const error=Error(result.error||'Leitura indisponível. Tente novamente.');error.status=response.status;error.details=result;throw error;}
     return result;
-  },22000,'A conexão demorou demais. Confira a internet e tente novamente.');
+  },path==='gestao'||path==='cadastro'&&body?45000:22000,'A conexão demorou demais. Confira a internet e tente novamente.');
 }
 function description(part) {return part.spec.description||part.description||'Descrição pendente';}
 function tile(part,onClick,id=indexed.get(part.code)?.[0]?.id) {
@@ -84,7 +86,7 @@ function showLibrary() {
 async function loadCatalog() {
   const id=++loadId;
   try {
-    const data=await api('catalogo');
+    const data=await api('catalogo?vistas=1');
     if (id!==loadId) return false;
     if(!Array.isArray(data.parts)||!Array.isArray(data.references))throw Error('O catálogo recebido está incompleto.');
     baseReady=data.available;neural=data.neural; references=data.references;
@@ -137,11 +139,12 @@ function clearResults() {
   for (const key of dimensionKeys) $('filter-'+key).value='';
   $('filter-material').value='';
 }
-function discardShot() {
+function discardShot({resetScope=true}={}) {
   stopCamera();resetCrop();shotReady=false;$('shot').width=1;$('shot').height=1;
   $('main').dataset.view='idle';
   $('shot').hidden=true;$('frame-idle').hidden=false;$('stage').classList.remove('review');$('shot-actions').hidden=true;$('upload').value='';
   if($('native-photo'))$('native-photo').value='';
+  if(resetScope&&$('query-detail'))$('query-detail').checked=false;
   if($('analyze-shot'))$('analyze-shot').disabled=false;
   status('capture-hint','Enquadre uma única peça sobre um fundo liso e claro.');
   status('capture-status','');
@@ -159,6 +162,39 @@ function tab(name) {
 }
 function nextScan() {
   tab('scan');$('code').value='';return openCamera();
+}
+function enterAdminMode(name){
+  clearPhotoChoice();discardShot();clearResults();assessment='';activeTab=name;
+  $('main').dataset.view=name;
+  for(const id of ['scan-panel','candidates','kit-panel','library-panel','admin-panel'])if($(id))$(id).hidden=true;
+  for(const id of ['registration','management'])if($(id+'-panel'))$(id+'-panel').hidden=id!==name;
+  $('scanner-tools').open=false;
+}
+function leaveAdminMode(){
+  for(const id of ['registration-panel','management-panel'])if($(id))$(id).hidden=true;
+  $('main').dataset.view='idle';activeTab='scan';tab('scan');
+}
+async function openRegistration(code=''){
+  if(!admin)return;
+  try{
+    if(!parts.size)await loadCatalog();
+    if(!registration){
+      registrationPromise??=import('./scanner-registration.mjs').then(({createRegistration})=>createRegistration({root:$('registration-panel'),api,getParts:()=>parts,getReferences:()=>references,
+        loadCatalog,fileCanvas,frame,descriptorsFor,stopScanner:()=>enterAdminMode('registration'),onClose:leaveAdminMode}));
+      try{registration=await registrationPromise;}catch(error){registrationPromise=null;throw error;}
+    }
+    management?.close();await registration.open(code);
+  }catch(error){status('capture-status',error.message||'Não foi possível abrir o cadastro. Tente novamente.');}
+}
+async function openManagement(){
+  if(!admin)return;
+  try{
+    if(!management){
+      managementPromise??=import('./scanner-management.mjs').then(({createScannerManagement})=>createScannerManagement({root:$('management-panel'),api,onOpenCode:openRegistration,onClose:leaveAdminMode}));
+      try{management=await managementPromise;}catch(error){managementPromise=null;throw error;}
+    }
+    registration?.close();enterAdminMode('management');await management.open();
+  }catch(error){status('capture-status',error.message||'Não foi possível abrir o andamento. Tente novamente.');}
 }
 async function openCamera() {
   clearPhotoChoice();
@@ -348,12 +384,12 @@ async function loadModel(){
   await deadline(async()=>{try{if(!await tf.setBackend('webgl'))await tf.setBackend('cpu');}catch{await tf.setBackend('cpu');}await tf.ready();},8000,'O processador de imagem deste aparelho não respondeu.');
   return deadline(signal=>tf.loadLayersModel(base+'model.json',{requestInit:{signal}}),20000,'O modelo visual não carregou a tempo. Confira a internet e tente novamente.',{onLate:model=>model.dispose()});
 }
-async function descriptorsFor(canvas,isCurrent=()=>true){
+async function descriptorsFor(canvas,isCurrent=()=>true,{detail=false}={}){
   const empty=()=>({embedding:null,objectEmbedding:null});
   if(!neural||Date.now()<modelRetryAt||!isCurrent())return Promise.resolve(empty());
   // Snapshot pixels before queueing: another capture may replace the visible
   // canvas while an earlier model download or inference is still finishing.
-  const rgba=sample(canvas,MODEL_SIZE),normalized=objectSample(rgba);
+  const rgba=sample(canvas,MODEL_SIZE),normalized=detail?null:objectSample(rgba);
   const rgbFor=pixels=>{
     const rgb=new Uint8Array(MODEL_SIZE*MODEL_SIZE*3);
     for(let i=0,j=0;i<pixels.length;i+=4){rgb[j++]=pixels[i];rgb[j++]=pixels[i+1];rgb[j++]=pixels[i+2];}
@@ -383,7 +419,7 @@ async function descriptorsFor(canvas,isCurrent=()=>true){
   });}catch(error){modelError=error.message;throw error;}
 }
 function displayShot(canvas) {
-  clearResults();discardShot();shotReady=true;
+  clearResults();discardShot({resetScope:false});shotReady=true;
   const shot=$('shot');shot.width=canvas.width;shot.height=canvas.height;shot.getContext('2d').drawImage(canvas,0,0);
   shot.hidden=false;$('frame-idle').hidden=true;$('stage').classList.add('review');$('shot-actions').hidden=false;
   $('main').dataset.view='review';
@@ -391,6 +427,7 @@ function displayShot(canvas) {
   status('capture-status','Foto pronta. Você pode recortar antes de analisar.');
 }
 async function analyze(canvas) {
+  const queryScope=$('query-detail')?.checked?'detail':'full';
   // Taking a snapshot first also allows the visible preview itself as input.
   const copy=frame(canvas,canvas.width,canvas.height,undefined,1600);
   displayShot(copy);const version=captureId;
@@ -402,8 +439,9 @@ async function analyze(canvas) {
     if(!await loadCatalog()){if(version===captureId)status('capture-status','Não foi possível atualizar o catálogo. Confira a conexão e tente Analisar foto novamente. A consulta por código continua disponível.');return;}
     if(version!==captureId)return;
     if(!baseReady||!references.length)throw Error('As referências visuais estão indisponíveis. Tente novamente ou consulte pelo código.');
-    const {embedding,objectEmbedding}=await descriptorsFor($('shot'),()=>version===captureId);if(version!==captureId)return;
-    const result=visualMatches(vector($('shot')),references,embedding,objectEmbedding);
+    const {embedding,objectEmbedding}=await descriptorsFor($('shot'),()=>version===captureId,{detail:queryScope==='detail'});if(version!==captureId)return;
+    if(queryScope==='detail'&&!embedding)throw Error('O modelo visual não está disponível para comparar este detalhe. Tente novamente ou consulte pelo código e pelas medidas.');
+    const result=visualMatches(vector($('shot')),references,embedding,objectEmbedding,{scope:queryScope});
     applyResult(result);
     if(testCase)testCase.elapsedMs=Math.round(performance.now()-started);
     status('capture-status',neural&&!embedding&&!objectEmbedding?(modelError||'Modelo indisponível neste aparelho.')+' Comparação limitada a forma e cor; confira o código.':'');
@@ -475,6 +513,7 @@ function openPart(code) {
 }
 function info(root,p,ref) {
   root.append(ref?photo(imageUrl(ref.id),'Referência de '+p.code):el('p','Foto individual pendente','hint'));
+  if(ref&&viewLabels[ref.angle])root.append(el('p',viewLabels[ref.angle]+(ref.scope==='detail'?' · comparação de detalhe, sem contorno completo':''),'hint'));
   root.append(el('h3',p.code,'code'),el('p',description(p)));
   const dl=el('dl','','details');
   const detail=(k,v)=>{const row=el('div');row.append(el('dt',k),el('dd',v||missing));dl.append(row);};
@@ -662,7 +701,8 @@ function editPart(force){
   const list=$('admin-refs');list.replaceChildren();
   for(const ref of indexed.get(code)||[]){
     const row=el('div','','ref-row');
-    row.append(photo(imageUrl(ref.id),'Referência de '+code),el('span',ref.proof));
+    const angle=viewLabels[ref.angle]||'Ângulo não classificado';
+    row.append(photo(imageUrl(ref.id),'Referência de '+code+' · '+angle),el('span',angle+(ref.scope==='detail'?' · comparação de detalhe':'')+' · '+ref.proof));
     const edit=el('details');edit.append(el('summary','Corrigir associação'));
     const target=el('input');target.value=code;target.setAttribute('list','codes');target.setAttribute('aria-label','Código correto da foto');
     edit.append(target,button('Salvar código correto',()=>saveAdmin('referencias',{id:ref.id,code:normal(target.value),active:true,revision:ref.revision}),'button secondary'),
@@ -755,17 +795,14 @@ for(const key of dimensionKeys)$('filter-'+key).oninput=renderMatches;
 $('refresh-kits').onclick=()=>{if(selected)void showKits(selected,true);};
 $('back-candidates').onclick=()=>{++queryId;selected='';kitData=null;$('kit-panel').hidden=true;$('main').dataset.view='result';$('candidates').hidden=false;reveal('results-title');};
 if(admin){
+  $('register-part').onclick=()=>openRegistration();$('manage-scanner').onclick=openManagement;
+  $('register-current').onclick=()=>openRegistration(adminCode);
   $('admin-code').oninput=()=>editPart(false);$('save-spec').onclick=saveSpec;$('kit-sources').onclick=sourceGallery;
   $('new-ref').onchange=async e=>{
     const file=e.target.files[0];clearDraftPhoto();const version=refVersion;if(!file)return;
     try{const canvas=await fileCanvas(file);if(version===refVersion)await prepareRef(canvas);}catch(err){if(version===refVersion)status('admin-status',err.message);}
   };
-  $('validate-shot').onclick=async()=>{
-    const shot=$('shot'),copy=frame(shot,shot.width,shot.height);const code=normal($('admin-code').value)||options[0]?.code||'';
-    tab('admin');$('admin-code').value=code;editPart(true);
-    if(!parts.has(code)){pendingReview=copy;status('admin-status','Escolha o código correto para validar esta foto.');$('admin-code').focus();return;}
-    try{await prepareRef(copy);$('ref-preview').scrollIntoView({block:'center'});}catch(e){status('admin-status',e.message);}
-  };
+  $('validate-shot').onclick=()=>openRegistration(normal($('admin-code').value)||options[0]?.code||'');
   $('save-ref').onclick=()=>{if(refDraft)void saveAdmin('referencias',{...refDraft,code:adminCode,active:true,revision:0});};
   $('record-test').onclick=recordTest;$('export-tests').onclick=exportTests;
 }

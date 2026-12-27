@@ -162,7 +162,7 @@ function representationMatches(vector,references,query,{object=false}={}) {
     // vaguely similar generic ImageNet feature over a visibly different part.
     if(hasShape&&neural!=null&&shape>.34&&neural>.025)continue;
     const rank=distance+(query&&!learned ? .07 : 0);
-    const row={code:ref.code,id:ref.id,distance:rank,evidence:neural==null?'shape':hasShape?'neural+shape':'neural',
+    const row={code:ref.code,id:ref.id,angle:ref.angle||'unclassified',scope:ref.scope||'full',distance:rank,evidence:neural==null?'shape':hasShape?'neural+shape':'neural',
       sharedCodes:Array.isArray(ref.sharedCodes)?ref.sharedCodes:[],
       uncertain:!hasShape||shape>.25||Array.isArray(ref.sharedCodes)&&ref.sharedCodes.length>1};
     if(!best.has(ref.code)||rank<best.get(ref.code).distance)best.set(ref.code,row);
@@ -175,7 +175,19 @@ function representationMatches(vector,references,query,{object=false}={}) {
   return {state:ambiguous?'ambiguous':'suggested',matches};
 }
 
-export function visualMatches(vector,references,embedding=null,objectEmbedding=null) {
+export function visualMatches(vector,references,embedding=null,objectEmbedding=null,{scope='full'}={}) {
+  const detail=ref=>ref.scope==='detail'||ref.angle==='detail'||ref.angle==='extra';
+  if(scope==='detail'){
+    // An interior crop has no comparable whole-piece silhouette or physical
+    // size. Compare only explicitly labelled detail views, with neural evidence.
+    const details=(references||[]).filter(detail).map(ref=>({...ref,vector:null,objectEmbedding:null,scope:'detail'}));
+    const result=representationMatches(null,details,decodedEmbedding(embedding));
+    return {...result,state:result.matches.length?'ambiguous':'unknown'};
+  }
+  if(scope!=='full')return {state:'unknown',matches:[]};
+  // Legacy individual references stay usable without inventing an angle.
+  // Detail/extra images cannot win a normal full-piece identification.
+  references=(references||[]).filter(ref=>!detail(ref));
   const raw=representationMatches(vector,references,decodedEmbedding(embedding));
   const objectQuery=decodedEmbedding(objectEmbedding);
   if(raw.state==='unknown'||!objectQuery||!references?.some(ref=>validEmbedding(ref.objectEmbedding)))return raw;

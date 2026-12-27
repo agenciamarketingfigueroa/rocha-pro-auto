@@ -1,4 +1,4 @@
-import {readFile,writeFile,mkdir,copyFile,readdir,unlink} from 'node:fs/promises';
+import {readFile,writeFile,mkdir,copyFile,readdir,unlink,stat} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
@@ -98,9 +98,16 @@ export async function prepareScanner(kits,destination) {
   for (const q of [...quotes].sort((a,b)=>a.data.localeCompare(b.data))) {
     descriptive[supplierCode(q.codigo)]={description:q.descricao,unit:q.unidade};
   }
-  await writeFile(path.join(destination,'scanner-index.json'),JSON.stringify({neural,quotes:descriptive,
+  const quarantine=[rocha,local,pilot].flatMap(manifest=>(manifest.references||[]).filter(ref=>ref.quarantined).map(ref=>({
+    codes:ref.sharedCodes?.length?ref.sharedCodes:[ref.code],reason:ref.quarantined.reason||'Associação documental em quarentena; confirmar fisicamente.'
+  })));
+  const imageSizes=await Promise.all(references.map(ref=>stat(path.join(photoDir,ref.id+'.jpg')).then(file=>file.size)));
+  const storage={imageCount:references.length,imageBytes:imageSizes.reduce((sum,size)=>sum+size,0),
+    referenceMetadataBytes:Buffer.byteLength(JSON.stringify(references),'utf8'),measuredAt:new Date().toISOString(),
+    location:'assets',note:'Acervo importado em assets privados; não faz parte do banco SQLite de fotos cadastradas.'};
+  await writeFile(path.join(destination,'scanner-index.json'),JSON.stringify({neural,quotes:descriptive,quarantine,storage,
     catalogParts:rocha.catalogParts||[],catalogCoverage:rocha.report||null,
     specs:{...(rocha.specs||{}),...(pilot.specs||{}),...(local.specs||{})},families:mergeScannerFamilies([...(pilot.families||[]),...(rocha.families||[]),...(local.families||[])]),references}));
-  for (const file of ['scanner-client.mjs','scanner-live.mjs','scanner-object.mjs','scanner-vision.mjs','scanner-embedding.mjs','scanner-planning.mjs','scanner-runtime.mjs','scanner-hybrid.mjs','scanner-workbench.mjs','scanner.css','purchase-history-client.mjs'])
+  for (const file of ['scanner-client.mjs','scanner-live.mjs','scanner-object.mjs','scanner-vision.mjs','scanner-embedding.mjs','scanner-planning.mjs','scanner-runtime.mjs','scanner-hybrid.mjs','scanner-workbench.mjs','scanner-views.mjs','scanner-registration.mjs','scanner-registration.css','scanner-management.mjs','scanner-management.css','scanner.css','purchase-history-client.mjs'])
     await copyFile(path.join(root,'interno/src',file),path.join(uiDir,file));
 }
