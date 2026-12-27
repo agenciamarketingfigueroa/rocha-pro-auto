@@ -74,7 +74,10 @@ export function mergedReferences(seeds,records,codes) {
       const seed=refs.get(row.id);
       // Reviews keep their code, revision and retirement status, while a rebuilt
       // catalog supplies the current descriptors. Removed seeds stay dormant.
-      if(seed)refs.set(row.id,{...seed,...row,vector:seed.vector,embedding:seed.embedding,objectEmbedding:seed.objectEmbedding});
+      if(seed)refs.set(row.id,{...seed,...row,vector:seed.vector,embedding:seed.embedding,objectEmbedding:seed.objectEmbedding,
+        // A reassignment outside the documented visual family must not keep
+        // suggesting the original, now unrelated source codes.
+        sharedCodes:seed.sharedCodes?.includes(row.code)?seed.sharedCodes:undefined});
     } else refs.set(row.id,row);
   }
   return [...refs.values()].filter(ref=>ref.active&&codes.has(ref.code));

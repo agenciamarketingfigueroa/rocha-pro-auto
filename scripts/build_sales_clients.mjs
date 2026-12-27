@@ -5,7 +5,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 
 const root=new URL('../',import.meta.url);
-const read=path=>readFile(new URL(path,root),'utf8');
+const read=async path=>(await readFile(new URL(path,root),'utf8')).replace(/\r\n/g,'\n');
 const unexport=source=>source.replace(/^export /gm,'');
 
 export async function salesClientModule() {

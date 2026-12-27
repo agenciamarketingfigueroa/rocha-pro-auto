@@ -1,4 +1,5 @@
-import {compositionParts, parsePart, supplierCode, validCode, validItem} from './purchase-core.mjs';
+import {compositionParts, parsePart, validCode, validItem} from './purchase-core.mjs';
+export {planAssembly} from './scanner-planning.mjs';
 import {kitPhotoIndex} from './kit-photos.mjs';
 import {dispatchInventory} from './dispatch-tv.mjs';
 
@@ -71,7 +72,9 @@ export function scannerCatalog(html, productData={}) {
 
 export function totalsForCode(lines,code) {
   const totals=new Map();
-  for (const line of lines.filter(p=>p.code===code)) {
+  const selected=lines.filter(p=>p.code===code);
+  if(!selected.length)return null;
+  for (const line of selected) {
     if (!validItem(line)) return null;
     totals.set(line.unit,(totals.get(line.unit)||0)+line.quantity);
   }
@@ -93,35 +96,22 @@ export function prioritizeKits(kits,code,snapshot,turnover) {
     || (a.quantity??Infinity)-(b.quantity??Infinity) || (b.sold??0)-(a.sold??0) || a.sku.localeCompare(b.sku));
 }
 
-// Future planning only. Each request reserves from one working copy, in caller
-// priority order. A missing count or incomplete BOM blocks that kit.
-export function planAssembly(requests,available) {
-  const stock=new Map();
-  const key=p=>JSON.stringify([supplierCode(p.code),p.unit,p.supplier||'']);
-  for (const part of available) {
-    if (!validCode(part.code) || !['PC','PAR','KIT'].includes(part.unit) || !Number.isSafeInteger(part.quantity) || part.quantity<0 || stock.has(key(part)))
-      throw new Error('Saldo avulso inválido ou repetido.');
-    stock.set(key(part),part.quantity);
-  }
-  return requests.map(({sku,lines,wanted})=>{
-    if (!Number.isSafeInteger(wanted)||wanted<1) throw new Error('Quantidade de kits inválida.');
-    const needed=new Map();
-    if (!lines.length || !lines.every(validItem)) return {sku,buildable:null,missing:[],unverified:true};
-    for (const part of lines) {
-      const id=key(part), total=(needed.get(id)?.quantity||0)+part.quantity;
-      if (!Number.isSafeInteger(total*wanted)) throw new Error('Quantidade fora de alcance.');
-      needed.set(id,{code:part.code,unit:part.unit,supplier:part.supplier||'',quantity:total});
-    }
-    const missing=[];
-    let buildable=wanted, unverified=false;
-    for (const [id,part] of needed) {
-      const count=stock.get(id);
-      if (count===undefined) unverified=true;
-      else buildable=Math.min(buildable,Math.floor(count/part.quantity));
-      if (count===undefined || count<wanted*part.quantity)
-        missing.push({...part,quantity:count===undefined?null:wanted*part.quantity-count});
-    }
-    if (!unverified) for (const [id,part] of needed) stock.set(id,stock.get(id)-buildable*part.quantity);
-    return {sku,buildable:unverified?null:buildable,missing,unverified};
+
+// Missing dimensions are unknown fields, not assertions that every part needs
+// all three measurements. The queue is a review aid, never generated evidence.
+export function catalogCoverage(parts,references,byPart=new Map()) {
+  const counts=new Map();
+  for(const ref of references)counts.set(ref.code,(counts.get(ref.code)||0)+1);
+  const rows=parts.map(part=>{
+    const spec=part.spec||{},dimensions=spec.dimensions||{};
+    const gaps={photo:!counts.has(part.code),dimensions:['inner','outer','length'].filter(key=>!Number.isFinite(dimensions[key]?.value)),
+      material:!(spec.material||part.material),description:!(spec.description||part.description),originalCode:!part.originalCode};
+    const searchText=[part.code,spec.description,part.description,spec.material,part.material,part.application,part.brand,part.originalCode,
+      spec.features,spec.supplier,...(part.suppliers||[]),...Object.values(dimensions).map(d=>d.value)].filter(Boolean).join(' ').toLocaleLowerCase('pt-BR');
+    return {...part,referenceCount:counts.get(part.code)||0,kitCount:(byPart.get(part.code)||[]).length,gaps,searchText};
   });
+  return {parts:rows,coverage:{codes:rows.length,references:references.length,withPhoto:rows.filter(p=>!p.gaps.photo).length,
+    withoutPhoto:rows.filter(p=>p.gaps.photo).length,withoutMeasures:rows.filter(p=>p.gaps.dimensions.length===3).length,
+    withoutMaterial:rows.filter(p=>p.gaps.material).length,withoutDescription:rows.filter(p=>p.gaps.description).length,
+    withoutOriginalCode:rows.filter(p=>p.gaps.originalCode).length}};
 }

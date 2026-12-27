@@ -2,6 +2,7 @@ import {supabaseRpc} from './supabase-server.mjs';
 import {getSupabaseToken} from './supabase-session.mjs';
 import {dayInSaoPaulo,shiftDay} from './sales-core.mjs';
 import {supabaseStockData} from './stock-data.mjs';
+import {boundedScannerRead} from './scanner-read.mjs';
 
 async function turnover(env) {
   if (env.SALES_SOURCE!=='supabase' || !env.SUPABASE_READER_TOKEN) return null;
@@ -21,10 +22,15 @@ async function turnover(env) {
   } catch { return null; }
 }
 
-export async function scannerStock(env,identity) {
-  if (env.SALES_SOURCE==='supabase' && env.AUTH_SESSION_STORE==='durable') {
-    try { env={...env,SUPABASE_READER_TOKEN:await getSupabaseToken(env,identity.sid,identity.sub)}; }
-    catch { return [{mode:'error',stock:null,stockAsOf:null},null]; }
-  }
-  return Promise.all([supabaseStockData(env),turnover(env)]);
+export async function scannerStock(env,identity,{timeoutMs=10000,stockRead=supabaseStockData,turnoverRead=turnover}={}) {
+  let stock={mode:'error',stock:null,stockAsOf:null,message:'Estoque temporariamente indisponível. Atualize o saldo para tentar novamente.'},sold=null;
+  await boundedScannerRead(async()=>{
+    if (env.SALES_SOURCE==='supabase' && env.AUTH_SESSION_STORE==='durable') {
+      env={...env,SUPABASE_READER_TOKEN:await getSupabaseToken(env,identity.sid,identity.sub)};
+    }
+    await Promise.all([stockRead(env).then(value=>{stock=value;}),turnoverRead(env).then(value=>{sold=value;})]);
+  },timeoutMs,null);
+  // Turnover is optional. A slow sales read must not discard a stock snapshot
+  // that completed in time. No reply object is mutated after this return.
+  return [stock,sold];
 }

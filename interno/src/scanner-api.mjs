@@ -1,8 +1,9 @@
 import {validEmbedding} from './scanner-vision.mjs';
 import {limitedJson} from './scanner-api-body.mjs';
 import {purchasesForPart} from './purchase-history.mjs';
-import {scannerCatalog,prioritizeKits} from './scanner-catalog.mjs';
+import {scannerCatalog,prioritizeKits,catalogCoverage} from './scanner-catalog.mjs';
 import {scannerStock} from './scanner-stock.mjs';
+import {boundedScannerRead} from './scanner-read.mjs';
 import {referenceId,validVector,validSpecs,mergedReferences} from './scanner-store.mjs';
 
 const asset=(env,path)=>env.PRIVATE_ASSETS.fetch(new Request('https://assets.internal/'+path));
@@ -13,16 +14,20 @@ const store=env=>{
 async function registry(stub) {
   if (!stub) return null;
   try {
-    const response=await stub.fetch(new Request('https://scanner.internal/registry'));
-    if (response.ok) return await response.json();
+    return await boundedScannerRead(async()=>{
+      const response=await stub.fetch(new Request('https://scanner.internal/registry'));
+      return response.ok?await response.json():null;
+    });
   } catch {}
   return null;
 }
 async function readCatalog(env) {
-  const [source,index]=await Promise.all([asset(env,'expedicao.html'),asset(env,'scanner-index.json')]);
-  if (!source.ok || !index.ok) throw Error('CATALOG_UNAVAILABLE');
-  const data=await index.json();
-  return {data,...scannerCatalog(await source.text(),data)};
+  return boundedScannerRead(async()=>{
+    const [source,index]=await Promise.all([asset(env,'expedicao.html'),asset(env,'scanner-index.json')]);
+    if (!source.ok || !index.ok) throw Error('CATALOG_UNAVAILABLE');
+    const [data,html]=await Promise.all([index.json(),source.text()]);
+    return {data,...scannerCatalog(html,data)};
+  });
 }
 export async function scannerApi(request,env,identity,headers,sameOrigin) {
   const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:headers('application/json; charset=utf-8')});
@@ -37,8 +42,8 @@ export async function scannerApi(request,env,identity,headers,sameOrigin) {
       const id=path.slice(6),stub=store(env);
       if(!referenceId.test(id))return json({error:'Foto indisponível.'},404);
       if(!stub)return json({error:'Base de referências indisponível.'},503);
-      let image=await stub.fetch(new Request('https://scanner.internal/image?id='+id));
-      if(image.status===204 && id.startsWith('seed-'))image=await asset(env,'scanner-fotos/'+id+'.jpg');
+      let image=await boundedScannerRead(()=>stub.fetch(new Request('https://scanner.internal/image?id='+id)));
+      if(image.status===204 && id.startsWith('seed-'))image=await boundedScannerRead(()=>asset(env,'scanner-fotos/'+id+'.jpg'));
       if(!image.ok)return json({error:'Foto indisponível.'},image.status===404?404:503);
       return new Response(image.body,{headers:headers('image/jpeg')});
     }
@@ -54,19 +59,21 @@ export async function scannerApi(request,env,identity,headers,sameOrigin) {
       if (!codes.has(code)) return json({error:'Código ausente no catálogo.'},404);
       if(url.searchParams.get('resumo')==='1')
         return json({kits:(byPart.get(code)||[]).map(({sku,name})=>({sku,name}))});
-      const [[stock,sold],history]=await Promise.all([scannerStock(env,identity),purchasesForPart(env,code)]);
-      return json({...history,kits:prioritizeKits(byPart.get(code)||[],code,stock,sold).map(({photos,...kit})=>kit),mode:stock.mode,stockAsOf:stock.stockAsOf,
+      const [[stock,sold],history]=await Promise.all([scannerStock(env,identity),
+        boundedScannerRead(()=>purchasesForPart(env,code),10000,{purchases:[],historyAvailable:false})]);
+      return json({...history,kits:prioritizeKits(byPart.get(code)||[],code,stock,sold),mode:stock.mode,stockAsOf:stock.stockAsOf,stockMessage:stock.message||'',
         stale:!!stock.stockAsOf && Date.now()-Date.parse(stock.stockAsOf)>30*60*1000});
     }
     const stub=store(env), records=await registry(stub);
-    const refs=records?mergedReferences(data.references,records,codes):[];
+    const refs=records?mergedReferences(data.references||[],records,codes):[];
     if (path==='catalogo') {
       const specs=new Map(Object.entries(data.specs||{}));
       for (const row of records||[]) if (row.kind==='spec') {
         const {reviewer,kind,...spec}=row;specs.set(row.code,spec);
       }
-      return json({available:records!==null,neural:data.neural===true, parts:parts.map(part=>({...part,spec:specs.get(part.code)||{},
-        variants:(data.families||[]).find(f=>f.includes(part.code))?.filter(c=>c!==part.code&&codes.has(c))||[]})),
+      const enriched=catalogCoverage(parts.map(part=>({...part,spec:specs.get(part.code)||{},
+        variants:(data.families||[]).find(f=>f.includes(part.code))?.filter(c=>c!==part.code&&codes.has(c))||[]})),refs,byPart);
+      return json({available:records!==null,neural:data.neural===true,...enriched,
         references:refs.map(({id,code,vector,embedding,objectEmbedding,proof,revision,sharedCodes})=>({id,code,vector,embedding,objectEmbedding:objectEmbedding||null,proof,revision,...(sharedCodes?.length?{sharedCodes}:{})}))});
     }
     if (!records) return json({error:'Base de referências indisponível.'},503);
@@ -85,11 +92,11 @@ export async function scannerApi(request,env,identity,headers,sameOrigin) {
     } else {
       const old=refs.find(ref=>ref.id===body.id);
       if (!referenceId.test(body.id)||typeof body.active!=='boolean' || (!old && (body.id.startsWith('seed-')||!body.active)) ||
-          (!old && (!validVector(body.vector)||typeof body.photo!=='string'||(body.embedding!=null&&!validEmbedding(body.embedding))||(body.objectEmbedding!=null&&!validEmbedding(body.objectEmbedding)))) || (old && body.photo!=null))
+          (!old && (!(validVector(body.vector)||body.vector==null&&validEmbedding(body.embedding))||typeof body.photo!=='string'||(body.embedding!=null&&!validEmbedding(body.embedding))||(body.objectEmbedding!=null&&!validEmbedding(body.objectEmbedding)))) || (old && body.photo!=null))
         return json({error:'Referência inválida. Selecione a foto e confira a associação.'},400);
       if (!old) photo=body.photo;
       key='ref:'+body.id;
-      entry={kind:'ref',...common,id:body.id,active:body.active,vector:old?.vector||body.vector,embedding:old?.embedding??body.embedding??null,
+      entry={kind:'ref',...common,id:body.id,active:body.active,vector:old?old.vector??null:body.vector??null,embedding:old?.embedding??body.embedding??null,
         objectEmbedding:old?(old.objectEmbedding??null):(body.objectEmbedding??null)};
     }
     const result=await stub.fetch(new Request('https://scanner.internal/save',{method:'POST',body:JSON.stringify({key,entry,base:body.revision,photo})}));

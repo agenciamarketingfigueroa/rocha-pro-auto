@@ -26,6 +26,8 @@ export function mergeScannerFamilies(groups) {
   return merged;
 }
 
+export const activeScannerReferences=manifest=>(manifest.references||[]).filter(ref=>!ref.quarantined);
+
 export async function reviewedVectors(entries,kits,output,{exposure=1}={}) {
   const neural=await hasScannerModel();
   const jobs=entries.map(entry=>{
@@ -76,7 +78,7 @@ export async function prepareScanner(kits,destination) {
   // Supplier photographs have a documented individual-code association and do
   // not have to be cropped from a kit. Their original provenance stays private.
   for(const [manifest,folder] of [[rocha,'scanner-rocha-fotos'],[local,'scanner-local-fotos']]){
-    for(const ref of manifest.references||[]){
+    for(const ref of activeScannerReferences(manifest)){
       if(!/^seed-[a-f0-9]{24}$/.test(ref.id)||(!ref.vector&&!ref.embedding))throw Error('Reimporte a referência individual conferida.');
       if(references.some(item=>item.id===ref.id))continue;
       await copyFile(path.join(root,'private',folder,ref.id+'.jpg'),path.join(photoDir,ref.id+'.jpg'));
@@ -99,6 +101,6 @@ export async function prepareScanner(kits,destination) {
   await writeFile(path.join(destination,'scanner-index.json'),JSON.stringify({neural,quotes:descriptive,
     catalogParts:rocha.catalogParts||[],catalogCoverage:rocha.report||null,
     specs:{...(rocha.specs||{}),...(pilot.specs||{}),...(local.specs||{})},families:mergeScannerFamilies([...(pilot.families||[]),...(rocha.families||[]),...(local.families||[])]),references}));
-  for (const file of ['scanner-client.mjs','scanner-live.mjs','scanner-object.mjs','scanner-vision.mjs','scanner-embedding.mjs','scanner.css','purchase-history-client.mjs'])
+  for (const file of ['scanner-client.mjs','scanner-live.mjs','scanner-object.mjs','scanner-vision.mjs','scanner-embedding.mjs','scanner-planning.mjs','scanner-runtime.mjs','scanner-hybrid.mjs','scanner-workbench.mjs','scanner.css','purchase-history-client.mjs'])
     await copyFile(path.join(root,'interno/src',file),path.join(uiDir,file));
 }

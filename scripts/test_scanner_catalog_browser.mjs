@@ -71,6 +71,7 @@ try{
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.screenshot({path:resolve(folder,'mobile-idle.png'),fullPage:true});
   await page.locator('#scanner-tools>summary').click();await page.locator('#upload').setInputFiles(image);
+  await page.locator('#analyze-shot').waitFor({state:'visible'});await page.locator('#analyze-shot').click();
   await page.waitForFunction(()=>!document.getElementById('candidates').hidden&&document.getElementById('matches').children.length>0,null,{timeout:90000});
   const codes=await page.locator('#matches .candidate-details .code').allTextContents();assert(codes.includes(source.code),'enrolled image code must appear among the possibilities');
   assert.equal(await page.locator('#capture-status').innerText(),'','neural embedding must be available in the local browser');
@@ -88,6 +89,14 @@ try{
   const summary=await context.request.get(origin+'/api/scanner/kits?codigo='+encodeURIComponent(source.code)+'&resumo=1');
   assert.equal(summary.status(),200);const basic=await summary.json();assert(basic.kits.length>0);assert.deepEqual(Object.keys(basic),['kits']);
   assert(basic.kits.every(kit=>Object.keys(kit).every(key=>['sku','name'].includes(key))));
+  await result.locator('.confirm-part').click();await page.waitForFunction(()=>!document.getElementById('kit-panel').hidden&&!document.getElementById('kit-note').textContent.includes('Consultando'));
+  assert.match(await page.locator('#kit-title').innerText(),new RegExp(source.code));
+  const complete=await context.request.get(origin+'/api/scanner/kits?codigo='+encodeURIComponent(source.code));
+  assert.equal(complete.status(),200);const kitDetail=await complete.json();assert.equal(kitDetail.kits.length,basic.kits.length);
+  assert(kitDetail.kits.every(kit=>Array.isArray(kit.lines)&&Array.isArray(kit.photos)&&kit.used?.length));
+  assert(['live','unavailable','error','empty','not-configured'].includes(kitDetail.mode)||typeof kitDetail.mode==='string');
+  assert.equal(await page.locator('#assembly>details').count(),1);
+  await page.screenshot({path:resolve(folder,'mobile-confirmed-kits.png'),fullPage:true});
   assert.deepEqual(errors,[]);assert.deepEqual(writes,[],'recognition and catalog views must not save photos or registry records');
   console.log(JSON.stringify({references:catalog.references.length,codes:catalog.parts.length,sharedReferences:expectedShared.length,neuralOnly:neuralOnly.length,
     allNeuralOnlyPhotosDecoded:true,normalizedReferences:normalized.length,localEmbedding:true,sourceCode:source.code,basicKits:basic.kits.length,privateEndpoints:true,writes:0,screenshots:folder},null,2));

@@ -28,3 +28,19 @@ test('máscara fica dentro do recorte e participa da identidade da referência',
   const after=(await reviewedJobs([{...entry,exclusions:[[.6,.6,.65,.7]]}],kits,{read:async()=>raw}))[0];
   assert.notEqual(before.id,after.id);
 });
+
+test('a byte-identical gallery outside declared kits is quarantined when code, supplier or composition differs',async()=>{
+  for(const extra of [kit('KIT10554','PN11119','kit554-05.webp'),{...kit('KIT10115','0912','kit115-05.webp'),composicao:''},
+    {...kit('KIT10555','0912','kit555-05.webp'),composicao:'PAUSE: 0912: 2 PC'}]){
+    const [job]=await reviewedJobs([entry],[...kits,extra],{read:async()=>raw});
+    assert(job.quarantined);assert.equal(job.quarantined.conflicts[0].kit,extra.codigo);
+  }
+});
+
+test('an unrelated different source photo does not quarantine a valid shared family',async()=>{
+  const [job]=await reviewedJobs([entry],[...kits,kit('KIT10554','PN11119','kit554-05.webp')],
+    {read:async file=>file.includes('kit554')?Buffer.from('other part original'):raw});
+  assert.equal(job.quarantined,null);
+  const [explicit]=await reviewedJobs([{...entry,quarantined:{reason:'Conferência física pendente'}}],kits,{read:async()=>raw});
+  assert.equal(explicit.quarantined.reason,'Conferência física pendente');
+});

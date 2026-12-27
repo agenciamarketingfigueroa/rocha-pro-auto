@@ -37,6 +37,13 @@ export function validateReviewedEntry(entry,kits){
 }
 
 export async function reviewedJobs(entries,kits,{read=file=>readFile(path.join(root,file))}={}){
+  // Check every kit using byte-identical originals, not just the kits named by
+  // a proposed family. Reused commercial galleries are not component evidence.
+  const hashes=new Map();
+  for(const kit of kits)for(const file of kit.imagens||[]){
+    if(typeof file!=='string'||!/^private\/fotos\/[a-z0-9][a-z0-9._-]*\.webp$/i.test(file))continue;
+    if(!hashes.has(file))hashes.set(file,sha(await read(file)));
+  }
   const jobs=[];
   for(const entry of entries){
     const checked=validateReviewedEntry(entry,kits),raw=await read(checked.source);
@@ -52,7 +59,18 @@ export async function reviewedJobs(entries,kits,{read=file=>readFile(path.join(r
     }
     const id='seed-'+sha(JSON.stringify(['reviewed-crop-v1',entry.sha256,entry.box,checked.exclusions,entry.codes])).slice(0,24);
     if(jobs.some(job=>job.id===id))throw Error('Recorte conferido repetido.');
-    jobs.push({id,entry,raw,source:checked.source,exclusions:checked.exclusions});
+    const expectedSuppliers=new Set(checked.kits.map(kit=>catalogLines(kit.composicao)[0].supplier||'')),conflicts=[];
+    for(const kit of kits){
+      if(!(kit.imagens||[]).some(file=>hashes.get(file)===entry.sha256))continue;
+      const lines=catalogLines(kit.composicao),line=lines[0];
+      if(lines.length!==1||!line.code||line.unit!=='PC'||!line.quantity)
+        conflicts.push({kit:kit.codigo,reason:'Composição sem associação individual inequívoca.'});
+      else if(!entry.codes.includes(line.code)||!expectedSuppliers.has(line.supplier||''))
+        conflicts.push({kit:kit.codigo,code:line.code,supplier:line.supplier||'',reason:'A mesma foto está associada a outra referência ou fornecedor.'});
+    }
+    const quarantined=entry.quarantined|| (conflicts.length?{
+      reason:'Galeria idêntica em kits com códigos, fornecedores ou composição divergentes. Requer conferência física e nova foto individual.',conflicts}:null);
+    jobs.push({id,entry,raw,source:checked.source,exclusions:checked.exclusions,quarantined});
   }
   return jobs;
 }
@@ -68,11 +86,19 @@ export async function importReviewedViews(input=path.join(root,'private/scanner-
   const {chromium}=require(process.env.ROCHA_PLAYWRIGHT_PATH||path.join(root,'.tmp/sales-test-tools/node_modules/playwright'));
   const browser=await chromium.launch({headless:true,executablePath:process.env.ROCHA_CHROME_PATH||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'});
   const references=[],out=path.join(root,'private/scanner-local-fotos');
+  let previous=[];
+  try{previous=JSON.parse(await readFile(path.join(root,'private/scanner-local-views.json'),'utf8')).references||[];}catch(error){if(error.code!=='ENOENT')throw error;}
   await mkdir(out,{recursive:true});
   try{
     const page=await browser.newPage();await page.setContent('<!doctype html><title>Reviewed local scanner views</title>');
     await page.route(/^https?:\/\//,route=>route.abort());
     for(const job of jobs){
+      if(job.quarantined){
+        const existing=previous.find(ref=>ref.id===job.id);
+        references.push({...existing,id:job.id,code:job.entry.codes[0],proof:job.entry.proof,sharedCodes:job.entry.codes.length>1?job.entry.codes:[],quarantined:job.quarantined,
+          source:{kits:job.entry.kits,file:job.source,sha256:job.entry.sha256,box:job.entry.box,exclusions:job.exclusions,preprocess:'reviewed-crop-v1'}});
+        continue;
+      }
       const sample=await page.evaluate(async({encoded,box,exclusions,size})=>{
         const image=new Image();image.src='data:image/webp;base64,'+encoded;await image.decode();
         const [left,top,right,bottom]=box.map((v,i)=>Math.round(v*(i%2?image.naturalHeight:image.naturalWidth)));
@@ -105,13 +131,16 @@ export async function importReviewedViews(input=path.join(root,'private/scanner-
         source:{kits:job.entry.kits,file:job.source,sha256:job.entry.sha256,box:job.entry.box,exclusions:job.exclusions,preprocess:'reviewed-crop-v1'}});
     }
   }finally{await browser.close();}
-  const families=[...new Map(references.filter(ref=>ref.sharedCodes.length>1).map(ref=>[JSON.stringify([...ref.sharedCodes].sort()),ref.sharedCodes])).values()];
-  const report={referenceCount:references.length,indexedCodes:new Set(references.flatMap(ref=>ref.sharedCodes.length?ref.sharedCodes:[ref.code])).size,
-    shapeReferences:references.filter(ref=>ref.vector).length,neuralOnly:references.filter(ref=>!ref.vector).map(ref=>ref.id),sharedFamilies:families,
+  const active=references.filter(ref=>!ref.quarantined);
+  const families=[...new Map(active.filter(ref=>ref.sharedCodes.length>1).map(ref=>[JSON.stringify([...ref.sharedCodes].sort()),ref.sharedCodes])).values()];
+  const report={referenceCount:active.length,indexedCodes:new Set(active.flatMap(ref=>ref.sharedCodes.length?ref.sharedCodes:[ref.code])).size,
+    shapeReferences:active.filter(ref=>ref.vector).length,neuralOnly:active.filter(ref=>!ref.vector).map(ref=>ref.id),sharedFamilies:families,
+    quarantined:references.filter(ref=>ref.quarantined).map(({id,source,quarantined})=>({id,source,...quarantined})),
     reservedEvaluation:manifest.reservedEvaluation||[]};
   const result={version:1,source:'Vistas locais conferidas',families,references,report};
   await writeFile(path.join(root,'private/scanner-local-views.json'),JSON.stringify(result));
   await writeFile(path.join(root,'private/scanner-local-views-relatorio.json'),JSON.stringify(report,null,2)+'\n');
+  await writeFile(path.join(root,'private/scanner-local-quarantine.json'),JSON.stringify(references.filter(ref=>ref.quarantined),null,2)+'\n');
   console.log(JSON.stringify(report));return result;
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))
