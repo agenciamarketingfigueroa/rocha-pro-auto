@@ -1,4 +1,4 @@
-import {scannerViews,emptyViewAngles,viewProgress,scopeForAngle} from './scanner-views.mjs';
+import {scannerViews,emptyViewAngles,viewProgress,canShowWholePiece,scopeForAngle} from './scanner-views.mjs';
 import {SAMPLE_SIZE,visualDescriptor,cleanReferenceJpeg} from './scanner-vision.mjs';
 import {deadline} from './scanner-runtime.mjs';
 const drawings={front:'<rect x="20" y="17" width="56" height="46" rx="6"/><circle cx="48" cy="40" r="13"/>',side:'<rect x="35" y="15" width="25" height="50" rx="4"/><path d="M35 28h25M35 52h25M14 40h12m-5-5 5 5-5 5m61-5H70m5-5-5 5 5 5"/>',oblique:'<path d="m25 29 35-14 20 18v29L45 76 25 58V29l20 18 35-14M45 47v29"/><ellipse cx="53" cy="31" rx="13" ry="8" transform="rotate(-22 53 31)"/>',detail:'<circle cx="42" cy="35" r="23"/><circle cx="42" cy="35" r="11"/><path d="m58 53 20 20M9 35h10m23-35v12m0 46v11M65 35h12"/>',extra:'<path d="M17 17h60v46H17zM24 52l14-15 10 10 10-17 13 22"/><circle cx="32" cy="29" r="5"/><path d="M77 9v20m-10-10h20"/>'};
@@ -17,10 +17,15 @@ export function createRegistration({root,api,getParts,getReferences,loadCatalog,
   let savedAngles=emptyViewAngles();
   const beforeNotApplicable=new Map();
   const reclassifications=new Map();
-  let dirty=false,saving=false,loading=false,decodingFile=false,operationId=null,pendingCode='',loadVersion=0,previewVersion=0;
+  let dirty=false,editedForm=false,saving=false,loading=false,decodingFile=false,operationId=null,pendingCode='',loadVersion=0,previewVersion=0;
   let stream=null,activeSlot='',working=null,cropping=false,cropStart=null,previousFocus=null,editingReference=null,personalRegistration=false;
   const action=(label,fn,cls='button secondary')=>{const b=node('button',label,cls);b.type='button';b.onclick=fn;return b;};
-  const changed=()=>{dirty=true;operationId=null;$('physical').checked=false;$('verified').checked=false;$('next').hidden=true;$('save').disabled=false;};
+  const canSaveScope=()=>reclassifications.size>0&&!editedForm;
+  const changed=(scopeOnly=false)=>{
+    dirty=true;editedForm||=!scopeOnly;operationId=null;
+    $('physical').checked=false;$('verified').checked=false;$('next').hidden=true;$('save').disabled=false;
+    $('save').textContent=canSaveScope()?'Salvar classificação das fotos':'Salvar ficha e fotos';
+  };
   const setBusy=busy=>{for(const n of root.querySelectorAll('input,button,select,textarea'))if(n.id!=='reg-close')n.disabled=busy;};
   function stopCamera(){++previewVersion;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('video').srcObject=null;$('video').hidden=true;$('snap').hidden=true;$('camera-open').hidden=false;}
   function resetCrop(){cropping=false;cropStart=null;$('crop-box').hidden=true;$('camera-stage').classList.remove('cropping');$('crop').textContent='Recortar';}
@@ -35,11 +40,11 @@ export function createRegistration({root,api,getParts,getReferences,loadCatalog,
       const state=current.status==='photo'?(draft?'Foto preparada · ainda não salva':'Foto salva'):current.status==='na'?(String(current.reason||'').trim().length<2?'Justifique para concluir':'Não se aplica'):view.required?'Pendente':'Opcional';title.append(node('p',state,'reg-view-status'));head.append(drawing,title);card.append(head,node('p',view.hint,'hint'));
       if(current.status==='photo'){
         const img=node('img','','reg-view-image');img.alt=view.label+' · '+code;img.src=draft?'data:image/jpeg;base64,'+draft.photo:refUrl(current.id);card.append(img);
-        const kind=view.scope==='full'&&current.wholePiece!==false?'Peça inteira · busca por peça':'Recorte parcial · comparação apenas como detalhe';
+        const kind=scopeForAngle(view.key,current.wholePiece)==='full'?'Peça inteira · busca por peça':'Recorte parcial · comparação apenas como detalhe';
         card.append(node('p',kind+(corrected?' · salve para aplicar':''),'reg-reference-info'));
       }
       const buttons=node('div','','reg-view-buttons');buttons.append(action(current.status==='photo'?'Refazer foto':'Fotografar',()=>startView(view.key,true)),action('Galeria',()=>startView(view.key,false)));
-      if(!draft&&view.scope==='full'&&current.status==='photo'&&!current.id.startsWith('seed-')){
+      if(!draft&&canShowWholePiece(view.key)&&current.status==='photo'&&!current.id.startsWith('seed-')){
         const ref=existing.find(item=>item.id===current.id);
         if(ref)buttons.append(action('Corrigir classificação',()=>void reviewView(view.key,ref)));
       }
@@ -78,7 +83,7 @@ export function createRegistration({root,api,getParts,getReferences,loadCatalog,
       if(data.available===false)throw Error('O cadastro está indisponível. Seu rascunho foi preservado. Tente novamente.');
       code=next;part=data.part||getParts().get(code);part={...part,spec:part.spec||{}};revision=data.views?.revision||0;specRevision=data.specRevision||0;
       angles=clone(data.views?.angles||emptyViewAngles());existing=data.references||getReferences().filter(ref=>ref.code===code);kitRecords=data.kits||[];photos.clear();reclassifications.clear();beforeNotApplicable.clear();operationId=null;dirty=false;pendingCode='';
-      savedAngles=clone(angles);
+      savedAngles=clone(angles);editedForm=false;$('save').textContent='Salvar ficha e fotos';
       $('code').value=code;$('discard-switch').hidden=true;$('editor').hidden=false;$('part-code').textContent=code;$('part-name').textContent=part.spec.description||part.description||'Descrição pendente';
       const warnings=data.quarantineWarnings||part.quarantineWarnings||[];$('warning').textContent=warnings.length?'Associação em conflito: '+warnings.join(' ')+' Confirme fisicamente o código; a galeria compartilhada não identifica a peça.':'';
       for(const key of ['description','supplier','material','features'])$(''+key).value=part.spec[key]||(key==='description'?part.description:key==='supplier'?part.suppliers?.join(' / '):key==='material'?part.material:'')||'';
@@ -103,7 +108,7 @@ export function createRegistration({root,api,getParts,getReferences,loadCatalog,
   function showCapture(slot){
     previousFocus=document.activeElement;closeCapture();activeSlot=slot;const view=scannerViews.find(v=>v.key===slot);if(!view)return;
     $('capture').hidden=false;$('capture-step').textContent=view.required?'VISTA '+(scannerViews.indexOf(view)+1)+' DE 4':'QUINTA FOTO · OPCIONAL';$('capture-title').textContent=view.label;
-    $('angle-guidance').innerHTML=illustration(slot);$('angle-tip').textContent=view.hint;$('camera-placeholder').hidden=false;$('whole-label').hidden=true;$('detail-note').hidden=view.scope==='full';$('use').hidden=true;$('crop').hidden=true;
+    $('angle-guidance').innerHTML=illustration(slot);$('angle-tip').textContent=view.hint;$('camera-placeholder').hidden=false;$('whole-label').hidden=true;$('detail-note').hidden=canShowWholePiece(slot);$('use').hidden=true;$('crop').hidden=true;
     $('capture').dataset.preview='false';$('camera-open').hidden=false;$('gallery').hidden=false;$('capture-title').focus({preventScroll:true});
   }
   function startView(slot,useCamera){showCapture(slot);if(useCamera)void openCamera();else $('upload').click();}
@@ -121,7 +126,7 @@ export function createRegistration({root,api,getParts,getReferences,loadCatalog,
   }
   function showPreview(canvas){
     stopCamera();working=frame(canvas,canvas.width,canvas.height,undefined,1600);const c=$('preview');c.width=working.width;c.height=working.height;c.getContext('2d').drawImage(working,0,0);
-    const ask=scopeForAngle(activeSlot)==='full';
+    const ask=canShowWholePiece(activeSlot);
     c.hidden=false;$('capture').dataset.preview='true';$('camera-placeholder').hidden=true;$('use').hidden=false;$('crop').hidden=!!editingReference;
     $('whole').checked=false;$('partial').checked=false;$('whole-label').hidden=!ask;$('use').disabled=ask;
     $('use').textContent=editingReference?'Aplicar classificação':'Usar esta foto';
@@ -160,8 +165,8 @@ export function createRegistration({root,api,getParts,getReferences,loadCatalog,
   }
   async function usePhoto(){
     if(!working||saving)return;
-    const raw=working,slot=activeSlot,version=previewVersion,wholePiece=scopeForAngle(slot)==='full'&&$('whole').checked,scope=scopeForAngle(slot,wholePiece),isCurrent=()=>version===previewVersion&&!root.hidden&&!$('capture').hidden;
-    if(scopeForAngle(slot)==='full'&&!wholePiece&&!$('partial').checked)return;
+    const raw=working,slot=activeSlot,version=previewVersion,wholePiece=canShowWholePiece(slot)&&$('whole').checked,scope=scopeForAngle(slot,wholePiece),isCurrent=()=>version===previewVersion&&!root.hidden&&!$('capture').hidden;
+    if(canShowWholePiece(slot)&&!wholePiece&&!$('partial').checked)return;
     const ref=editingReference;
     for(const b of $('capture').querySelectorAll('button,input'))if(b.id!=='reg-capture-close')b.disabled=true;
     $('capture-status').textContent='Preparando a referência no aparelho…';
@@ -175,7 +180,7 @@ export function createRegistration({root,api,getParts,getReferences,loadCatalog,
       if(ref){
         reclassifications.set(ref.id,{id:ref.id,angle:slot,revision:ref.revision,wholePiece,
           vector:descriptor,embedding,objectEmbedding:wholePiece?learned.objectEmbedding||null:null});
-        angles[slot]={status:'photo',id:ref.id,wholePiece};changed();renderViews();closeCapture();
+        angles[slot]={status:'photo',id:ref.id,wholePiece};changed(true);renderViews();closeCapture();
         status('Classificação preparada. Salve para atualizar a busca sem trocar a foto.');
         return;
       }
@@ -190,23 +195,25 @@ export function createRegistration({root,api,getParts,getReferences,loadCatalog,
   }
   async function save(event){
     event.preventDefault();if(!code||saving)return;
-    if(!$('save-form').reportValidity())return;
-    let spec;try{spec=readSpec();}catch(error){status(error.message);return;}
+    const scopeOnly=canSaveScope();
+    if(!scopeOnly&&!$('save-form').reportValidity())return;
+    let spec={dimensions:{}};
+    if(!scopeOnly)try{spec=readSpec();}catch(error){status(error.message);return;}
     for(const view of scannerViews)if(angles[view.key].status==='na'&&String(angles[view.key].reason||'').trim().length<2){status('Justifique por que '+view.label+' não se aplica.');return;}
-    if(!personalRegistration&&(!$('physical').checked||!$('verified').checked)){status('A confirmação física da Nathalia e a autorização das referências são necessárias.');return;}
+    if(!scopeOnly&&!personalRegistration&&(!$('physical').checked||!$('verified').checked)){status('A confirmação física da Nathalia e a autorização das referências são necessárias.');return;}
     operationId??=crypto.randomUUID();const payload={operationId,code,revision,specRevision,spec,proof:$('proof').value.trim(),responsible:$('responsible').value.trim(),confirmedBy:$('confirmed-by').value.trim(),verified:$('verified').checked,physicalConfirmed:$('physical').checked,
       angles:clone(angles),photos:[...photos].filter(([key,p])=>angles[key].status==='photo'&&angles[key].id===p.id).map(([,p])=>p),
-      reclassifications:[...reclassifications.values()].filter(p=>angles[p.angle].id===p.id)};
+      reclassifications:[...reclassifications.values()].filter(p=>angles[p.angle].id===p.id),...(scopeOnly?{scopeOnly:true}:{})};
     saving=true;setBusy(true);status('Salvando ficha e fotos em uma única confirmação…');
     try{
       const result=await api('cadastro',payload);revision=result.revision;specRevision=result.specRevision;
-      part={...part,spec:{...spec,revision:specRevision}};
+      if(!scopeOnly)part={...part,spec:{...spec,revision:specRevision}};
       const previousIds=new Set(Object.values(savedAngles).filter(row=>row.status==='photo').map(row=>row.id));
       const currentIds=new Set(Object.values(angles).filter(row=>row.status==='photo').map(row=>row.id));
       existing=[...existing.filter(ref=>(!previousIds.has(ref.id)||currentIds.has(ref.id))&&!payload.photos.some(p=>p.id===ref.id)),...payload.photos.map(({photo,...ref})=>({...ref,code}))];
       savedAngles=clone(angles);
-      photos.clear();reclassifications.clear();beforeNotApplicable.clear();dirty=false;operationId=null;$('physical').checked=false;$('verified').checked=false;$('next').hidden=false;
-      existingInfo({kits:kitRecords});renderViews();status(result.complete?'Cadastro salvo. As quatro vistas foram concluídas. Pode cadastrar a próxima peça.':'Progresso salvo. As vistas pendentes continuam identificadas para completar depois.',true);
+      photos.clear();reclassifications.clear();beforeNotApplicable.clear();dirty=false;editedForm=false;operationId=null;$('physical').checked=false;$('verified').checked=false;$('next').hidden=false;$('save').textContent='Salvar ficha e fotos';
+      existingInfo({kits:kitRecords});renderViews();status(scopeOnly?'Classificação salva. O scanner já pode comparar as vistas inteiras.':result.complete?'Cadastro salvo. As quatro vistas foram concluídas. Pode cadastrar a próxima peça.':'Progresso salvo. As vistas pendentes continuam identificadas para completar depois.',true);
       try{if(await loadCatalog(result.version)===false)throw Error('CATALOG');existing=getReferences().filter(ref=>ref.code===code);part=getParts().get(code)||part;existingInfo({kits:kitRecords});}catch{status('Cadastro salvo. Não foi possível atualizar a consulta local agora; recarregue o acervo antes de analisar.',true);}
     }catch(error){
       if(error.status===409){pendingCode=code;$('discard-switch').textContent='Descartar rascunho e reabrir a ficha atualizada';$('discard-switch').hidden=false;}
@@ -217,7 +224,7 @@ export function createRegistration({root,api,getParts,getReferences,loadCatalog,
   $('discard-switch').onclick=()=>{if(pendingCode)void loadPart(pendingCode,{discard:true});};
   $('close').onclick=close;$('next').onclick=nextPart;$('save-form').onsubmit=save;
   $('audit-fields').addEventListener('invalid',()=>{$('audit-fields').open=true;},true);
-  $('save-form').addEventListener('input',event=>{if(['reg-physical','reg-verified'].includes(event.target.id)){dirty=true;operationId=null;$('save').disabled=false;$('next').hidden=true;}else changed();});
+  $('save-form').addEventListener('input',event=>{if(['reg-physical','reg-verified'].includes(event.target.id)){dirty=true;editedForm=true;operationId=null;$('save').textContent='Salvar ficha e fotos';$('save').disabled=false;$('next').hidden=true;}else changed();});
   $('camera-open').onclick=openCamera;$('capture-close').onclick=closeCapture;$('gallery').onclick=()=>$('upload').click();$('snap').onclick=snap;$('crop').onclick=toggleCrop;$('use').onclick=usePhoto;
   $('whole').onchange=$('partial').onchange=()=>{$('use').disabled=false;};
   $('upload').onchange=event=>{const file=event.target.files[0];if(file)void upload(file);};

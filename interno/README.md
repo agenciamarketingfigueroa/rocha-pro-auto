@@ -23,6 +23,8 @@ Requer Node.js e Wrangler autenticado na conta Cloudflare do domínio. Execute n
 
 As pastas private/ e .tmp/ são ignoradas pelo Git. Não as publique no GitHub Pages nem em hospedagem estática sem o Worker de autenticação. Para atualizar os kits ou fotos, prepare e publique uma nova versão.
 
+O build do Wrangler gera o Worker com os módulos e estilos do scanner da mesma revisão. Para uma publicação somente de código, preserve o conjunto de assets ativo na Cloudflare. Um acervo local parcial pode omitir referências, fotos e dados usados pela Central.
+
 ## Logo e tela inicial do iPhone
 
 O preparo copia as logos e ícones oficiais de assets/identidade-visual/01-marca para o pacote do Worker. Somente as rotas de marca explicitamente permitidas, /apple-touch-icon.png e /manifest.webmanifest ficam disponíveis antes do login. As fotos e composições continuam protegidas. As páginas de login e consulta incluem o ícone Apple de 180×180 e o manifesto com nome RochaPro e abertura independente do navegador. Não há cache offline dos dados internos.

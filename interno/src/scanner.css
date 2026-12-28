@@ -97,7 +97,7 @@ body:has(.scanner) .private-label{display:none}
 .scan-tabs{display:flex;gap:22px;border-bottom:1px solid #302936;margin-bottom:23px}.scan-tabs button{font:600 .77rem/1.5 Montserrat,Arial,sans-serif;cursor:pointer;border:0;border-bottom:2px solid transparent;background:transparent;color:#94879f;padding:10px 0}.scan-tabs button[aria-pressed=true]{color:#f0e4f7;border-color:#eb404d}
 .lookup-panel h2{font-size:.95rem}.input-action{display:flex;align-items:center;gap:10px}.input-action input{flex:1}.upload-row{margin:24px 0}.upload-button{position:relative;cursor:pointer}.upload-button input{position:absolute;width:1px;height:1px;opacity:0}.upload-button:focus-within{outline:2px solid #fa626b;outline-offset:4px}
 .scanner label:not(.button){display:block;font-size:.75rem;font-weight:500;margin:15px 0 6px;color:#b7a8c2}
-.scanner input:not([type=checkbox]):not([type=file]){width:100%;min-width:0;padding:11px 12px;border:1px solid #4a3c55;border-radius:8px;background:#0c0a10;color:#f0e6f7;font:400 .88rem/1.5 Montserrat,Arial,sans-serif;min-height:44px}
+.scanner input:not([type=checkbox]):not([type=radio]):not([type=file]){width:100%;min-width:0;padding:11px 12px;border:1px solid #4a3c55;border-radius:8px;background:#0c0a10;color:#f0e6f7;font:400 .88rem/1.5 Montserrat,Arial,sans-serif;min-height:44px}
 .scanner input::placeholder{color:#7e708a;font-size:.78rem}
 .scanner label.check{display:flex;align-items:flex-start;gap:9px;font-size:.73rem;line-height:1.6;font-weight:400}.check input{width:17px;height:17px;flex:none;accent-color:#eb404d;margin-top:2px}
 .field-grid,.measures{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px 17px}.measures{margin-bottom:17px}

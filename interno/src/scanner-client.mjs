@@ -13,7 +13,7 @@ const endpoint='/api/scanner/';
 const imageUrl=id=>endpoint+'fotos/'+encodeURIComponent(id);
 const fmt=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:4});
 const labels={inner:'Ø interno',outer:'Ø externo',length:'Comprimento / altura'};
-const viewLabels={front:'Vista frontal',side:'Vista lateral',oblique:'Vista a 45°',detail:'Detalhe',extra:'Detalhe adicional'};
+const viewLabels={front:'Vista frontal',side:'Vista lateral',oblique:'Vista a 45°',detail:'Detalhe',extra:'Vista adicional'};
 const missing='Não informado';
 let neural=false,modelPromise=null,modelRetryAt=0,candidateVersion=0,modelError='';
 const inferenceGate=createInferenceGate({timeout:45000});
@@ -455,12 +455,14 @@ async function analyze(canvas) {
     if(queryScope==='detail'&&!embedding)throw Error('O modelo visual não está disponível para comparar este detalhe. Tente novamente ou consulte pelo código e pelas medidas.');
     const shape=queryScope==='full'?vector($('shot')):null;
     const diagnostics={scope:queryScope,referenceCount:references.length,shape:!!shape,rgb:!!embedding,normalized:!!objectEmbedding};
-    const result=visualMatches(shape,references,embedding,objectEmbedding,{scope:queryScope,diagnostics});
+    const result=visualMatches(shape,references,embedding,objectEmbedding,{scope:queryScope,showComparisons:true,diagnostics});
     console.debug('scanner.match', {...diagnostics,outcome:result.state,candidates:result.matches.length});
     applyResult(result);
     if(testCase)testCase.elapsedMs=Math.round(performance.now()-started);
     status('capture-status',neural&&!embedding&&!objectEmbedding?(modelError||'Modelo indisponível neste aparelho.')+' Comparação limitada a forma e cor; confira o código.':'');
-    liveStatus(result.matches[0]?.code||'Sem identificação segura','Compare a referência e confirme o código completo.','CONGELADO');
+    if(result.state==='comparison')liveStatus('Fotos para comparar','Confira a peça física e as medidas.','CONGELADO');
+    else if(result.matches.length)liveStatus(result.matches[0].code,'Compare a referência e confirme o código completo.','CONGELADO');
+    else liveStatus('Sem identificação segura','Tente outra vista ou consulte o catálogo.','CONGELADO');
     $('main').dataset.view='result';
   }catch(error){
     if(version!==captureId)return;
@@ -542,11 +544,11 @@ function info(root,p,ref) {
   if(p.spec.features) root.append(el('p',p.spec.features,'hint'));
 }
 function renderMatches() {
-  const manual=assessment==='manual',ambiguous=assessment==='ambiguous'||options.some(m=>m.alternative);
+  const manual=assessment==='manual',comparison=assessment==='comparison',ambiguous=assessment==='ambiguous'||options.some(m=>m.alternative);
   const version=++candidateVersion;
   const measureNames={inner:'o diâmetro interno',outer:'o diâmetro externo',length:'a altura ou o comprimento'};
-  status('results-title',!options.length?'Não encontramos resultado.':manual?'Peça consultada':ambiguous||options.length>1?'Possíveis peças':'Sugestão visual');
-  status('result-note',!options.length?'Tente recortar a peça, usar outra vista ou consultar o catálogo pelo código.':manual?'Confira a identificação física antes de confirmar.':'Sugestões visuais precisam de conferência. Compare as fotos, os códigos e as diferenças.');
+  status('results-title',!options.length?'Não encontramos resultado.':manual?'Peça consultada':comparison?'Fotos parecidas para comparar':ambiguous||options.length>1?'Possíveis peças':'Sugestão visual');
+  status('result-note',!options.length?'Tente recortar a peça, usar outra vista ou consultar o catálogo pelo código.':manual?'Confira a identificação física antes de confirmar.':comparison?'A semelhança é baixa. Confira a foto, a etiqueta e as medidas da peça antes de confirmar um código.':'Sugestões visuais precisam de conferência. Compare as fotos, os códigos e as diferenças.');
   $('caliper').hidden=!options.length;
   const resultOptions=document.querySelector('.result-options');if(resultOptions)resultOptions.hidden=!options.length&&!admin;
   if(admin)$('bench').hidden=manual||!!stream;
@@ -597,7 +599,7 @@ function renderMatches() {
     nodes.push(card);
   }
   if(options.length&&!candidates.length)nodes.push(el('p','Nenhuma possibilidade com os dados informados. Abra Conferir leitura para limpar os filtros; valores nominais sem tolerância podem precisar de conferência.','hint'));
-  if(!options.length)nodes.push(button('Consultar todo o catálogo',()=>{const tools=$('scanner-tools');tools.open=true;tab('library');$('library-search').focus();},'button secondary'));
+  if(!options.length||comparison)nodes.push(button('Consultar todo o catálogo',()=>{const tools=$('scanner-tools');tools.open=true;tab('library');$('library-search').focus();},'button secondary'));
   if(shotReady)nodes.push(button('Recortar esta foto e tentar novamente',chooseCrop,'text-button review-current-photo'));
   $('matches').replaceChildren(...nodes);
 }
@@ -678,8 +680,8 @@ function updateBench() {
   const known=tests.filter(t=>t.known),unknown=tests.filter(t=>!t.known);
   const hit=known.filter(t=>t.top[0]===t.truth).length,three=known.filter(t=>t.top.includes(t.truth)).length;
   const wrong=tests.filter(t=>t.top[0]&&t.top[0]!==t.truth).length;
-  status('test-totals',tests.length?'Nesta sessão · primeira sugestão '+hit+'/'+known.length+' · entre três '+three+'/'+known.length+
-    ' · primeiras sugestões incorretas '+wrong+'/'+tests.length+' · peças sem referência sugeridas '+unknown.filter(t=>t.top.length).length+'/'+unknown.length+'.':'Os resultados desta sessão podem ser baixados em CSV.');
+  status('test-totals',tests.length?'Nesta sessão · primeiro código correto '+hit+'/'+known.length+' · entre três '+three+'/'+known.length+
+    ' · primeiros códigos incorretos '+wrong+'/'+tests.length+' · peças sem referência com opções '+unknown.filter(t=>t.top.length).length+'/'+unknown.length+'.':'Os resultados desta sessão podem ser baixados em CSV.');
 }
 function recordTest(){
   if(!testCase||testCase.logged)return;
@@ -695,7 +697,7 @@ function recordTest(){
 }
 function exportTests(){
   if(!tests.length){status('test-totals','Registre um teste antes de baixar os resultados.');return;}
-  const rows=[['Instante','Código conferido','Tinha referência','Sugestão 1','Sugestão 2','Sugestão 3','Resultado','Tempo análise (ms)','Conferido por','Condições','Tomada nova conferida'],
+  const rows=[['Instante','Código conferido','Tinha referência','Opção 1','Opção 2','Opção 3','Resultado','Tempo análise (ms)','Conferido por','Condições','Tomada nova conferida'],
     ...tests.map(t=>[t.at,t.truth,t.known?'sim':'não',t.top[0],t.top[1],t.top[2],t.state,t.elapsedMs,t.reviewer,t.conditions,'sim'])];
   const csv=rows.map(row=>row.map(s=>'"'+String(s||'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(';')).join('\r\n');
   const href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));

@@ -21,7 +21,7 @@ const kits=[{sku:'KIT0001',name:'Kit zerado',quantity:0,level:'zero',used:[{quan
   {sku:'KIT0002',name:'Kit com saldo baixo',quantity:2,level:'low',used:[{quantity:2,unit:'PC'}],lines:[line('0001A',2)],photos:[]}]
   .map(k=>({...k,sold:null,photo:null,conflict:false}));
 const ring='<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#f6f6f6"/><circle cx="100" cy="100" r="58" fill="#181818"/><circle cx="100" cy="100" r="26" fill="#f6f6f6"/></svg>';
-const modules=new Set(['scanner-client.mjs','scanner-live.mjs','scanner-vision.mjs','scanner-embedding.mjs','scanner-object.mjs','scanner-runtime.mjs','scanner-hybrid.mjs','scanner-workbench.mjs','scanner-planning.mjs','scanner.css']);
+const modules=new Set(['scanner-client.mjs','scanner-live.mjs','scanner-vision.mjs','scanner-views.mjs','scanner-embedding.mjs','scanner-object.mjs','scanner-runtime.mjs','scanner-hybrid.mjs','scanner-workbench.mjs','scanner-planning.mjs','scanner.css']);
 const writes=[];
 const server=createServer(async(req,res)=>{
   try{

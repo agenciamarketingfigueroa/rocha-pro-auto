@@ -6,7 +6,7 @@ import {scannerStock} from './scanner-stock.mjs';
 import {boundedScannerRead} from './scanner-read.mjs';
 import {referenceId,validVector,validSpecs,mergedReferences} from './scanner-store.mjs';
 import {validatePhotoSet} from './scanner-photo-set.mjs';
-import {projectPhotoSet,viewProgress,viewKeys} from './scanner-views.mjs';
+import {projectPhotoSet,viewProgress,viewKeys,isDetailReference} from './scanner-views.mjs';
 import {scannerManagement} from './scanner-storage.mjs';
 import {allowedUser} from './supabase-server.mjs';
 
@@ -107,7 +107,7 @@ export async function scannerApi(request,env,identity,headers,sameOrigin) {
         // Older open clients cannot distinguish a detail from a whole piece.
         // Detail evidence requires an explicit versioned client capability.
         const views=url.searchParams.get('vistas')==='1';
-        const visible=views?refs:refs.filter(ref=>ref.scope!=='detail'&&!['detail','extra'].includes(ref.angle));
+        const visible=views?refs:refs.filter(ref=>!isDetailReference(ref));
         return json({available:records!==null,neural:data.neural===true,version,referenceSchema:views?'views-v1':'full-v1',...enriched,references:visible.map(publicReference)});
       }
       if(request.method==='GET'){

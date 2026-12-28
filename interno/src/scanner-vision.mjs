@@ -1,3 +1,5 @@
+import {isDetailReference} from './scanner-views.mjs';
+
 // Same descriptor in the browser and the offline pilot. Input is a square RGB(A)
 // thumbnail of the complete frame. All distances are visual, independent of SKU or stock.
 export const SAMPLE_SIZE = 72;
@@ -179,12 +181,37 @@ function summarizeMatches(rows){
   return {state:ambiguous?'ambiguous':'suggested',matches};
 }
 
-export function visualMatches(vector,references,embedding=null,objectEmbedding=null,{scope='full',diagnostics}={}) {
-  const detail=ref=>ref.scope==='detail'||ref.angle==='detail'||ref.angle==='extra';
+function closestForComparison(vector,references,rawQuery,objectQuery){
+  const shapeReady=validDescriptor(vector),best=new Map();
+  for(const ref of references){
+    if(typeof ref.code!=='string')continue;
+    const shape=shapeReady&&validDescriptor(ref.vector)?visualDistance(vector,ref.vector):null;
+    const raw=rawQuery&&decodedEmbedding(ref.embedding,true);
+    const object=objectQuery&&decodedEmbedding(ref.objectEmbedding,true);
+    const rgb=raw?1-cosine(rawQuery,raw):null;
+    const normalized=object?1-cosine(objectQuery,object):null;
+    const neural=Math.min(rgb??Infinity,normalized??Infinity);
+    let distance;
+    if(shape!=null&&Number.isFinite(neural)){
+      if(shape>.36||neural>.30)continue;
+      distance=.72*neural+.28*shape;
+      if(distance>.245)continue;
+    }else if(neural<=.20){
+      distance=neural+.04;
+    }else if(!rawQuery&&!objectQuery&&shape!=null&&shape<=.20){
+      distance=shape+.05;
+    }else continue;
+    if(!best.has(ref.code)||distance<best.get(ref.code).distance)
+      best.set(ref.code,{code:ref.code,id:ref.id,angle:ref.angle||'unclassified',scope:'full',distance});
+  }
+  return [...best.values()].sort((a,b)=>a.distance-b.distance||a.code.localeCompare(b.code)).slice(0,3);
+}
+
+export function visualMatches(vector,references,embedding=null,objectEmbedding=null,{scope='full',showComparisons=false,diagnostics}={}) {
   if(scope==='detail'){
     // An interior crop has no comparable whole-piece silhouette or physical
     // size. Compare only explicitly labelled detail views, with neural evidence.
-    const details=(references||[]).filter(detail).map(ref=>({...ref,vector:null,objectEmbedding:null,scope:'detail'}));
+    const details=(references||[]).filter(isDetailReference).map(ref=>({...ref,vector:null,objectEmbedding:null,scope:'detail'}));
     const result=representationMatches(null,details,decodedEmbedding(embedding));
     if(diagnostics)Object.assign(diagnostics,{eligibleReferences:details.length,rawShortlist:result.matches.length});
     return {...result,state:result.matches.length?'ambiguous':'unknown'};
@@ -192,12 +219,17 @@ export function visualMatches(vector,references,embedding=null,objectEmbedding=n
   if(scope!=='full')return {state:'unknown',matches:[]};
   // Legacy individual references stay usable without inventing an angle.
   // Detail/extra images cannot win a normal full-piece identification.
-  references=(references||[]).filter(ref=>!detail(ref));
+  references=(references||[]).filter(ref=>ref&&!isDetailReference(ref));
   const rawQuery=decodedEmbedding(embedding);
   const raw=representationMatches(vector,references,rawQuery);
   const objectQuery=decodedEmbedding(objectEmbedding);
   if(diagnostics)Object.assign(diagnostics,{eligibleReferences:references.length,rawShortlist:raw.matches.length});
-  if(!objectQuery||!references.some(ref=>validEmbedding(ref.objectEmbedding)))return raw;
+  const compareIfEmpty=()=>{
+    if(!showComparisons||raw.matches.length)return raw;
+    const matches=closestForComparison(vector,references,rawQuery,objectQuery);
+    return matches.length?{state:'comparison',matches}:raw;
+  };
+  if(!objectQuery||!references.some(ref=>validEmbedding(ref.objectEmbedding)))return compareIfEmpty();
   const normalized=representationMatches(vector,references,objectQuery,{object:true});
   if(diagnostics)diagnostics.normalizedShortlist=normalized.matches.length;
   // Evaluate normalized features before excluding codes at the raw shortlist.
@@ -214,7 +246,7 @@ export function visualMatches(vector,references,embedding=null,objectEmbedding=n
     return [{...row,objectDistance:row.distance,normalizedOnly:true}];
   });
   if(diagnostics)diagnostics.normalizedOnly=promoted.filter(row=>row.normalizedOnly).length;
-  if(!promoted.length&&!raw.matches.length)return raw;
+  if(!promoted.length&&!raw.matches.length)return compareIfEmpty();
   const used=new Set(promoted.map(row=>row.code));
   const matches=[...promoted,...raw.matches.filter(row=>!used.has(row.code))].slice(0,6);
   const agreement=raw.state==='suggested'&&normalized.state==='suggested'&&raw.matches[0].code===normalized.matches[0]?.code&&matches[0].code===raw.matches[0].code;

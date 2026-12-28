@@ -3,10 +3,27 @@ import assert from 'node:assert/strict';
 import {visualMatches} from './scanner-vision.mjs';
 import {scannerApi} from './scanner-api.mjs';
 const vector=Array(56).fill(.5),embedding=Buffer.alloc(512,120).toString('base64');
-test('detail and optional detail crops are excluded from normal whole-piece retrieval',()=>{
-  for(const ref of [{scope:'detail'},{angle:'detail',scope:'full'},{angle:'extra'}]){
-    assert.equal(visualMatches(vector,[{code:'0001',id:'detail',vector,embedding,...ref}],embedding).state,'unknown');
+test('confirmed whole-piece optional views are searchable while detail crops stay in their own scope',()=>{
+  for(const ref of [{scope:'detail'},{angle:'detail',scope:'full'},{angle:'extra'},{angle:'front',wholePiece:false}]){
+    assert.equal(visualMatches(vector,[{code:'0001',id:'detail',vector,embedding,...ref}],embedding,null,{showComparisons:true}).state,'unknown');
   }
+  const extra={code:'0001',id:'extra',vector,embedding,angle:'extra',scope:'full',wholePiece:true};
+  assert.equal(visualMatches(vector,[extra],embedding).matches[0].id,'extra');
+  assert.equal(visualMatches(vector,[extra],embedding,null,{scope:'detail'}).state,'unknown');
+});
+
+test('manual comparison can show three distinct nearby codes while live and distant queries abstain',()=>{
+  const offset=Array(56).fill(.44);
+  const refs=['A','A','B','C','D'].map((code,i)=>({code,id:'reference-'+i,vector:offset}));
+  refs.push({code:'DETAIL',id:'detail',angle:'front',scope:'detail',vector});
+  assert.equal(visualMatches(vector,refs).state,'unknown');
+  const compared=visualMatches(vector,refs,null,null,{showComparisons:true});
+  assert.equal(compared.state,'comparison');
+  assert.deepEqual(compared.matches.map(row=>row.code),['A','B','C']);
+  assert.equal(visualMatches(Array(56).fill(1),refs,null,null,{showComparisons:true}).state,'unknown');
+  assert.equal(visualMatches(null,refs,null,null,{showComparisons:true}).state,'unknown');
+  const strong={code:'MATCH',id:'exact',vector};
+  assert.deepEqual(visualMatches(vector,[...refs,strong],null,null,{showComparisons:true}).matches.map(row=>row.code),['MATCH']);
 });
 test('labelled details use their own neural-only pool and always require checking',()=>{
   const refs=[{code:'WHOLE',id:'full',vector,embedding,angle:'front',scope:'full'},

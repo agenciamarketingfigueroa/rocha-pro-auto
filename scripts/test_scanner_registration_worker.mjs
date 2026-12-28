@@ -7,6 +7,7 @@ import {createRequire} from 'node:module';
 import {randomBytes} from 'node:crypto';
 import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
+await import('./build_scanner_worker.mjs');
 const require=createRequire(import.meta.url),{chromium}=require(process.env.ROCHA_PLAYWRIGHT_PATH||'../.tmp/sales-test-tools/node_modules/playwright');
 const config=JSON.parse(await readFile('interno/wrangler.jsonc','utf8'));
 const folder=resolve('.tmp/scanner-registration-worker-qa'),state=resolve(folder,'state-'+Date.now());await mkdir(folder,{recursive:true});
@@ -14,7 +15,7 @@ const availablePort=async()=>{const s=createServer();await new Promise(r=>s.list
 const port=await availablePort(),inspector=await availablePort(),origin='http://127.0.0.1:'+port;
 const admin=randomBytes(12).toString('hex'),staff=randomBytes(12).toString('hex');
 await writeFile(resolve(folder,'.dev.vars'),'ADMIN_PASSWORD='+admin+'\nSTAFF_PASSWORD='+staff+'\nSESSION_SECRET='+randomBytes(32).toString('hex'),{mode:0o600});
-await writeFile(resolve(folder,'wrangler.json'),JSON.stringify({name:'scanner-registration-isolated',main:'../../interno/src/worker.mjs',compatibility_date:config.compatibility_date,
+await writeFile(resolve(folder,'wrangler.json'),JSON.stringify({name:'scanner-registration-isolated',main:'../worker.mjs',compatibility_date:config.compatibility_date,
   assets:{...config.assets,directory:process.env.ROCHA_SCANNER_ASSETS?resolve(process.env.ROCHA_SCANNER_ASSETS):'../interno-assets'},durable_objects:config.durable_objects,migrations:config.migrations,ratelimits:config.ratelimits}));
 const child=spawn(process.execPath,[resolve('.tmp/cloudflare-tools/node_modules/wrangler/bin/wrangler.js'),'dev','--local','--ip','127.0.0.1','--port',String(port),'--inspector-port',String(inspector),
   '--config',resolve(folder,'wrangler.json'),'--persist-to',state,'--show-interactive-dev-session=false'],{cwd:folder,stdio:['ignore','pipe','pipe'],
@@ -72,16 +73,26 @@ try{
   const front=newRefs.find(r=>r.angle==='front'),frontUrl=origin+'/api/scanner/fotos/'+front.id;
   const originalFront=await (await context.request.get(frontUrl)).body();
   await page.locator('[data-view=front]').getByRole('button',{name:'Corrigir classificação'}).click();
-  await page.locator('#reg-whole').check();
+  await page.locator('#reg-capture[data-preview=true] #reg-whole').check();
   await page.getByRole('button',{name:'Aplicar classificação'}).click();
   await page.locator('#reg-capture').waitFor({state:'hidden',timeout:65000});
-  await confirm();await page.locator('#reg-save').click();
-  await page.waitForFunction(()=>document.querySelector('#reg-status').textContent.includes('Cadastro salvo'),null,{timeout:65000});
+  const extra=newRefs.find(r=>r.angle==='extra'),extraUrl=origin+'/api/scanner/fotos/'+extra.id;
+  const originalExtra=await (await context.request.get(extraUrl)).body();
+  await page.locator('[data-view=extra]').getByRole('button',{name:'Corrigir classificação'}).click();
+  await page.locator('#reg-capture[data-preview=true] #reg-whole').check();
+  await page.getByRole('button',{name:'Aplicar classificação'}).click();
+  await page.locator('#reg-capture').waitFor({state:'hidden',timeout:65000});
+  await page.locator('#reg-save').click();
+  await page.waitForFunction(()=>document.querySelector('#reg-status').textContent.includes('Classificação salva'),null,{timeout:65000});
   assert.equal(writes.at(-1).body.photos.length,0);
+  assert.equal(writes.at(-1).body.scopeOnly,true);
   const reviewed=await (await context.request.get(origin+'/api/scanner/catalogo?vistas=1')).json();
   assert.equal(reviewed.version,after.version+1);
   assert.equal(reviewed.references.find(r=>r.id===front.id).scope,'full');
+  assert.equal(reviewed.references.find(r=>r.id===extra.id).scope,'full');
   assert.deepEqual(await (await context.request.get(frontUrl)).body(),originalFront);
+  assert.deepEqual(await (await context.request.get(extraUrl)).body(),originalExtra);
+  assert.equal((await (await context.request.get(origin+'/api/scanner/cadastro?codigo=1023')).json()).specRevision,enrolled.specRevision);
   await page.screenshot({path:resolve(folder,'saved-four-views-plus-optional.png'),fullPage:true});
   const side=page.locator('#reg-views [data-view=side]');await side.getByRole('checkbox').check();await side.getByRole('checkbox').uncheck();assert.equal(await side.getAttribute('data-status'),'photo','unchecking NA restores the saved photo');
   await side.getByRole('checkbox').check();await side.locator('.reg-na-reason').fill('Exemplo de justificativa de teste local');

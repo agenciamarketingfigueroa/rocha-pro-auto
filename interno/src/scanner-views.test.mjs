@@ -80,6 +80,35 @@ test('reclassificar uma foto salva preserva seu ID, JPEG e hash e atualiza vetor
   assert.equal(detail.revision,1);
   assert.equal((await (await call('cadastro',{...update,reclassifications:[change]})).json()).replayed,true);
 });
+
+test('corrigir só a classificação mantém a ficha, o autor e a conferência originais',async()=>{
+  const {call,storage}=fixture(),body=batch();
+  const id=uuid(5);
+  body.angles.extra={status:'photo',id};
+  body.photos.push({id,angle:'extra',photo:jpeg(5),wholePiece:false,vector:null,embedding});
+  assert.equal((await call('cadastro',body)).status,200);
+  const spec=storage.map.get('meta:spec:0012'),original=storage.map.get('meta:ref:'+id);
+  const data=await (await call('cadastro?codigo=0012')).json(),angles=data.views.angles;
+  angles.extra.wholePiece=true;
+  const change={id,angle:'extra',revision:original.revision,wholePiece:true,vector,embedding};
+  const update={code:body.code,operationId:uuid(2500),revision:1,specRevision:1,angles,photos:[],
+    spec:{material:'Tentativa de trocar ficha',dimensions:{}},scopeOnly:true,reclassifications:[change]};
+  assert.equal((await call('cadastro',update,'staff')).status,403);
+  const removed={...angles,front:{status:'pending'}};
+  assert.equal((await call('cadastro',{...update,angles:removed})).status,400);
+  const response=await call('cadastro',update,'admin','scope-reviewer');
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).specRevision,1);
+  assert.deepEqual(storage.map.get('meta:spec:0012'),spec);
+  const ref=storage.map.get('meta:ref:'+id);
+  assert.equal(ref.scope,'full');
+  assert.equal(ref.photoSha256,original.photoSha256);
+  assert.equal(ref.proof,original.proof);
+  assert.equal(ref.reviewer,original.reviewer);
+  assert.equal(ref.confirmedBy,original.confirmedBy);
+  assert.equal(ref.scopeReviewedBy,'scope-reviewer');
+  assert.equal((await (await call('cadastro',update,'admin','scope-reviewer')).json()).replayed,true);
+});
 function batch(start=1,code='0012'){
   const angles=emptyViewAngles(),photos=[];
   for(const [i,angle]of ['front','side','oblique','detail'].entries()){

@@ -45,7 +45,7 @@ try{
     const choice=page.waitForEvent('filechooser');await page.locator('[data-view='+slot+']').getByRole('button',{name:'Galeria',exact:true}).click();
     await (await choice).setFiles({name:'fixture-'+slot+'.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
     await page.locator('#reg-use').waitFor({state:'visible'});
-    if(['front','side','oblique'].includes(slot)){
+    if(['front','side','oblique','extra'].includes(slot)){
       assert.equal(await page.locator('#reg-whole').isVisible(),true);
       assert.equal(await page.locator('#reg-use').isDisabled(),true);
       const bounds=await page.locator('#reg-whole-label').boundingBox();
@@ -55,7 +55,7 @@ try{
     await page.locator('#reg-use').click();await page.locator('#reg-capture').waitFor({state:'hidden'});
   }
   if(safari)await gallery('front',1,true);
-  await gallery('oblique',2,true);await gallery('detail',3);await gallery('extra',4);
+  await gallery('oblique',2,true);await gallery('detail',3);await gallery('extra',4,true);
   assert.match(await page.locator('#reg-progress').innerText(),/4 \/ 4.*extra/);
   await page.locator('#reg-close').click();assert.equal(await page.locator('#registration-panel').isVisible(),false);
   await page.evaluate(()=>window.registrationController.open());assert.match(await page.locator('#reg-status').innerText(),/Rascunho preservado/);
@@ -70,7 +70,10 @@ try{
   const first=await page.evaluate(()=>window.registrationQA);
   assert.equal(first.commits,1,'lost response retry must not create a second commit');assert.equal(first.payloads.length,2);assert.equal(first.payloads[0].operationId,first.payloads[1].operationId);
   assert.equal(first.payloads[0].photos.length,4);assert(first.payloads[0].photos.every(p=>Buffer.from(p.photo,'base64').length<=102400));
-  assert(first.payloads[0].photos.filter(p=>['detail','extra'].includes(p.angle)).every(p=>p.vector===null&&p.objectEmbedding===null&&p.scope==='detail'));
+  const optional=first.payloads[0].photos.find(p=>p.angle==='extra');
+  assert.equal(optional.scope,'full');
+  assert.equal(optional.wholePiece,true);
+  assert(first.payloads[0].photos.filter(p=>p.angle==='detail').every(p=>p.vector===null&&p.objectEmbedding===null&&p.scope==='detail'));
   assert(first.descriptors.every(p=>Math.max(p.w,p.h)>600),'descriptors must precede JPEG downsampling');
   assert.equal(first.payloads[0].angles.side.status,'na');assert(first.catalogRefreshes>0);
   await page.evaluate(()=>window.registrationController.open('1023'));await page.waitForFunction(()=>document.querySelector('#reg-status').textContent.includes('Ficha aberta'));
@@ -85,11 +88,12 @@ try{
   await page.locator('#reg-whole').check();
   await page.getByRole('button',{name:'Aplicar classificação'}).click();
   await page.locator('#reg-capture').waitFor({state:'hidden'});
-  await confirm();
+  assert.equal(await page.locator('#reg-save').innerText(),'Salvar classificação das fotos');
   await page.locator('#reg-save').click();
   await page.waitForFunction(()=>window.registrationQA.commits===3);
   const added=await page.evaluate(()=>window.registrationQA.payloads.at(-1));
   assert.equal(added.photos.length,0);
+  assert.equal(added.scopeOnly,true);
   assert.equal(added.reclassifications[0].id,second.payloads[2].photos[0].id);
   assert.equal(added.reclassifications[0].wholePiece,true);
   if(safari){

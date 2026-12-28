@@ -7,7 +7,7 @@ Publicado no domínio interno na versão `a1016ad0-56d6-4f9b-a6b5-f2403d785851`,
 ## Fotografar e salvar
 
 1. Na tela inicial do scanner, toque em **Cadastrar peça**. Digite o código completo e abra a ficha. Zeros, prefixos e sufixos são preservados. Confira nome, medidas, fotos existentes e kits; a galeria não comprova o código físico.
-2. Complete as quatro posições: **frontal**, **lateral**, **inclinada a 45°** e **furo/interior/característica**. A quinta posição é um detalhe adicional opcional. As ilustrações e instruções aparecem em cada posição e durante a captura.
+2. Complete as quatro posições **frontal**, **lateral**, **inclinada a 45°** e **furo/interior/característica**. Na quinta posição, você pode cadastrar outro ângulo da peça inteira ou um detalhe. As ilustrações e instruções aparecem em cada posição e durante a captura.
 3. **Fotografar** abre a câmera do navegador. Capture, confira a prévia e recorte se necessário. **Galeria** é a alternativa. **Usar esta foto** só prepara o rascunho; não publica uma referência.
 4. Nas três primeiras vistas, escolha **Peça inteira** ou **Só uma parte** acima da prévia. Nenhuma opção vem selecionada. Após um recorte, confira novamente. As posições de furo/interior e de detalhe adicional ficam sempre como detalhe. Fotos de detalhe não fornecem contorno de peça inteira nem escala em milímetros.
 5. Repita ou remova fotos antes de salvar. Uma vista que realmente não se aplica pode ser marcada com justificativa. Fotos antigas sem ângulo continuam disponíveis e não completam posições por suposição.
@@ -26,7 +26,7 @@ Após erro de conexão ao salvar, repita sem alterar os dados: a tentativa mant�
 
 Se outra pessoa alterar a ficha, o servidor rejeita a revisão antiga. O rascunho fica disponível para comparar. **Descartar rascunho e reabrir a ficha atualizada** é uma ação explícita; o sistema não sobrescreve a outra edição automaticamente.
 
-Para recuperar o reconhecimento da **1023**, abra o código e toque em **Corrigir classificação** na frontal, lateral e diagonal. Confira a foto salva em cada posição e selecione **Peça inteira** somente quando vir toda a peça. Toque em **Aplicar classificação** e salve a ficha. A operação recalcula a forma e os embeddings disponíveis no aparelho, conserva o mesmo JPEG, ID e hash e atualiza o índice ao concluir. A vista interna continua como **Não se aplica** quando justificada. A quinta imagem permanece no detalhe adicional.
+Para corrigir uma vista salva, abra o código e toque em **Corrigir classificação**. Confira o enquadramento, escolha **Peça inteira** ou **Só uma parte** e toque em **Aplicar classificação**. Use **Salvar classificação das fotos** para recalcular as representações disponíveis no aparelho e atualizar o índice. A correção mantém o JPEG, o identificador, a ficha técnica e a conferência original.
 
 Após a publicação, reabra o scanner pelo Safari e pelo atalho da Central no iPhone. Confira se as duas opções aparecem acima da prévia e se o botão de uso só é liberado depois da escolha. Consulte a 1023 com novas fotos tomadas de frente e a 45°, em fundos e luz diferentes. Use uma peça por foto. Confira se a lista inclui a 1023 e se a confirmação do código abre o KIT10544, a composição e o saldo. Repita com uma peça semelhante e uma sem referência; qualquer sugestão exige conferência. Se usar medidas, faça a foto sem o paquímetro e digite diâmetro interno, externo ou comprimento em milímetros.
 

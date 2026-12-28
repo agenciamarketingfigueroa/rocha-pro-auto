@@ -1,5 +1,5 @@
 import {validEmbedding} from './scanner-vision.mjs';
-import {normalizeViewAngles,viewKeys,scopeForAngle,viewProgress} from './scanner-views.mjs';
+import {normalizeViewAngles,viewKeys,canShowWholePiece,scopeForAngle,viewProgress} from './scanner-views.mjs';
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const revision=n=>Number.isSafeInteger(n)&&n>=0;
 const identityText=(value,max=100)=>typeof value==='string'&&value.trim().length>=2&&value.length<=max;
@@ -14,7 +14,7 @@ export function validatePhotoSet(body,{validSpecs,validVector}){
   if(!body||!uuid.test(body.operationId)||!revision(body.revision)||!revision(body.specRevision)||!validSpecs(body.spec)||
     !optionalText(body.responsible,100)||!optionalText(body.confirmedBy,100)||!optionalText(body.proof,200)||
     (body.proof&&body.proof.trim().length<3)||!Array.isArray(body.photos)||body.photos.length>5)return null;
-  if(body.personalRegistration!==true&&(body.verified!==true||body.physicalConfirmed!==true||
+  if(body.scopeOnly!==true&&body.personalRegistration!==true&&(body.verified!==true||body.physicalConfirmed!==true||
     !body.responsible||!body.confirmedBy||!body.proof))return null;
   const angles=normalizeViewAngles(body.angles),ids=new Set();
   if(!angles)return null;
@@ -27,9 +27,10 @@ export function validatePhotoSet(body,{validSpecs,validVector}){
     ids.add(photo.id);
   }
   const changes=body.reclassifications??[];
-  if(!Array.isArray(changes)||changes.length>3)return null;
+  if(!Array.isArray(changes)||changes.length>viewKeys.filter(canShowWholePiece).length)return null;
+  if(body.scopeOnly===true&&(body.photos.length||!changes.length))return null;
   for(const change of changes){
-    if(!change||!uuid.test(change.id)||ids.has(change.id)||!viewKeys.includes(change.angle)||scopeForAngle(change.angle)!=='full'||
+    if(!change||!uuid.test(change.id)||ids.has(change.id)||!canShowWholePiece(change.angle)||
       angles[change.angle]?.id!==change.id||typeof change.wholePiece!=='boolean'||angles[change.angle].wholePiece!==change.wholePiece||
       !revision(change.revision)||change.photo!=null||!validFeatures(change,!change.wholePiece,validVector))return null;
     ids.add(change.id);
@@ -80,9 +81,11 @@ export async function saveScannerPhotoSet(storage,body,validators){
     hashes.add(hash);photos.set(photo.id,{...photo,bytes,hash});
   }
   const reclassifications=new Map((body.reclassifications||[]).map(change=>[change.id,change]));
+  const scopeOnly=body.scopeOnly===true;
   const fingerprint=await photoDigest(encoded({code:body.code,revision:body.revision,specRevision:body.specRevision,spec:body.spec,
     angles,proof:body.proof,responsible:body.responsible,confirmedBy:body.confirmedBy,reviewer:body.reviewer,
     photos:[...photos.values()].map(({bytes,photo,hash,...item})=>({...item,hash})),
+    ...(scopeOnly?{scopeOnly}:{}),
     ...(body.personalRegistration||reclassifications.size?{physicalConfirmed:body.physicalConfirmed===true,verified:body.verified===true,reclassifications:[...reclassifications.values()]}:{})}));
   return storage.transaction(async tx=>{
     const receipt=await tx.get('receipt:'+body.operationId);
@@ -90,7 +93,7 @@ export async function saveScannerPhotoSet(storage,body,validators){
       if(receipt.fingerprint!==fingerprint)return Response.json({error:'Esta tentativa já foi usada com outros dados. Recarregue antes de salvar.'},{status:409});
       const savedViews=await tx.get('meta:views:'+body.code),savedSpec=await tx.get('meta:spec:'+body.code);
       const changed=()=>Response.json({error:'Esta operação já foi salva, mas a ficha ou as fotos mudaram depois. Reabra o código para conferir a versão atual; seu rascunho continua na tela.'},{status:409});
-      if(savedViews?.revision!==receipt.result.revision||savedSpec?.revision!==receipt.result.specRevision)return changed();
+      if(savedViews?.revision!==receipt.result.revision||(savedSpec?.revision||0)!==receipt.result.specRevision)return changed();
       if(Array.isArray(receipt.references)){
         for(const expected of receipt.references){
           const current=await tx.get('meta:ref:'+expected.id);
@@ -102,6 +105,10 @@ export async function saveScannerPhotoSet(storage,body,validators){
     const current=await tx.get('meta:views:'+body.code),oldSpec=await tx.get('meta:spec:'+body.code);
     if((current?.revision||0)!==body.revision||(oldSpec?.revision||0)!==body.specRevision)
       return Response.json({error:'A ficha ou as fotografias foram alteradas. Reabra o código antes de salvar; seu rascunho continua na tela.'},{status:409});
+    if(scopeOnly&&(!current||viewKeys.some(angle=>{
+      const saved=current.angles[angle]||{status:'pending'},submitted=angles[angle];
+      return saved.status!==submitted.status||saved.id!==submitted.id||saved.reason!==submitted.reason;
+    })))return Response.json({error:'A correção de classificação exige manter as fotos e os ângulos já cadastrados.'},{status:400});
     const expected=new Map(body.expectedRefs.map(ref=>[ref.id,ref])),selected=new Map();
     for(const angle of viewKeys)if(angles[angle].status==='photo'){
       const id=angles[angle].id,photo=photos.get(id),old=await tx.get('meta:ref:'+id);
@@ -117,11 +124,11 @@ export async function saveScannerPhotoSet(storage,body,validators){
         if(change){
           if(!old||old.revision!==change.revision||old.angle!==angle||current?.angles?.[angle]?.id!==id||
             !await tx.get('image:'+id))return Response.json({error:'A foto salva mudou ou está indisponível. Reabra a ficha antes de corrigir a vista.'},{status:409});
-        }else if(angles[angle].wholePiece!=null&&scopeForAngle(angle,angles[angle].wholePiece)!==scopeForAngle(angle,source.wholePiece!==false)){
+        }else if(angles[angle].wholePiece!=null&&scopeForAngle(angle,angles[angle].wholePiece)!==scopeForAngle(angle,source.wholePiece)){
           return Response.json({error:'Confirme a nova classificação e gere os vetores da foto existente.'},{status:400});
         }
         const input=change||source;
-        if(scopeForAngle(angle,input.wholePiece!==false)==='detail'&&!validEmbedding(input.embedding))return Response.json({error:'A foto de detalhe precisa de uma representação neural válida.'},{status:400});
+        if(scopeForAngle(angle,input.wholePiece)==='detail'&&!validEmbedding(input.embedding))return Response.json({error:'A foto de detalhe precisa de uma representação neural válida.'},{status:400});
         selected.set(id,{old,source,input,change});
       }
     }
@@ -129,15 +136,16 @@ export async function saveScannerPhotoSet(storage,body,validators){
     // slots, images and retry receipt together or rolls the entire set back.
     const at=new Date().toISOString(),physicalConfirmed=body.physicalConfirmed===true,common={code:body.code,proof:body.proof?.trim()||'',responsible:body.responsible?.trim()||'',
       confirmedBy:physicalConfirmed?body.confirmedBy?.trim()||'':'',physicalConfirmed,verified:body.verified===true,reviewer:body.reviewer,updatedAt:at};
+    const review={scopeReviewedBy:body.reviewer,scopeReviewedAt:at,updatedAt:at};
     const receiptReferences=[];
     for(const [id,{photo,old,source,input=photo,change}]of selected){
-      const angle=viewKeys.find(key=>angles[key].status==='photo'&&angles[key].id===id),scope=scopeForAngle(angle,input.wholePiece!==false);
+      const angle=viewKeys.find(key=>angles[key].status==='photo'&&angles[key].id===id),scope=scopeForAngle(angle,input.wholePiece);
       angles[angle].wholePiece=scope==='full';
       if(reclassifications.size&&old&&!photo&&!change&&old.angle===angle){
         receiptReferences.push({id,revision:old.revision});
         continue;
       }
-      const record={...(old||source),...common,id,kind:'ref',active:true,angle,scope,wholePiece:scope==='full',
+      const record={...(old||source),...(scopeOnly?review:common),id,kind:'ref',active:true,angle,scope,wholePiece:scope==='full',
         vector:scope==='detail'?null:input.vector??null,embedding:input.embedding??null,objectEmbedding:scope==='detail'?null:input.objectEmbedding??null,
         ...(photo?{photoBytes:photo.bytes.byteLength,photoSha256:photo.hash}:{}),revision:(old?.revision||0)+1};
       delete record.photo;delete record.bytes;delete record.hash;
@@ -152,10 +160,11 @@ export async function saveScannerPhotoSet(storage,body,validators){
     const {description='',supplier='',material='',features='',dimensions}=body.spec;
     const cleanDimensions=Object.fromEntries(Object.entries(dimensions).map(([key,measure])=>[key,{value:measure.value,...(measure.tolerance!=null?{tolerance:measure.tolerance}:{})}]));
     const spec={description,supplier,material,features,dimensions:cleanDimensions,...common,kind:'spec',revision:(oldSpec?.revision||0)+1};
-    const views={...common,kind:'views',angles,revision:(current?.revision||0)+1,operationId:body.operationId};
-    await tx.put('meta:spec:'+body.code,spec);await tx.put('meta:views:'+body.code,views);
+    const views={...(scopeOnly?{...current,...review}:common),kind:'views',angles,revision:(current?.revision||0)+1,operationId:body.operationId};
+    if(!scopeOnly)await tx.put('meta:spec:'+body.code,spec);
+    await tx.put('meta:views:'+body.code,views);
     const version=await advanceScannerVersion(tx),progress=viewProgress(views);
-    const result={operationId:body.operationId,revision:views.revision,specRevision:spec.revision,version,complete:progress.complete,progress};
+    const result={operationId:body.operationId,revision:views.revision,specRevision:scopeOnly?(oldSpec?.revision||0):spec.revision,version,complete:progress.complete,progress};
     await tx.put('receipt:'+body.operationId,{fingerprint,result,references:receiptReferences});
     return Response.json(result);
   });

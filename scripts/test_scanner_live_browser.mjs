@@ -15,7 +15,7 @@ for(let y=0;y<SAMPLE_SIZE;y++)for(let x=0;x<SAMPLE_SIZE;x++){
 const fixture={available:true,neural:false,references:[{id:'synthetic-ring',code:'QA0304',vector:visualDescriptor(rgba),proof:'Peça sintética'}],parts:[{code:'QA0304',description:'Anel sintético de teste',spec:{material:'Fixture',dimensions:{}},units:['PC'],suppliers:['Teste'],variants:[]}]};
 const originalVector=fixture.references[0].vector;
 const ring='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#f6f6f6"/><circle cx="100" cy="100" r="58" fill="#181818"/><circle cx="100" cy="100" r="26" fill="#f6f6f6"/></svg>';
-const modules=new Set(['scanner-client.mjs','scanner-live.mjs','scanner-vision.mjs','scanner-embedding.mjs','scanner-object.mjs','scanner-runtime.mjs','scanner-planning.mjs','scanner-hybrid.mjs','scanner-workbench.mjs','scanner.css']);
+const modules=new Set(['scanner-client.mjs','scanner-live.mjs','scanner-vision.mjs','scanner-views.mjs','scanner-embedding.mjs','scanner-object.mjs','scanner-runtime.mjs','scanner-planning.mjs','scanner-hybrid.mjs','scanner-workbench.mjs','scanner.css']);
 const requests=[];let catalogMode='ok';
 const server=createServer(async(req,res)=>{
   try{
@@ -96,6 +96,17 @@ try{
   const chooserPromise=page.waitForEvent('filechooser');await upload.click();const chooser=await chooserPromise,camerasBefore=await page.evaluate(()=>window.scannerQACameraRequests);
   await page.evaluate(()=>{window.dispatchEvent(new Event('focus'));document.dispatchEvent(new Event('visibilitychange'));});await page.waitForTimeout(450);assert.equal(await page.evaluate(()=>window.scannerQACameraRequests),camerasBefore);
   await chooser.setFiles(galleryFile);await page.waitForFunction(()=>document.getElementById('main').dataset.view==='review');assert.equal(await page.evaluate(()=>window.scannerQATrack.readyState),'ended');await analyze();
+  await send();
+  const queryShape=visualDescriptor(Uint8ClampedArray.from(await page.locator('#shot').evaluate((shot,size)=>{
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+    const ctx=canvas.getContext('2d');ctx.drawImage(shot,0,0,size,size);
+    return [...ctx.getImageData(0,0,size,size).data];
+  },SAMPLE_SIZE)));
+  fixture.references[0].vector=queryShape.map(value=>value+(value<.5?.06:-.06));
+  await analyze();
+  assert.equal(await page.locator('#results-title').innerText(),'Fotos parecidas para comparar');
+  assert.equal(await page.locator('#matches .candidate').count(),1);
+  assert.match(await page.locator('#result-note').innerText(),/semelhança é baixa/);
   fixture.references[0].vector=Array(56).fill(1);await send();await analyze();assert.equal(await page.locator('#results-title').innerText(),'Não encontramos resultado.');assert.equal(await page.locator('#matches .candidate').count(),0);assert.equal(await upload.isVisible(),true);
   await page.locator('.result-options>summary').click();assert.equal(await page.locator('#bench').isVisible(),true);
   await page.locator('#result-again').click();await page.waitForFunction(()=>document.getElementById('camera').videoWidth>0);

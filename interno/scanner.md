@@ -4,7 +4,7 @@ O cadastro fotográfico agora tem **quatro vistas orientadas e uma quinta opcion
 
 [Abrir na Central RochaPro](https://interno.rochaproauto.com.br/scanner-de-pecas). A autenticação da área interna protege página, catálogo, vetores e fotografias. Revisão de 26/12/2026. O [relatório de validação](scanner-validation.md) registra causas, cobertura, desempenho e limitações reais.
 
-Publicada no domínio interno em 26/12/2026, versão `a1016ad0-56d6-4f9b-a6b5-f2403d785851`, com cadastro de quatro vistas e quinta opcional, preservando as variáveis existentes (`--keep-vars`). Recarregue uma página já aberta para receber a revisão.
+Em 28/12/2026, a versão `09ec97d2-5b30-4746-a8be-d1bb63c7c60a` publicou a correção de classificação das vistas e a lista de fotos parecidas. As quatro fotos já cadastradas da 1023 passaram a participar da busca por peça inteira. Recarregue uma página já aberta para receber a revisão.
 
 ## Uso na expedição
 
@@ -13,7 +13,7 @@ Publicada no domínio interno em 26/12/2026, versão `a1016ad0-56d6-4f9b-a6b5-f2
 3. Compare fotos disponíveis, códigos completos, nomes e diferenças. Quando uma medida cadastrada separa as opções, a tela pede essa medida no paquímetro. Dados ausentes continuam pendentes. Não há porcentagem artificial nem medição em milímetros pela foto.
 4. Confira a identificação física e toque em **Confirmar código … e ver kits**. Mesmo uma única sugestão visual precisa de conferência.
 5. Veja kits associados, uso por kit, saldo anunciado e horário. Zerados e saldos baixos aparecem primeiro. Expanda a composição para ver todos os componentes e fotos disponíveis. **Peça confirmada** abre a ficha e **Gerar etiqueta** imprime o código exato para a caixa.
-6. **Comparar outras possibilidades** retorna às opções. Sem resultado, recorte, tente outra vista ou use **Consultar todo o catálogo**, incluindo itens sem foto. A ausência de correspondência visual não prova ausência no catálogo.
+6. **Comparar outras possibilidades** retorna às opções. Se a análise da foto encontrar apenas semelhanças fracas, **Fotos parecidas para comparar** mostra as referências mais próximas. Confira a etiqueta e as medidas antes de confirmar. Você também pode recortar, tentar outra vista ou usar **Consultar todo o catálogo**, incluindo itens sem foto.
 
 JPEG, PNG e WebP são aceitos. HEIC depende da abertura real pelo navegador: se falhar, salve em JPEG. Não há conversor externo. O limite é 28 MB, a prévia tem até 1.600 px e imagens acima de 100 megapixels são recusadas após ler as dimensões. A decodificação inicial ainda consome memória: esses limites não garantem suporte a qualquer foto no iPhone. [O WebKit documenta HEIC no Safari 17](https://webkit.org/blog/14445/webkit-features-in-safari-17-0/), mas esta revisão não foi validada em um iPhone físico.
 
@@ -59,7 +59,7 @@ Faltam um iPhone físico e a conferência da Nathalia para validar câmera nativ
 
 ## Arquitetura e reprodução
 
-MobileNet V1 0.50 e TensorFlow.js ficam no próprio domínio. Fotos de consulta e vetores não saem do aparelho. Similaridade neural e geometria/tonalidade geram candidatos; material e medidas são informações explícitas da equipe/ficha. A normalização só reordena códigos admitidos pela comparação original. A [documentação do TensorFlow.js](https://www.tensorflow.org/js/guide/platform_environment) orienta o descarte explícito de tensores.
+MobileNet V1 0.50 e TensorFlow.js ficam no próprio domínio. Fotos de consulta e vetores não saem do aparelho. Similaridade neural e geometria/tonalidade geram candidatos. Material e medidas são informações explícitas da equipe e da ficha. Na análise manual de peça inteira, uma lista de comparação pode aparecer quando a busca principal fica vazia e há referências próximas. A [documentação do TensorFlow.js](https://www.tensorflow.org/js/guide/platform_environment) orienta o descarte explícito de tensores.
 
 A busca completa foi rápida no desktop medido, sem evidência de gargalo que justifique um servidor vetorial. A qualidade das referências e a diferença entre catálogo e bancada continuam limitando o reconhecimento. Não foram contratadas APIs nem enviados dados a terceiros. Supabase mantém integrações e dados existentes; não houve migração. Autenticação e validações administrativas no Worker foram preservadas. O CSS no `head` e o tema crítico evitam a primeira tela branca sem formatação.
 
