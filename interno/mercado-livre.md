@@ -36,7 +36,7 @@ O filtro é aplicado no servidor, antes de enviar vendas ou estoque ao navegador
 
 Identidades aceitas: IDs dos anúncios já fornecidos em `content/marketplace.mjs`; SKU explícito KIT correspondente a um código do catálogo; marca exata RochaPro / Rocha Pro / RochaPro Auto Peças / Borrachas Rocha; ou título completo correspondente ao catálogo após normalização de acentos, espaços e pontuação. A palavra kit isolada, o nome do vendedor, um número sem prefixo KIT e correspondências parciais de título não confirmam o vínculo. Um item histórico também pode ser vinculado à identidade exata de anúncio/variação do estoque atual confirmado.
 
-`scripts/build_sales_catalog.mjs` gera `interno/src/sales-catalog.mjs` somente a partir dos códigos e títulos públicos de `data/catalogo-publico.js` (437 produtos nesta versão). O preparo da área interna regenera esse índice. Os sete vínculos de anúncios existentes também são reutilizados.
+`scripts/build_sales_catalog.mjs` gera `interno/src/sales-catalog.mjs` a partir dos códigos e títulos públicos de `data/catalogo-publico.js`. Para a análise de frota, o índice inclui também as linhas de aplicação que identificam famílias adicionais no catálogo. O preparo da área interna regenera esse índice. Os sete vínculos de anúncios existentes também são reutilizados.
 
 Produtos de outras linhas ou sem identificação confirmada ficam fora dos totais, com contagem de itens desconsiderados na tela. Na primeira autorização da conta, conferir esses vínculos para evitar deixar um produto legítimo de fora. Se houver dados na conta mas nenhum item identificável da linha, o painel solicita a conferência e não inventa um resultado igual a zero.
 

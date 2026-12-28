@@ -98,7 +98,7 @@ function prepareTab_(tab, grid, observedAt) {
   return normalizeStock_(rows, date.toISOString());
 }
 
-function sendBatch_(config, tab, batch) {
+function sheetRpc_(config) {
   const url = config.SUPABASE_URL;
   if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url) || !config.SUPABASE_API_KEY ||
       !config.SUPABASE_SYNC_EMAIL || !config.SUPABASE_SYNC_PASSWORD) throw Error('CONFIGURACAO_SUPABASE');
@@ -111,19 +111,27 @@ function sendBatch_(config, tab, batch) {
   if (login.getResponseCode() !== 200) throw Error('SUPABASE_LOGIN_' + login.getResponseCode());
   const token = JSON.parse(login.getContentText()).access_token;
   if (!token) throw Error('SUPABASE_LOGIN');
+  return (rpc, body) => {
+    const result = post('/rest/v1/rpc/'+rpc, body, {Authorization:'Bearer ' + token});
+    if (result.getResponseCode() !== 200) {
+      const message = JSON.parse(result.getContentText()).message;
+      if (message === 'Incomplete stock coverage') throw Error('COBERTURA_ESTOQUE');
+      if (/^FROTA_[A-Z_]+$/.test(message)) throw Error(message);
+      throw Error('SUPABASE_HTTP_' + result.getResponseCode());
+    }
+    return JSON.parse(result.getContentText());
+  };
+}
+
+function sendBatch_(config, tab, batch) {
   const dispatch = tab === 'Despacho';
   const rpc = dispatch ? 'rocha_import_dispatch_deadlines' : 'rocha_sheet_sync';
-  const result = post('/rest/v1/rpc/'+rpc, dispatch ? {p_rows:batch.rows} : {p_tab:tab,p_batch:batch}, {Authorization:'Bearer ' + token});
-  if (result.getResponseCode() !== 200) {
-    const message = JSON.parse(result.getContentText()).message;
-    if (message === 'Incomplete stock coverage') throw Error('COBERTURA_ESTOQUE');
-    throw Error('SUPABASE_HTTP_' + result.getResponseCode());
-  }
-  const data = JSON.parse(result.getContentText());
+  const data = sheetRpc_(config)(rpc, dispatch ? {p_rows:batch.rows} : {p_tab:tab,p_batch:batch});
   if (!Number.isSafeInteger(data.applied) || typeof data.replayed !== 'boolean') throw Error('RESPOSTA_SUPABASE');
 }
 
 function runImport_(apply) {
+  const deadline = Date.now()+240000;
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(2000)) throw Error('IMPORTACAO_EM_ANDAMENTO');
   try {
@@ -153,6 +161,12 @@ function runImport_(apply) {
         errors.push(tab + ' — ' + (code ? code[1] : 'FALHA_NA_IMPORTACAO'));
       }
     }
+    try {
+      syncFleet_(props, config, apply, deadline);
+    } catch (error) {
+      const code = String(error.message).match(/^([A-Z_0-9]+)$/);
+      errors.push('Frota — ' + (code ? code[1] : 'FALHA_NA_IMPORTACAO'));
+    }
     if (errors.length) throw Error(errors.join(' / '));
   } finally {
     lock.releaseLock();
@@ -165,9 +179,10 @@ function ativarImportacao() {
   try {
     importarPlanilha();
   } catch (error) {
-    // A status awaiting review only blocks sales. A successful stock import
-    // can already run on the clock while the order is being checked.
-    if (error.message !== 'Pedidos — STATUS_REVIEW') throw error;
+    // Sales awaiting review and a fleet-only failure leave the independent
+    // stock/dispatch jobs eligible for their existing time trigger.
+    const failures=String(error.message).split(' / ');
+    if (!failures.every(failure => failure==='Pedidos — STATUS_REVIEW' || failure.startsWith('Frota — '))) throw error;
     console.warn(error.message);
   }
   const lock = LockService.getScriptLock();

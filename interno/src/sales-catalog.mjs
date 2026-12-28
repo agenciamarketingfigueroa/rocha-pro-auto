@@ -1438,7 +1438,10 @@ export const salesCatalog = [
   },
   {
     "code": "KIT10080",
-    "title": "Kit Bucha Amortecedor Traseiro Superior Inferior L200 Triton"
+    "title": "Kit Bucha Amortecedor Traseiro Superior Inferior L200 Triton",
+    "fleetApplicationLines": [
+      "S10 – 2012 EM DIANTE"
+    ]
   },
   {
     "code": "KIT10079",
@@ -1670,7 +1673,10 @@ export const salesCatalog = [
   },
   {
     "code": "KIT10020",
-    "title": "Kit Buchas Do Tirante Da Suspensão Dianteira Ranger Ate 2012"
+    "title": "Kit Buchas Do Tirante Da Suspensão Dianteira Ranger Ate 2012",
+    "fleetApplicationLines": [
+      "F-1000 1993 A 1998"
+    ]
   },
   {
     "code": "KIT10019",
@@ -1678,7 +1684,11 @@ export const salesCatalog = [
   },
   {
     "code": "KIT10018",
-    "title": "Kit De Coxins Da Cabine F4000 1993 Em Diante"
+    "title": "Kit De Coxins Da Cabine F4000 1993 Em Diante",
+    "fleetApplicationLines": [
+      "RANGER 1994 A 1997",
+      "F-1000 1993 A 1998"
+    ]
   },
   {
     "code": "KIT10017",

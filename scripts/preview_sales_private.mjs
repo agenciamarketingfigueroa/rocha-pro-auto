@@ -24,6 +24,10 @@ export async function createSalesPreview(worker=defaultWorker) {
   globalThis.fetch=async(url,init)=>{
     if(!String(url).startsWith(env.SUPABASE_URL+'/'))throw new Error('Preview has no external access');
     state.calls.push(new URL(url).pathname);
+    if(String(url).endsWith('/rocha_fleet_snapshot')) {
+      const {p_model,p_uf}=JSON.parse(init.body);
+      return Response.json(state.fleetSnapshot ? await state.fleetSnapshot(p_model,p_uf) : {version:null});
+    }
     if(String(url).includes('/auth/v1/token')) {
       const credentials=JSON.parse(init.body);
       return credentials.email==='preview@example.test'&&credentials.password==='preview-only'?Response.json({access_token:'synthetic-access',user:{id,email_confirmed_at:'2026-01-01'}}):Response.json({error:'invalid'},{status:400});

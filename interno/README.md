@@ -8,6 +8,8 @@ A área interna em https://interno.rochaproauto.com.br usa o Worker rochapro-int
 
 Os papéis admin e staff podem consultar todas as fichas nesta versão. As senhas ficam nos segredos ADMIN_PASSWORD e STAFF_PASSWORD da Cloudflare. SESSION_SECRET é uma chave aleatória de pelo menos 32 caracteres. Nunca grave esses valores no HTML, no código ou no Git. As sessões duram até oito horas, ou até 30 dias com **Manter conectado**. A interface não exibe botão de saída. O login limita tentativas por IP a cinco por minuto.
 
+O carrossel privado em `/painel-vendas/tv` inclui as lâminas **Potencial geral** e **Potencial detalhado** para consultar a frota por modelo, UF e município. Veja os [cálculos e a conferência com a Senatran](potencial-de-mercado.md).
+
 ## Preparar e publicar
 
 Requer Node.js e Wrangler autenticado na conta Cloudflare do domínio. Execute na raiz:

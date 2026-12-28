@@ -12,12 +12,13 @@ async function moduleBody(file) {
 const sales = await moduleBody('sales-import.mjs');
 const sheet = await moduleBody('sheets-sales.mjs');
 const stock = await moduleBody('stock-import.mjs');
+const fleet = await readFile(new URL('interno/apps-script/Fleet.gs', root), 'utf8');
 const runner = await readFile(new URL('interno/apps-script/Sync.gs', root), 'utf8');
 await writeFile(new URL('Code.gs', out), [
   'const normalizeSales_ = (() => {',
   'const normalizeBatch = (() => {', sales, 'return normalizeBatch; })();',
   sheet, 'return normalizeSheetSales; })();',
   'const normalizeStock_ = (() => {', stock, 'return normalizeStockBatch; })();',
-  runner
+  fleet, runner
 ].join('\n'));
 await copyFile(new URL('interno/apps-script/appsscript.json', root), new URL('appsscript.json', out));

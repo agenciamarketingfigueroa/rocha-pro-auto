@@ -7,6 +7,7 @@ import {scannerApi} from './scanner-api.mjs';
 import {scannerPage} from './scanner-page.mjs';
 export {ScannerReferences} from './scanner-store.mjs';
 import {salesData} from './sales-api.mjs';
+import {fleetResponse} from './fleet-api.mjs';
 import {supabaseStockData} from './stock-data.mjs';
 import {dispatchInventory,dispatchPage} from './dispatch-tv.mjs';
 import {tvPage} from './sales-tv.mjs';
@@ -364,8 +365,9 @@ const internalWorker = {
         return page('Importação concluída',`<h1>Importação concluída</h1><p>${message}</p>`);
       } catch {return page('Importação indisponível','<h1>Importação não concluída</h1><p>Confira o arquivo e tente novamente.</p>',400);}
     }
-    if (['/api/vendas','/api/expedicao/estoque'].includes(url.pathname)) {
+    if (['/api/vendas','/api/vendas/frota','/api/expedicao/estoque'].includes(url.pathname)) {
       const dispatch=url.pathname==='/api/expedicao/estoque';
+      const fleet=url.pathname==='/api/vendas/frota';
       const jsonHeaders = headers('application/json; charset=utf-8');
       if (!role) return new Response(JSON.stringify({error:'Sessão expirada. Entre novamente.'}), {status:401,headers:jsonHeaders});
       if (request.method !== 'GET') return new Response(JSON.stringify({error:'Método não permitido.'}), {status:405,headers:{...jsonHeaders,Allow:'GET'}});
@@ -375,9 +377,11 @@ const internalWorker = {
           const token=await getSupabaseToken(env,identity.sid,identity.sub);
           salesEnv={...env,SUPABASE_READER_TOKEN:token};
         } catch {
+          if(fleet) return Response.json({state:'error',message:'Não foi possível acessar a frota com a sessão atual.'},{status:503,headers:jsonHeaders});
           return new Response(JSON.stringify(dispatch?{mode:'error',message:'Não foi possível atualizar o estoque. Entre novamente se a sessão tiver expirado.',kits:[],stockAsOf:null}:{mode:'error',message:'Não foi possível atualizar a fonte privada. Entre novamente se a sessão tiver expirado.',orders:null,stock:null,asOf:null}),{headers:jsonHeaders});
         }
       }
+      if(fleet) return fleetResponse(salesEnv,url.searchParams,jsonHeaders);
       if(dispatch) {
         const data=await supabaseStockData(salesEnv);
         return new Response(JSON.stringify({mode:data.mode,kits:dispatchInventory(data.stock),stockAsOf:data.stockAsOf,message:data.message||''}),{headers:jsonHeaders});

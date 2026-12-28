@@ -70,7 +70,7 @@ try {
   state.rows=completeRows;await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
   await page.waitForSelector('.command-chart svg');
   const tvScreen=label=>page.locator('#tabs button').filter({hasText:label}).first().click();
-  assert.equal(await page.locator('#tabs button').count(),5);
+  assert.equal(await page.locator('#tabs button').count(),7);
   await tvScreen('Mapa');assert.equal(await page.locator('.tv-map-visual [data-uf]').count(),27);
   assert.match(await page.locator('.tv-state-list').innerText(),/Minas Gerais/);assert.doesNotMatch(await page.locator('.tv-state-list').innerText(),/Rio de Janeiro/);
   assert.match(await page.locator('.tv-geo-coverage').innerText(),/Todos os pedidos/);

@@ -12,6 +12,7 @@ test('repete a mesma observação após timeout e mantém estoque ativo com pedi
   let fail = true, review = false;
   const env = {
     console:{warn(){},log(){}},
+    syncFleet_(){},
     LockService:{getScriptLock:()=>({tryLock:()=>true,waitLock(){},releaseLock(){}})},
     PropertiesService:{getScriptProperties:()=>({getProperties:()=>({...props}),setProperty:(k,v)=>{props[k]=v;}})},
     Utilities:{DigestAlgorithm:{},Charset:{},computeDigest:(_,s)=>createHash('sha256').update(s).digest(),base64Encode:b=>b.toString('base64')},
@@ -51,6 +52,11 @@ test('repete a mesma observação após timeout e mantém estoque ativo com pedi
   assert.equal(received[3].tab,'Estoque');
   assert.equal(triggers.length,1);
   assert.equal(triggers[0].interval,15);
+  env.syncFleet_=()=>{throw Error('FROTA_ABAS');};
+  triggers.pop();
+  env.ativarImportacao();
+  assert.equal(triggers.length,1);
+  assert.throws(()=>env.importarPlanilha(),/Frota — FROTA_ABAS/);
 });
 
 test('aba Despacho aceita o formato da planilha e conserva confirmações quando o limite vem vazio',()=>{
