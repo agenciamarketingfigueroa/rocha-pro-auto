@@ -33,6 +33,22 @@ test('normalized framing can reorder admitted candidates but cannot promote cert
   assert.equal(after.matches[0].objectDistance,0);
 });
 
+test('normalized framing with corroborating shape and RGB can recover a candidate below the raw gate',()=>{
+  const raw=embedding(0),object=embedding(200),near=Buffer.alloc(512);
+  near.fill(180,0,80);near.fill(146,80,160);
+  const references=[{id:'known',code:'1023',angle:'front',scope:'full',vector,embedding:near.toString('base64'),objectEmbedding:object}];
+  assert.equal(visualMatches(vector,references,raw).state,'unknown');
+  const diagnostics={};
+  const result=visualMatches(vector,references,raw,object,{diagnostics});
+  assert.equal(result.state,'ambiguous');
+  assert.equal(result.matches[0].code,'1023');
+  assert.equal(result.matches[0].normalizedOnly,true);
+  assert.equal(diagnostics.normalizedOnly,1);
+  assert.equal(visualMatches(null,references,raw,object).state,'unknown');
+  assert.equal(visualMatches(vector,references,embedding(350),object).state,'unknown');
+  assert.equal(visualMatches(vector,[{...references[0],scope:'detail'}],raw,object).state,'unknown');
+});
+
 test('legacy references still use raw embeddings and representations are never crossed',()=>{
   const raw=embedding(0),object=embedding(200),references=[{code:'LEGACY',id:'l',vector,embedding:raw}];
   assert.equal(visualMatches(vector,references,raw,object).matches[0].code,'LEGACY');

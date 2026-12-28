@@ -8,6 +8,17 @@ import {referenceId,validVector,validSpecs,mergedReferences} from './scanner-sto
 import {validatePhotoSet} from './scanner-photo-set.mjs';
 import {projectPhotoSet,viewProgress,viewKeys} from './scanner-views.mjs';
 import {scannerManagement} from './scanner-storage.mjs';
+import {allowedUser} from './supabase-server.mjs';
+
+// The Worker authenticates the subject and refreshes its role from AUTH_USERS_JSON.
+// A second, scanner-only allowlist grants the shorter form to personal accounts.
+function personalRegistration(env,identity){
+  if(env.AUTH_PROVIDER!=='supabase'||identity.role!=='admin'||allowedUser(env,identity.sub)!=='admin')return false;
+  try {
+    const ids=JSON.parse(env.SCANNER_OWNER_IDS||'[]');
+    return Array.isArray(ids)&&ids.length<=2&&ids.includes(identity.sub);
+  }catch{return false;}
+}
 
 const asset=(env,path)=>env.PRIVATE_ASSETS.fetch(new Request('https://assets.internal/'+path));
 const publicReference=({id,code,vector,embedding,objectEmbedding,proof,revision,sharedCodes,angle,scope,wholePiece,photoBytes,photoSha256,responsible,confirmedBy})=>
@@ -104,10 +115,13 @@ export async function scannerApi(request,env,identity,headers,sameOrigin) {
         if(!codes.has(code))return json({error:'Código ausente no catálogo.'},404);
         const part=enriched.parts.find(part=>part.code===code);
         return json({available:records!==null,version,part,views:part.views,specRevision:part.spec.revision||0,quarantineWarnings:part.quarantineWarnings,
+          personalRegistration:personalRegistration(env,identity),
           references:refs.filter(ref=>ref.code===code).map(publicReference),kits:(byPart.get(code)||[]).map(({sku,name})=>({sku,name}))});
       }
       if(!records)return json({error:'Base de referências indisponível.'},503);
-      const body=await limitedJson(request,760000),angles=validatePhotoSet(body,{validSpecs,validVector});
+      const submitted=await limitedJson(request,760000);
+      const body=submitted&&{...submitted,personalRegistration:personalRegistration(env,identity),reviewer:identity.sub||'admin'};
+      const angles=validatePhotoSet(body,{validSpecs,validVector});
       if(!angles||!codes.has(body.code))return json({error:'Confira código, ângulos, medidas, responsável, origem e confirmação física.'},400);
       const uploaded=new Set(body.photos.map(photo=>photo.id)),expectedRefs=[];
       for(const angle of viewKeys)if(angles[angle].status==='photo'&&!uploaded.has(angles[angle].id)){
@@ -115,7 +129,7 @@ export async function scannerApi(request,env,identity,headers,sameOrigin) {
         if(!ref)return json({error:'Associe apenas fotos ativas deste código. Reabra a ficha para conferir.'},409);
         expectedRefs.push(ref);
       }
-      const response=await stub.fetch(new Request('https://scanner.internal/save-set',{method:'POST',body:JSON.stringify({...body,angles,expectedRefs,reviewer:identity.sub||'admin'})}));
+      const response=await stub.fetch(new Request('https://scanner.internal/save-set',{method:'POST',body:JSON.stringify({...body,angles,expectedRefs})}));
       return json(await response.json(),response.status);
     }
     if (!records) return json({error:'Base de referências indisponível.'},503);

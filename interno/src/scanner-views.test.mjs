@@ -23,14 +23,63 @@ class MemoryStorage{
     });this.tail=work.catch(()=>{});return work;
   }
 }
-function fixture(){
+function fixture(auth={}){
   const storage=new MemoryStorage(),store=new ScannerReferences({storage}),seed={id:'seed-'+'a'.repeat(24),code:'0012',vector,embedding};
   const kits=[{codigo:'KIT10544',composicao:'0012: 2 PC',imagens:[]},{codigo:'KIT10116',composicao:'0012A: 2 PC',imagens:[]}];
-  const env={PRIVATE_ASSETS:{fetch:async request=>new URL(request.url).pathname==='/scanner-index.json'?Response.json({references:[seed],neural:true}):new Response('const KITS = '+JSON.stringify(kits)+';')},
+  const env={...auth,PRIVATE_ASSETS:{fetch:async request=>new URL(request.url).pathname==='/scanner-index.json'?Response.json({references:[seed],neural:true}):new Response('const KITS = '+JSON.stringify(kits)+';')},
     SCANNER_REFERENCES:{idFromName:()=>1,get:()=>({fetch:request=>store.fetch(request)})}};
-  const call=(path,body,role='admin')=>scannerApi(new Request('https://scanner.local/api/scanner/'+path,body?{method:'POST',headers:{Origin:'https://scanner.local','Content-Type':'application/json'},body:JSON.stringify(body)}:{}),env,{role,sub:'reviewer-id'},type=>({'Content-Type':type}),()=>true);
+  const call=(path,body,role='admin',sub='reviewer-id')=>scannerApi(new Request('https://scanner.local/api/scanner/'+path,body?{method:'POST',headers:{Origin:'https://scanner.local','Content-Type':'application/json'},body:JSON.stringify(body)}:{}),env,{role,sub},type=>({'Content-Type':type}),()=>true);
   return {storage,store,seed,call};
 }
+
+test('os UUIDs pessoais podem salvar sem declarações e a conta operacional continua obrigada mesmo forjando o corpo',async()=>{
+  const felipe=uuid(501),nathalia=uuid(502),operacional=uuid(503);
+  const {call,storage}=fixture({AUTH_PROVIDER:'supabase',AUTH_USERS_JSON:JSON.stringify({[felipe]:'admin',[nathalia]:'admin',[operacional]:'admin'}),
+    SCANNER_OWNER_IDS:JSON.stringify([felipe,nathalia])});
+  for(const [i,sub] of [felipe,nathalia].entries()){
+    const body={...batch(1+i*10,i?'0012A':'0012'),responsible:'',proof:'',confirmedBy:'',verified:false,physicalConfirmed:false,reviewer:'forged'};
+    const open=await (await call('cadastro?codigo='+body.code,null,'admin',sub)).json();
+    assert.equal(open.personalRegistration,true);
+    assert.equal((await call('cadastro',{...body,personalRegistration:true},'admin',operacional)).status,400);
+    assert.equal((await call('cadastro',body,'admin',sub)).status,200);
+    const saved=storage.map.get('meta:views:'+body.code);
+    assert.equal(saved.reviewer,sub);
+    assert.equal(saved.physicalConfirmed,false);
+    assert.equal(saved.confirmedBy,'');
+    assert.ok(saved.updatedAt);
+  }
+  assert.equal((await (await call('cadastro?codigo=0012',null,'admin',operacional)).json()).personalRegistration,false);
+  const team={...batch(20),revision:1,specRevision:1};
+  assert.equal((await call('cadastro',team,'admin',operacional)).status,200);
+  assert.equal(storage.map.get('meta:views:0012').physicalConfirmed,true);
+});
+
+test('reclassificar uma foto salva preserva seu ID, JPEG e hash e atualiza vetores e catálogo na mesma revisão',async()=>{
+  const {call,storage}=fixture(),body=batch();
+  body.photos[0].wholePiece=false;
+  assert.equal((await call('cadastro',body)).status,200);
+  const id=uuid(1),original=storage.map.get('image:'+id),old=storage.map.get('meta:ref:'+id);
+  const data=await (await call('cadastro?codigo=0012')).json();
+  const angles=data.views.angles;angles.front.wholePiece=true;
+  const update={...body,photos:[],revision:1,specRevision:1,operationId:uuid(2000),angles};
+  assert.equal((await call('cadastro',update)).status,400);
+  const change={id,angle:'front',revision:1,wholePiece:true,vector,embedding,objectEmbedding:embedding};
+  assert.equal((await call('cadastro',{...update,reclassifications:[{...change,revision:0}]})).status,409);
+  assert.equal((await call('cadastro',{...update,reclassifications:[change]})).status,200);
+  assert.deepEqual(storage.map.get('image:'+id),original);
+  assert.equal(storage.map.get('meta:ref:'+id).photoSha256,old.photoSha256);
+  assert.equal(storage.map.get('meta:ref:'+id).revision,2);
+  const catalog=await (await call('catalogo?vistas=1')).json();
+  const corrected=catalog.references.find(ref=>ref.id===id);
+  assert.equal(catalog.version,2);
+  assert.equal(corrected.scope,'full');
+  assert.deepEqual(corrected.vector,vector);
+  assert.equal(corrected.objectEmbedding,embedding);
+  const detail=catalog.references.find(ref=>ref.angle==='detail');
+  assert.equal(detail.scope,'detail');
+  assert.equal(detail.revision,1);
+  assert.equal((await (await call('cadastro',{...update,reclassifications:[change]})).json()).replayed,true);
+});
 function batch(start=1,code='0012'){
   const angles=emptyViewAngles(),photos=[];
   for(const [i,angle]of ['front','side','oblique','detail'].entries()){

@@ -22,7 +22,7 @@ let stream=null, captureId=0, queryId=0, shotReady=false, cropStart=null, croppi
 let options=[],assessment='',selected='',kitData=null,level='all',coverage='all',pageSize=36,activeTab='scan';
 let pendingReview=null,adminCode='',refDraft=null,refVersion=0,testCase=null;
 let registration=null,management=null,registrationPromise=null,managementPromise=null;
-let livePaused=false,liveSignature='',lastLiveCanvas=null,liveStartedAt=0,livePrepared=false;
+let livePaused=false,liveSignature='',lastLiveCanvas=null,liveStartedAt=0,livePrepared=false,liveAttempt=0;
 let photoChoice=null,photoChoiceTimer=null;
 const frameStability=createFrameStability(),temporalConsensus=createTemporalConsensus();
 const liveLoop=createSequentialLoop(analyzeLiveFrame,{interval:450,onError:error=>{
@@ -83,12 +83,13 @@ function showLibrary() {
   }));
   $('library-more').hidden=filtered.length<=pageSize;
 }
-async function loadCatalog() {
+async function loadCatalog(minimumVersion=0) {
   const id=++loadId;
   try {
     const data=await api('catalogo?vistas=1');
     if (id!==loadId) return false;
     if(!Array.isArray(data.parts)||!Array.isArray(data.references))throw Error('O catálogo recebido está incompleto.');
+    if(minimumVersion&&(!data.available||!Number.isSafeInteger(data.version)||data.version<minimumVersion))throw Error('A revisão salva ainda não apareceu no catálogo.');
     baseReady=data.available;neural=data.neural; references=data.references;
     parts=new Map(data.parts.map(p=>[p.code,{...p,spec:p.spec||{}}])); indexed=new Map();
     $('scanner-materials').replaceChildren(...[...new Set([...parts.values()].map(partMaterial).filter(Boolean))].sort().map(material=>{const option=el('option');option.value=material;return option;}));
@@ -235,15 +236,26 @@ function cameraFrame({whole=false}={}) {
   const scale=Math.max(stage.width/w,stage.height/h),side=Math.min(w,h,guide.width/scale)||Math.min(w,h);
   return frame(video,w,h,[(w-side)/2,(h-side)/2,side,side]);
 }
-function toggleLiveAnalysis(forcePause=false) {
+async function toggleLiveAnalysis(forcePause=false) {
   if(!stream)return;
+  const attempt=++liveAttempt;
   livePaused=forcePause||!livePaused;
   if(livePaused){
     liveLoop.pause();$('stage').classList.remove('scanning');
     liveStatus('Análise pausada','Compare as referências. Retome para mostrar outra vista.','PAUSADO');
   }else{
-    frameStability.reset();temporalConsensus.reset();liveLoop.start();
-    liveStartedAt=Date.now();
+    const current=stream;
+    $('live-toggle').textContent='Pausar análise';$('live-toggle').setAttribute('aria-pressed','false');
+    liveStatus('Atualizando referências','Consultando a última revisão do catálogo.');
+    const refreshed=await loadCatalog();
+    if(!refreshed||stream!==current||attempt!==liveAttempt){
+      if(stream===current&&attempt===liveAttempt){
+        toggleLiveAnalysis(true);
+        status('capture-status','Não foi possível atualizar as referências. Tente retomar a análise ou consulte pelo código.');
+      }
+      return;
+    }
+    frameStability.reset();temporalConsensus.reset();liveLoop.start();liveStartedAt=Date.now();
     liveStatus('Leitura retomada','Mantenha a peça inteira dentro da área de leitura.');
   }
   if($('live-toggle')){$('live-toggle').textContent=livePaused?'Retomar análise':'Pausar análise';$('live-toggle').setAttribute('aria-pressed',String(livePaused));}
@@ -441,7 +453,10 @@ async function analyze(canvas) {
     if(!baseReady||!references.length)throw Error('As referências visuais estão indisponíveis. Tente novamente ou consulte pelo código.');
     const {embedding,objectEmbedding}=await descriptorsFor($('shot'),()=>version===captureId,{detail:queryScope==='detail'});if(version!==captureId)return;
     if(queryScope==='detail'&&!embedding)throw Error('O modelo visual não está disponível para comparar este detalhe. Tente novamente ou consulte pelo código e pelas medidas.');
-    const result=visualMatches(vector($('shot')),references,embedding,objectEmbedding,{scope:queryScope});
+    const shape=queryScope==='full'?vector($('shot')):null;
+    const diagnostics={scope:queryScope,referenceCount:references.length,shape:!!shape,rgb:!!embedding,normalized:!!objectEmbedding};
+    const result=visualMatches(shape,references,embedding,objectEmbedding,{scope:queryScope,diagnostics});
+    console.debug('scanner.match', {...diagnostics,outcome:result.state,candidates:result.matches.length});
     applyResult(result);
     if(testCase)testCase.elapsedMs=Math.round(performance.now()-started);
     status('capture-status',neural&&!embedding&&!objectEmbedding?(modelError||'Modelo indisponível neste aparelho.')+' Comparação limitada a forma e cor; confira o código.':'');
@@ -460,7 +475,7 @@ function applyResult(result,{live=false}={}) {
   }));
   options=[];
   for(const match of [first,...family,...result.matches.slice(1)].filter(Boolean)){
-    if(options.length<3&&!options.some(row=>row.code===match.code))options.push({...match,alternative:!!match.alternative});
+    if(!options.some(row=>row.code===match.code))options.push({...match,alternative:!!match.alternative});
   }
   // Shared appearance is a reason to compare every registered variant, not to
   // silently discard a fourth or fifth exact code with a different diameter.
@@ -530,7 +545,7 @@ function renderMatches() {
   const manual=assessment==='manual',ambiguous=assessment==='ambiguous'||options.some(m=>m.alternative);
   const version=++candidateVersion;
   const measureNames={inner:'o diâmetro interno',outer:'o diâmetro externo',length:'a altura ou o comprimento'};
-  status('results-title',!options.length?'Não encontramos resultado.':manual?'Peça consultada':ambiguous||options.length>1?'Possíveis peças':'Peça encontrada');
+  status('results-title',!options.length?'Não encontramos resultado.':manual?'Peça consultada':ambiguous||options.length>1?'Possíveis peças':'Sugestão visual');
   status('result-note',!options.length?'Tente recortar a peça, usar outra vista ou consultar o catálogo pelo código.':manual?'Confira a identificação física antes de confirmar.':'Sugestões visuais precisam de conferência. Compare as fotos, os códigos e as diferenças.');
   $('caliper').hidden=!options.length;
   const resultOptions=document.querySelector('.result-options');if(resultOptions)resultOptions.hidden=!options.length&&!admin;
@@ -551,7 +566,7 @@ function renderMatches() {
     const label=el('label',labels[decisive]+' (mm)');label.htmlFor=id;
     const input=el('input');input.id=id;input.type='number';input.min='.001';input.max='10000';input.step='any';input.inputMode='decimal';
     input.placeholder='Medida do paquímetro';input.onchange=()=>{if(!input.validity.valid)return;$('filter-'+decisive).value=input.value;renderMatches();};
-    prompt.append(label,input,el('p','Sem escala calibrada, a foto não informa dimensões em milímetros.','hint'));nodes.push(prompt);
+    prompt.append(label,input,el('p','Medida opcional em milímetros. Tire a foto só da peça, com o paquímetro fora do enquadramento.','hint'));nodes.push(prompt);
   }
   for(const match of options){
     const part=parts.get(match.code);if(!part)continue;
@@ -572,6 +587,7 @@ function renderMatches() {
     const details=el('details','','candidate-more');details.append(el('summary','Ver detalhes'));
     const content=el('div','','candidate-details');
     info(content,part,ref);
+    if(match.normalizedOnly)content.append(el('p','A normalização do enquadramento sugeriu este código. Confira a peça e as medidas.','hint'));
     if(match.alternative)content.append(el('p','Esta variante compartilha a aparência de outra peça.','hint'));
     if(decisive)content.append(el('p','Para diferenciar as opções, confira '+measureNames[decisive]+' no paquímetro.','hint'));
     if(result==='missing')content.append(el('p','Medida pendente na ficha.','hint'));

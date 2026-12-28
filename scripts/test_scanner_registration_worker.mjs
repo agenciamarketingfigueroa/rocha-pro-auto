@@ -7,7 +7,7 @@ import {createRequire} from 'node:module';
 import {randomBytes} from 'node:crypto';
 import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
-const require=createRequire(import.meta.url),{chromium}=require('../.tmp/sales-test-tools/node_modules/playwright');
+const require=createRequire(import.meta.url),{chromium}=require(process.env.ROCHA_PLAYWRIGHT_PATH||'../.tmp/sales-test-tools/node_modules/playwright');
 const config=JSON.parse(await readFile('interno/wrangler.jsonc','utf8'));
 const folder=resolve('.tmp/scanner-registration-worker-qa'),state=resolve(folder,'state-'+Date.now());await mkdir(folder,{recursive:true});
 const availablePort=async()=>{const s=createServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));const p=s.address().port;await new Promise(r=>s.close(r));return p;};
@@ -15,7 +15,7 @@ const port=await availablePort(),inspector=await availablePort(),origin='http://
 const admin=randomBytes(12).toString('hex'),staff=randomBytes(12).toString('hex');
 await writeFile(resolve(folder,'.dev.vars'),'ADMIN_PASSWORD='+admin+'\nSTAFF_PASSWORD='+staff+'\nSESSION_SECRET='+randomBytes(32).toString('hex'),{mode:0o600});
 await writeFile(resolve(folder,'wrangler.json'),JSON.stringify({name:'scanner-registration-isolated',main:'../../interno/src/worker.mjs',compatibility_date:config.compatibility_date,
-  assets:{...config.assets,directory:'../interno-assets'},durable_objects:config.durable_objects,migrations:config.migrations,ratelimits:config.ratelimits}));
+  assets:{...config.assets,directory:process.env.ROCHA_SCANNER_ASSETS?resolve(process.env.ROCHA_SCANNER_ASSETS):'../interno-assets'},durable_objects:config.durable_objects,migrations:config.migrations,ratelimits:config.ratelimits}));
 const child=spawn(process.execPath,[resolve('.tmp/cloudflare-tools/node_modules/wrangler/bin/wrangler.js'),'dev','--local','--ip','127.0.0.1','--port',String(port),'--inspector-port',String(inspector),
   '--config',resolve(folder,'wrangler.json'),'--persist-to',state,'--show-interactive-dev-session=false'],{cwd:folder,stdio:['ignore','pipe','pipe'],
   env:{PATH:process.env.PATH,HOME:process.env.HOME,TEMP:process.env.TEMP,TMP:process.env.TMP,WRANGLER_SEND_METRICS:'false',WRANGLER_CHECK_FOR_UPDATES:'false',WRANGLER_LOG_PATH:resolve(folder,'wrangler.log')}});
@@ -52,11 +52,11 @@ try{
     await page.waitForFunction(()=>document.querySelector('#reg-video').videoWidth>0&&!document.querySelector('#reg-snap').hidden);
     await page.locator('#reg-snap').click();assert.equal(await page.evaluate(()=>window.registrationTestTrack.readyState),'ended');
     if(crop){await page.locator('#reg-crop').click();const box=await page.locator('#reg-preview').boundingBox();await page.mouse.move(box.x+box.width*.18,box.y+box.height*.16);await page.mouse.down();await page.mouse.move(box.x+box.width*.82,box.y+box.height*.84);await page.mouse.up();}
-    if(whole&&await page.locator('#reg-whole').isVisible())await page.locator('#reg-whole').check();
+    if(await page.locator('#reg-whole').isVisible())await page.locator(whole?'#reg-whole':'#reg-partial').check();
     await page.locator('#reg-use').click();await page.waitForFunction(()=>document.querySelector('#reg-capture').hidden,null,{timeout:65000});
     assert.equal(await page.locator('#reg-views [data-view="'+angle+'"]').getAttribute('data-status'),'photo');
   };
-  for(const [index,angle]of ['front','side','oblique','detail','extra'].entries())await capture(angle,index,{whole:index<3,crop:index===0});
+  for(const [index,angle]of ['front','side','oblique','detail','extra'].entries())await capture(angle,index,{whole:index>0&&index<3,crop:index===0});
   assert.equal(writes.length,0,'previews and descriptors must not enroll photos');
   const confirm=async()=>{await page.locator('#reg-responsible').fill('Automação em banco local isolado');await page.locator('#reg-proof').fill('Fixture sintética; não é validação física');await page.locator('#reg-confirmed-by').fill('Teste automatizado local');await page.locator('#reg-physical').check();await page.locator('#reg-verified').check();};
   await confirm();await page.locator('#reg-save').click();await page.waitForFunction(()=>document.querySelector('#reg-status').textContent.includes('Cadastro salvo'),null,{timeout:65000});
@@ -65,9 +65,23 @@ try{
   assert.equal(enrolled.views.revision,1);assert.equal(enrolled.part.viewProgress.complete,true);
   for(const key of ['front','side','oblique','detail','extra'])assert.equal(enrolled.views.angles[key].status,'photo');
   const newRefs=enrolled.references.filter(ref=>writes[0].body.photos.some(p=>p.id===ref.id));assert.equal(newRefs.length,5);
+  assert.equal(newRefs.find(r=>r.angle==='front').scope,'detail');
   assert(newRefs.filter(r=>['detail','extra'].includes(r.angle)).every(r=>r.scope==='detail'&&r.vector===null&&r.objectEmbedding===null));
   const after=await (await context.request.get(origin+'/api/scanner/catalogo?vistas=1')).json();assert.equal(after.references.length,before.references.length+5);assert(after.version>before.version);
   await page.locator('#reg-code').fill('1023');await page.locator('#reg-load').click();await page.waitForFunction(()=>document.querySelector('[data-view="front"]').dataset.status==='photo'&&document.querySelector('#reg-status').textContent.includes('Ficha aberta'));
+  const front=newRefs.find(r=>r.angle==='front'),frontUrl=origin+'/api/scanner/fotos/'+front.id;
+  const originalFront=await (await context.request.get(frontUrl)).body();
+  await page.locator('[data-view=front]').getByRole('button',{name:'Corrigir classificação'}).click();
+  await page.locator('#reg-whole').check();
+  await page.getByRole('button',{name:'Aplicar classificação'}).click();
+  await page.locator('#reg-capture').waitFor({state:'hidden',timeout:65000});
+  await confirm();await page.locator('#reg-save').click();
+  await page.waitForFunction(()=>document.querySelector('#reg-status').textContent.includes('Cadastro salvo'),null,{timeout:65000});
+  assert.equal(writes.at(-1).body.photos.length,0);
+  const reviewed=await (await context.request.get(origin+'/api/scanner/catalogo?vistas=1')).json();
+  assert.equal(reviewed.version,after.version+1);
+  assert.equal(reviewed.references.find(r=>r.id===front.id).scope,'full');
+  assert.deepEqual(await (await context.request.get(frontUrl)).body(),originalFront);
   await page.screenshot({path:resolve(folder,'saved-four-views-plus-optional.png'),fullPage:true});
   const side=page.locator('#reg-views [data-view=side]');await side.getByRole('checkbox').check();await side.getByRole('checkbox').uncheck();assert.equal(await side.getAttribute('data-status'),'photo','unchecking NA restores the saved photo');
   await side.getByRole('checkbox').check();await side.locator('.reg-na-reason').fill('Exemplo de justificativa de teste local');
@@ -79,7 +93,7 @@ try{
   await page.locator('#reg-save').click();await page.waitForFunction(()=>document.querySelector('#reg-status').textContent.includes('Cadastro salvo'),null,{timeout:65000});
   assert.equal(writes.at(-1).body.operationId,savedOperation,'network retry must keep the same operation');
   const resumed=await (await context.request.get(origin+'/api/scanner/cadastro?codigo=1023')).json();
-  assert.equal(resumed.views.revision,2,'replayed operation must not increment the revision again');assert.equal(resumed.views.angles.side.status,'na');assert.equal(resumed.views.angles.extra.status,'pending');
+  assert.equal(resumed.views.revision,3,'replayed operation must not increment the revision again');assert.equal(resumed.views.angles.side.status,'na');assert.equal(resumed.views.angles.extra.status,'pending');
   const visibleReferenceUrls=await page.locator('#reg-existing img').evaluateAll(images=>images.map(img=>img.src));assert(!visibleReferenceUrls.some(url=>url.endsWith(enrolled.views.angles.side.id)||url.endsWith(enrolled.views.angles.extra.id)),'retired photos must leave the existing-photo gallery');
   await page.locator('#reg-close').click();assert.equal(await page.locator('#main').getAttribute('data-view'),'idle');
   await page.locator('#manage-scanner').click();await page.waitForFunction(()=>document.querySelector('#management-count').textContent.includes('1.073'));

@@ -167,7 +167,11 @@ function representationMatches(vector,references,query,{object=false}={}) {
       uncertain:!hasShape||shape>.25||Array.isArray(ref.sharedCodes)&&ref.sharedCodes.length>1};
     if(!best.has(ref.code)||rank<best.get(ref.code).distance)best.set(ref.code,row);
   }
-  const ordered=[...best.values()].sort((a,b)=>a.distance-b.distance || a.code.localeCompare(b.code));
+  return summarizeMatches([...best.values()]);
+}
+
+function summarizeMatches(rows){
+  const ordered=rows.sort((a,b)=>a.distance-b.distance || a.code.localeCompare(b.code));
   if(!ordered.length)return {state:'unknown',matches:[]};
   const matches=ordered.filter(row=>row.distance<=ordered[0].distance+.065).slice(0,6);
   const first=matches[0],margin=matches[1]?matches[1].distance-first.distance:Infinity;
@@ -175,31 +179,44 @@ function representationMatches(vector,references,query,{object=false}={}) {
   return {state:ambiguous?'ambiguous':'suggested',matches};
 }
 
-export function visualMatches(vector,references,embedding=null,objectEmbedding=null,{scope='full'}={}) {
+export function visualMatches(vector,references,embedding=null,objectEmbedding=null,{scope='full',diagnostics}={}) {
   const detail=ref=>ref.scope==='detail'||ref.angle==='detail'||ref.angle==='extra';
   if(scope==='detail'){
     // An interior crop has no comparable whole-piece silhouette or physical
     // size. Compare only explicitly labelled detail views, with neural evidence.
     const details=(references||[]).filter(detail).map(ref=>({...ref,vector:null,objectEmbedding:null,scope:'detail'}));
     const result=representationMatches(null,details,decodedEmbedding(embedding));
+    if(diagnostics)Object.assign(diagnostics,{eligibleReferences:details.length,rawShortlist:result.matches.length});
     return {...result,state:result.matches.length?'ambiguous':'unknown'};
   }
   if(scope!=='full')return {state:'unknown',matches:[]};
   // Legacy individual references stay usable without inventing an angle.
   // Detail/extra images cannot win a normal full-piece identification.
   references=(references||[]).filter(ref=>!detail(ref));
-  const raw=representationMatches(vector,references,decodedEmbedding(embedding));
+  const rawQuery=decodedEmbedding(embedding);
+  const raw=representationMatches(vector,references,rawQuery);
   const objectQuery=decodedEmbedding(objectEmbedding);
-  if(raw.state==='unknown'||!objectQuery||!references?.some(ref=>validEmbedding(ref.objectEmbedding)))return raw;
+  if(diagnostics)Object.assign(diagnostics,{eligibleReferences:references.length,rawShortlist:raw.matches.length});
+  if(!objectQuery||!references.some(ref=>validEmbedding(ref.objectEmbedding)))return raw;
   const normalized=representationMatches(vector,references,objectQuery,{object:true});
-  // Normalized embeddings improve framing, but were not calibrated to accept
-  // new codes. They may reorder only candidates already admitted by raw RGB.
-  // Unknown stays unknown, and disagreement can only lower confidence.
+  if(diagnostics)diagnostics.normalizedShortlist=normalized.matches.length;
+  // Evaluate normalized features before excluding codes at the raw shortlist.
+  // For a new possibility require all three signals on the same reference:
+  // a close silhouette, a strong normalized match and no strong RGB conflict.
+  const byId=new Map(references.map(ref=>[ref.id,ref]));
   const admitted=new Map(raw.matches.map(row=>[row.code,row]));
-  const promoted=normalized.matches.filter(row=>admitted.has(row.code));
+  const promoted=normalized.matches.flatMap(row=>{
+    const fromRaw=admitted.get(row.code);
+    if(fromRaw)return [{...fromRaw,objectDistance:row.distance}];
+    const ref=byId.get(row.id),learned=rawQuery&&decodedEmbedding(ref?.embedding,true);
+    if(!learned||row.distance>.055||!validDescriptor(vector)||!validDescriptor(ref?.vector)||
+      visualDistance(vector,ref.vector)>.10||1-cosine(rawQuery,learned)>.40)return [];
+    return [{...row,objectDistance:row.distance,normalizedOnly:true}];
+  });
+  if(diagnostics)diagnostics.normalizedOnly=promoted.filter(row=>row.normalizedOnly).length;
+  if(!promoted.length&&!raw.matches.length)return raw;
   const used=new Set(promoted.map(row=>row.code));
-  const matches=[...promoted.map(row=>({...admitted.get(row.code),objectDistance:row.distance})),
-    ...raw.matches.filter(row=>!used.has(row.code))];
+  const matches=[...promoted,...raw.matches.filter(row=>!used.has(row.code))].slice(0,6);
   const agreement=raw.state==='suggested'&&normalized.state==='suggested'&&raw.matches[0].code===normalized.matches[0]?.code&&matches[0].code===raw.matches[0].code;
   return {state:agreement?'suggested':'ambiguous',matches};
 }

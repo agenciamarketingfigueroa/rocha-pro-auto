@@ -3,22 +3,36 @@ import {normalizeViewAngles,viewKeys,scopeForAngle,viewProgress} from './scanner
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const revision=n=>Number.isSafeInteger(n)&&n>=0;
 const identityText=(value,max=100)=>typeof value==='string'&&value.trim().length>=2&&value.length<=max;
+const optionalText=(value,max)=>value==null||value===''||identityText(value,max);
+const validFeatures=(photo,detail,validVector)=>
+  (photo.embedding==null||validEmbedding(photo.embedding))&&(photo.objectEmbedding==null||validEmbedding(photo.objectEmbedding))&&
+  (detail?validEmbedding(photo.embedding):validVector(photo.vector)||photo.vector==null&&validEmbedding(photo.embedding));
 const encoded=value=>new TextEncoder().encode(JSON.stringify(value));
 export const photoDigest=async bytes=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('');
 
 export function validatePhotoSet(body,{validSpecs,validVector}){
   if(!body||!uuid.test(body.operationId)||!revision(body.revision)||!revision(body.specRevision)||!validSpecs(body.spec)||
-    body.verified!==true||body.physicalConfirmed!==true||!identityText(body.responsible)||!identityText(body.confirmedBy)||
-    !identityText(body.proof,200)||body.proof.trim().length<3||!Array.isArray(body.photos)||body.photos.length>5)return null;
+    !optionalText(body.responsible,100)||!optionalText(body.confirmedBy,100)||!optionalText(body.proof,200)||
+    (body.proof&&body.proof.trim().length<3)||!Array.isArray(body.photos)||body.photos.length>5)return null;
+  if(body.personalRegistration!==true&&(body.verified!==true||body.physicalConfirmed!==true||
+    !body.responsible||!body.confirmedBy||!body.proof))return null;
   const angles=normalizeViewAngles(body.angles),ids=new Set();
   if(!angles)return null;
   for(const photo of body.photos){
     if(!photo||!uuid.test(photo.id)||ids.has(photo.id)||!viewKeys.includes(photo.angle)||
       angles[photo.angle]?.status!=='photo'||angles[photo.angle].id!==photo.id||typeof photo.photo!=='string'||
-      (photo.embedding!=null&&!validEmbedding(photo.embedding))||(photo.objectEmbedding!=null&&!validEmbedding(photo.objectEmbedding)))return null;
-    const detail=scopeForAngle(photo.angle,photo.wholePiece!==false)==='detail';
-    if(typeof photo.wholePiece!=='boolean'||(detail?!validEmbedding(photo.embedding):!(validVector(photo.vector)||photo.vector==null&&validEmbedding(photo.embedding))))return null;
+      typeof photo.wholePiece!=='boolean'||angles[photo.angle].wholePiece!=null&&angles[photo.angle].wholePiece!==photo.wholePiece||
+      scopeForAngle(photo.angle)==='detail'&&photo.wholePiece||
+      !validFeatures(photo,scopeForAngle(photo.angle,photo.wholePiece)==='detail',validVector))return null;
     ids.add(photo.id);
+  }
+  const changes=body.reclassifications??[];
+  if(!Array.isArray(changes)||changes.length>3)return null;
+  for(const change of changes){
+    if(!change||!uuid.test(change.id)||ids.has(change.id)||!viewKeys.includes(change.angle)||scopeForAngle(change.angle)!=='full'||
+      angles[change.angle]?.id!==change.id||typeof change.wholePiece!=='boolean'||angles[change.angle].wholePiece!==change.wholePiece||
+      !revision(change.revision)||change.photo!=null||!validFeatures(change,!change.wholePiece,validVector))return null;
+    ids.add(change.id);
   }
   return angles;
 }
@@ -65,9 +79,11 @@ export async function saveScannerPhotoSet(storage,body,validators){
     if(hashes.has(hash))return Response.json({error:'A mesma fotografia foi usada em mais de um ângulo. Faça tomadas diferentes.'},{status:409});
     hashes.add(hash);photos.set(photo.id,{...photo,bytes,hash});
   }
+  const reclassifications=new Map((body.reclassifications||[]).map(change=>[change.id,change]));
   const fingerprint=await photoDigest(encoded({code:body.code,revision:body.revision,specRevision:body.specRevision,spec:body.spec,
     angles,proof:body.proof,responsible:body.responsible,confirmedBy:body.confirmedBy,reviewer:body.reviewer,
-    photos:[...photos.values()].map(({bytes,photo,hash,...item})=>({...item,hash}))}));
+    photos:[...photos.values()].map(({bytes,photo,hash,...item})=>({...item,hash})),
+    ...(body.personalRegistration||reclassifications.size?{physicalConfirmed:body.physicalConfirmed===true,verified:body.verified===true,reclassifications:[...reclassifications.values()]}:{})}));
   return storage.transaction(async tx=>{
     const receipt=await tx.get('receipt:'+body.operationId);
     if(receipt){
@@ -97,18 +113,30 @@ export async function saveScannerPhotoSet(storage,body,validators){
         const source=expected.get(id);
         if(!source||source.code!==body.code||old&&(old.active===false||old.code!==body.code||(old.revision||0)!==(source.revision||0))||!old&&!id.startsWith('seed-'))
           return Response.json({error:'Uma referência mudou de código ou foi retirada. Reabra a ficha para conferir.'},{status:409});
-        if(scopeForAngle(angle,source.wholePiece!==false)==='detail'&&!validEmbedding(source.embedding))return Response.json({error:'A foto de detalhe precisa de uma representação neural válida.'},{status:400});
-        selected.set(id,{old,source});
+        const change=reclassifications.get(id);
+        if(change){
+          if(!old||old.revision!==change.revision||old.angle!==angle||current?.angles?.[angle]?.id!==id||
+            !await tx.get('image:'+id))return Response.json({error:'A foto salva mudou ou está indisponível. Reabra a ficha antes de corrigir a vista.'},{status:409});
+        }else if(angles[angle].wholePiece!=null&&scopeForAngle(angle,angles[angle].wholePiece)!==scopeForAngle(angle,source.wholePiece!==false)){
+          return Response.json({error:'Confirme a nova classificação e gere os vetores da foto existente.'},{status:400});
+        }
+        const input=change||source;
+        if(scopeForAngle(angle,input.wholePiece!==false)==='detail'&&!validEmbedding(input.embedding))return Response.json({error:'A foto de detalhe precisa de uma representação neural válida.'},{status:400});
+        selected.set(id,{old,source,input,change});
       }
     }
     // Validation finishes before the first write. SQLite commits the ficha,
     // slots, images and retry receipt together or rolls the entire set back.
-    const at=new Date().toISOString(),common={code:body.code,proof:body.proof.trim(),responsible:body.responsible.trim(),
-      confirmedBy:body.confirmedBy.trim(),physicalConfirmed:true,reviewer:body.reviewer,updatedAt:at};
+    const at=new Date().toISOString(),physicalConfirmed=body.physicalConfirmed===true,common={code:body.code,proof:body.proof?.trim()||'',responsible:body.responsible?.trim()||'',
+      confirmedBy:physicalConfirmed?body.confirmedBy?.trim()||'':'',physicalConfirmed,verified:body.verified===true,reviewer:body.reviewer,updatedAt:at};
     const receiptReferences=[];
-    for(const [id,{photo,old,source}]of selected){
-      const angle=viewKeys.find(key=>angles[key].status==='photo'&&angles[key].id===id),input=photo||source,scope=scopeForAngle(angle,input.wholePiece!==false);
+    for(const [id,{photo,old,source,input=photo,change}]of selected){
+      const angle=viewKeys.find(key=>angles[key].status==='photo'&&angles[key].id===id),scope=scopeForAngle(angle,input.wholePiece!==false);
       angles[angle].wholePiece=scope==='full';
+      if(reclassifications.size&&old&&!photo&&!change&&old.angle===angle){
+        receiptReferences.push({id,revision:old.revision});
+        continue;
+      }
       const record={...(old||source),...common,id,kind:'ref',active:true,angle,scope,wholePiece:scope==='full',
         vector:scope==='detail'?null:input.vector??null,embedding:input.embedding??null,objectEmbedding:scope==='detail'?null:input.objectEmbedding??null,
         ...(photo?{photoBytes:photo.bytes.byteLength,photoSha256:photo.hash}:{}),revision:(old?.revision||0)+1};

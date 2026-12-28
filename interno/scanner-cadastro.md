@@ -9,9 +9,9 @@ Publicado no domínio interno na versão `a1016ad0-56d6-4f9b-a6b5-f2403d785851`,
 1. Na tela inicial do scanner, toque em **Cadastrar peça**. Digite o código completo e abra a ficha. Zeros, prefixos e sufixos são preservados. Confira nome, medidas, fotos existentes e kits; a galeria não comprova o código físico.
 2. Complete as quatro posições: **frontal**, **lateral**, **inclinada a 45°** e **furo/interior/característica**. A quinta posição é um detalhe adicional opcional. As ilustrações e instruções aparecem em cada posição e durante a captura.
 3. **Fotografar** abre a câmera do navegador. Capture, confira a prévia e recorte se necessário. **Galeria** é a alternativa. **Usar esta foto** só prepara o rascunho; não publica uma referência.
-4. Nas três primeiras vistas, mantenha a peça inteira quando possível e marque a confirmação correspondente. Se a foto for parcial, deixe a confirmação desmarcada: o ângulo continua registrado, mas a imagem será comparada somente como detalhe. Fotos de detalhe nunca fornecem contorno de peça inteira nem escala em milímetros.
+4. Nas três primeiras vistas, escolha **Peça inteira** ou **Só uma parte** acima da prévia. Nenhuma opção vem selecionada. Após um recorte, confira novamente. As posições de furo/interior e de detalhe adicional ficam sempre como detalhe. Fotos de detalhe não fornecem contorno de peça inteira nem escala em milímetros.
 5. Repita ou remova fotos antes de salvar. Uma vista que realmente não se aplica pode ser marcada com justificativa. Fotos antigas sem ângulo continuam disponíveis e não completam posições por suposição.
-6. Expanda **Material e medidas conferidas** quando precisar editar. Campos desconhecidos ficam vazios. Informe responsável, origem e quem conferiu fisicamente o código com a Nathalia. Marque as duas confirmações e toque em **Salvar ficha e fotos conferidas**.
+6. Expanda **Material e medidas conferidas** quando precisar editar. Campos desconhecidos ficam vazios. A conta operacional preenche responsável, origem, conferente e as duas confirmações. Nas contas pessoais autorizadas, **Identificação e confirmações** fica recolhida e opcional. Toque em **Salvar ficha e fotos**. O servidor grava o usuário autenticado, a data e a revisão. A confirmação física fica registrada apenas quando foi marcada.
 7. É permitido salvar progresso parcial: posições pendentes continuam identificadas. Ao concluir, use **Cadastrar próxima peça** dentro do mesmo fluxo. Responsável não substitui a confirmação física de cada código.
 
 O progresso conta quatro posições com foto ou “não se aplica” justificado. Um cadastro sem nenhuma fotografia não é declarado completo. Completude fotográfica não comprova precisão do reconhecimento.
@@ -25,6 +25,14 @@ Câmera recusada, desconectada ou demorada permite usar a galeria. A câmera é 
 Após erro de conexão ao salvar, repita sem alterar os dados: a tentativa mantém seu identificador e o servidor devolve o mesmo resultado se a gravação já ocorreu. Ficha, posições, imagens, versão do índice e confirmação são gravadas em uma transação SQLite. A mesma JPEG não pode ocupar dois ângulos ou ser cadastrada novamente em outro código. Isso detecta bytes idênticos; a conferência humana ainda deve evitar tomadas repetidas ou associações erradas.
 
 Se outra pessoa alterar a ficha, o servidor rejeita a revisão antiga. O rascunho fica disponível para comparar. **Descartar rascunho e reabrir a ficha atualizada** é uma ação explícita; o sistema não sobrescreve a outra edição automaticamente.
+
+Para recuperar o reconhecimento da **1023**, abra o código e toque em **Corrigir classificação** na frontal, lateral e diagonal. Confira a foto salva em cada posição e selecione **Peça inteira** somente quando vir toda a peça. Toque em **Aplicar classificação** e salve a ficha. A operação recalcula a forma e os embeddings disponíveis no aparelho, conserva o mesmo JPEG, ID e hash e atualiza o índice ao concluir. A vista interna continua como **Não se aplica** quando justificada. A quinta imagem permanece no detalhe adicional.
+
+Após a publicação, reabra o scanner pelo Safari e pelo atalho da Central no iPhone. Confira se as duas opções aparecem acima da prévia e se o botão de uso só é liberado depois da escolha. Consulte a 1023 com novas fotos tomadas de frente e a 45°, em fundos e luz diferentes. Use uma peça por foto. Confira se a lista inclui a 1023 e se a confirmação do código abre o KIT10544, a composição e o saldo. Repita com uma peça semelhante e uma sem referência; qualquer sugestão exige conferência. Se usar medidas, faça a foto sem o paquímetro e digite diâmetro interno, externo ou comprimento em milímetros.
+
+### Ativar o formulário pessoal
+
+No Worker, configure o segredo `SCANNER_OWNER_IDS` com um array JSON contendo apenas os dois UUIDs do Supabase Auth que correspondem às contas pessoais de Felipe e Nathalia. Esses UUIDs já devem estar autorizados como `admin` em `AUTH_USERS_JSON`. Confirme a atribuição usando o cadastro privado de usuários. A conta operacional conserva suas permissões e não entra no segredo. Sem essa configuração, todos os administradores usam o formulário obrigatório. A autorização de gravação é conferida no servidor.
 
 ## Acompanhar o catálogo
 
@@ -47,6 +55,7 @@ O código 0912 e KIT10116 são consultados no teste, mas a confirmação física
 ```sh
 node --test interno/src/scanner*.test.mjs scripts/import_scanner*.test.mjs scripts/prepare_scanner.test.mjs scripts/scanner_evaluation_core.test.mjs
 node scripts/test_scanner_registration_browser.mjs
+node scripts/test_scanner_registration_browser.mjs --webkit
 node scripts/test_scanner_registration_worker.mjs
 ```
 
