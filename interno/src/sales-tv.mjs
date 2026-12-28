@@ -22,16 +22,15 @@ export function tvSlides(data,days=7,minimum=3,pageSize=6,geographyPageSize=28,i
   }
   for(const [index,items] of chunks(ranking.slice(0,12),pageSize).entries()) slides.push({key:`products-${index}`,type:'products',label:ranking.length>pageSize?`Produtos ${index+1}`:'Produtos',title:'Os produtos que mais saem.',items,offset:index*pageSize});
   if(data.source==='supabase') {
+    slides.push(
+      {key:'fleet-general',type:'fleet-general',label:'Potencial geral',title:'Potencial de mercado — Geral'},
+      {key:'fleet-detail',type:'fleet-detail',label:'Potencial detalhado',title:'Potencial de mercado — Detalhado'}
+    );
     const kits=Array.isArray(data.stock)?kitInventoryRows(data.stock,data.orders||[],data.end||dayInSaoPaulo()):[];
     const current=kits.filter(kitNeedsTvRestock),size=inventoryPageSize;
     for(const [index,items] of chunks(current,size).entries())slides.push({key:`inventory-${index}`,type:'inventory',label:current.length>size?`Estoque ${index+1}`:'Estoque',title:'Kits para repor.',items,offset:index*size,total:current.length,kitCount:kits.length,available:Array.isArray(data.stock)});
-  }
-  if(data.source==='supabase') slides.push({key:'audience',type:'audience',label:'Anúncios',title:'Visibilidade e anúncios.'});
-  if(data.source==='supabase') slides.push(
-    {key:'fleet-general',type:'fleet-general',label:'Potencial geral',title:'Potencial de mercado — Geral'},
-    {key:'fleet-detail',type:'fleet-detail',label:'Potencial detalhado',title:'Potencial de mercado — Detalhado'}
-  );
-  if(data.source!=='supabase') {
+    slides.push({key:'audience',type:'audience',label:'Anúncios',title:'Visibilidade e anúncios.'});
+  } else {
     for(const [index,items] of chunks(priorities,pageSize).entries()) slides.push({key:`restock-${index}`,type:'restock',label:priorities.length>pageSize?`Reposição ${index+1}`:'Reposição',title:'O que precisa voltar à prateleira.',items,total:priorities.length,offset:index*pageSize});
     slides.push({key:'stock',type:'stock',label:'Estoque',title:'Disponibilidade para vender.',rows});
   }

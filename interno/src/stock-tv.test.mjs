@@ -31,7 +31,7 @@ test('TV uses explicit stock colors, independent listings and exact net',()=>{
   const orders=[{id:'1',status:'paid',day:'2026-12-02',currency:'BRL',net:'0.07',items:[{id:'DEMO-001',sku:'DEMO-001',title:'Kit',quantity:1,gross:'0.10'}]}];
   assert.equal(productRanking(orders,'2026-12-02','2026-12-02')[0].net,'0.07');
   const base={mode:'live',source:'supabase',stock:null,orders,end:'2026-12-02'};
-  assert.deepEqual(tvSlides(base).map(s=>s.type),['overview','geography','products','inventory','audience','fleet-general','fleet-detail']);
+  assert.deepEqual(tvSlides(base).map(s=>s.type),['overview','geography','products','fleet-general','fleet-detail','inventory','audience']);
   const slides=tvSlides({...base,stock},7,3,2);assert.equal(slides.filter(s=>s.type==='inventory').length,1);assert.equal(slides.filter(s=>s.type==='inventory').flatMap(s=>s.items).length,1);
   const parts=Array.from({length:7},(_,i)=>({code:`P${i}`,name:`Peça ${i}`,quantity:1}));
   const pages=tvSlides({...base,stock:[{...stock[0],components:parts}]},7,3,2).filter(s=>s.type==='inventory');

@@ -89,7 +89,7 @@ try {
   await page.getByRole('button',{name:'Entrar',exact:true}).click();
   await page.waitForURL(base+'/');await page.goto(base+'/painel-vendas/tv');
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('CONECTADA'));
-  assert.deepEqual(await page.locator('#tabs button').allTextContents(),['Panorama','Mapa','Produtos','Estoque','Anúncios','Potencial geral','Potencial detalhado']);
+  assert.deepEqual(await page.locator('#tabs button').allTextContents(),['Panorama','Mapa','Produtos','Potencial geral','Potencial detalhado','Estoque','Anúncios']);
   assert.equal(await page.locator('#interval').inputValue(),'20');
   let release;
   const firstImport=new Promise(done=>{release=done;});
