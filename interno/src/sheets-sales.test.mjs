@@ -57,3 +57,15 @@ test('pedido pronto para emitir NF-e exige inclusão confirmada e não bloqueia 
   invoice[11]='Sim';invoice[4]='Pronta para emitir NF-e da venda - cancelada';
   assert.throws(()=>normalizeSheetSales([invoice,later],date),/STATUS_REVIEW/);
 });
+
+test('envio amanhã exige inclusão confirmada e permite importar os pedidos seguintes',()=>{
+  const tomorrow=[...row];
+  tomorrow[4]='Para enviar amanhã';
+  const later=[...row];
+  later[0]='27/12/2026 22:21';
+  later[1]='00090071992547409933';
+  later[4]='Para enviar no dia 30 de dezembro';
+  assert.deepEqual(normalizeSheetSales([tomorrow,later],date).rows.map(sale=>sale.status),['paid','paid']);
+  tomorrow[11]='Não';
+  assert.throws(()=>normalizeSheetSales([tomorrow,later],date),/STATUS_REVIEW/);
+});

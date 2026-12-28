@@ -4,6 +4,10 @@ O projeto independente do Apps Script lê Pedidos, Estoque e Despacho e chama as
 
 O acionador de 15 minutos funciona todos os dias, inclusive sábados, domingos e feriados, sem depender de o painel estar aberto. Ele importa o conteúdo disponível na planilha; a coleta dos pedidos no Mercado Livre é uma etapa separada. Em 25/12/2026 foi criada uma tarefa de conferência e atualização diária pela manhã, por volta das 8h de Brasília, usando o navegador conectado. Essa coleta depende da disponibilidade do computador e da sessão da conta vendedora.
 
+### Correção aplicada em 28/12/2026
+
+O rótulo exato **Para enviar amanhã**, com **Conta no total?** igual a **Sim**, passou a ser aceito como venda paga. A validação continua exigindo revisão de combinações desconhecidas. A simulação no Apps Script ativo validou 53 linhas de Pedidos, 446 de Estoque e duas de Despacho. A importação manual concluiu às 11h31 de Brasília e a execução automática das 11h31min50s também concluiu. O painel exibiu a venda de 27/12. A coleta diária do Mercado Livre estava pausada após a expiração da sessão vendedora.
+
 ### Correção aplicada em 25/12/2026
 
 A situação exata **Pronta para emitir NF-e da venda**, presente na planilha e na lista de próximos envios do Mercado Livre, passa a ser aceita como `paid` somente quando **Conta no total?** é **Sim**. Situações desconhecidas ou inclusão divergente continuam bloqueando as vendas para conferência. Essa situação estava impedindo a importação do lote inteiro, inclusive de pedidos posteriores; o estoque continuava sendo importado separadamente.
