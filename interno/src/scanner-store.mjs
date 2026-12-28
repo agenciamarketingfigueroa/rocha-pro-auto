@@ -1,5 +1,6 @@
 import {DESCRIPTOR_SIZE,dimensionKeys} from './scanner-vision.mjs';
 import {saveScannerPhotoSet,allScannerEntries,advanceScannerVersion,photoDigest,scannerImageUsage} from './scanner-photo-set.mjs';
+import {aiLedger} from './scanner-ai-budget.mjs';
 
 export const referenceId = /^(?:seed-[a-f0-9]{24}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/;
 export const validVector=v=>Array.isArray(v)&&v.length===DESCRIPTOR_SIZE&&v.every(n=>Number.isFinite(n)&&n>=0&&n<=1);
@@ -37,6 +38,7 @@ export class ScannerReferences {
   constructor(ctx) { this.storage=ctx.storage; }
   async fetch(request) {
     const url=new URL(request.url);
+    if(url.pathname.startsWith('/ai/')&&request.method==='POST')return aiLedger(this.storage,url.pathname,await request.json());
     if (url.pathname==='/registry' && request.method==='GET') {
       const records=await allScannerEntries(this.storage,'meta:');
       return Response.json([...records.values()]);

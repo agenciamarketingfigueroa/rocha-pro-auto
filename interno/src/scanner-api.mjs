@@ -9,6 +9,8 @@ import {validatePhotoSet} from './scanner-photo-set.mjs';
 import {projectPhotoSet,viewProgress,viewKeys,isDetailReference} from './scanner-views.mjs';
 import {scannerManagement} from './scanner-storage.mjs';
 import {allowedUser} from './supabase-server.mjs';
+import {scannerAi,retrieveAiCandidates} from './scanner-ai.mjs';
+import {visualMatches} from './scanner-vision.mjs';
 
 // The Worker authenticates the subject and refreshes its role from AUTH_USERS_JSON.
 // A second, scanner-only allowlist grants the shorter form to personal accounts.
@@ -21,10 +23,10 @@ function personalRegistration(env,identity){
 }
 
 const asset=(env,path)=>env.PRIVATE_ASSETS.fetch(new Request('https://assets.internal/'+path));
-const publicReference=({id,code,vector,embedding,objectEmbedding,proof,revision,sharedCodes,angle,scope,wholePiece,photoBytes,photoSha256,responsible,confirmedBy})=>
+const publicReference=({id,code,vector,embedding,objectEmbedding,proof,revision,sharedCodes,angle,scope,wholePiece,photoBytes,photoSha256,responsible,confirmedBy,provenance})=>
   ({id,code,vector,embedding,objectEmbedding:objectEmbedding||null,proof,revision,angle:angle||'unclassified',scope:scope||'full',
     wholePiece:wholePiece??null,photoBytes:photoBytes??null,photoSha256:photoSha256||null,responsible:responsible||'',confirmedBy:confirmedBy||'',
-    ...(sharedCodes?.length?{sharedCodes}:{})});
+    ...(sharedCodes?.length?{sharedCodes}:{}),...(provenance?{provenance}:{})});
 const store=env=>{
   if (!env.SCANNER_REFERENCES) return null;
   return env.SCANNER_REFERENCES.get(env.SCANNER_REFERENCES.idFromName('catalogo'));
@@ -51,6 +53,42 @@ export async function scannerApi(request,env,identity,headers,sameOrigin) {
   const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:headers('application/json; charset=utf-8')});
   if (!identity) return json({error:'Sessão expirada. Entre novamente.'},401);
   const url=new URL(request.url), path=url.pathname.slice('/api/scanner/'.length);
+  if(path==='ia-consumo'){
+    if(identity.role!=='admin')return json({error:'Acesso restrito.'},403);
+    if(request.method!=='GET')return json({error:'Método não permitido.'},405);
+    try{const response=await boundedScannerRead(()=>store(env).fetch(new Request('https://scanner.internal/ai/status',{method:'POST',body:'{}'})));return json(await response.json());}
+    catch{return json({error:'Consumo indisponível.'},503);}
+  }
+  if(path==='analisar'||path==='avaliar'){
+    if(request.method!=='POST')return json({error:'Método não permitido.'},405);
+    if(path==='avaliar'&&identity.role!=='admin')return json({error:'Acesso restrito.'},403);
+    if(request.headers.get('Origin')!==url.origin||!sameOrigin(request))return json({error:'Abra o scanner pela área interna.'},403);
+    const body=await limitedJson(request,155000);
+    if(!body)return json({error:'Envie uma foto pequena preparada pelo scanner.'},400);
+    try{
+      const stub=store(env),[{data,parts,byPart},records]=await Promise.all([readCatalog(env),registry(stub)]);
+      if(!records)return json({state:'unavailable',candidates:[],localSearchAvailable:true});
+      const codes=new Set(parts.map(part=>part.code)),references=mergedReferences(data.references||[],records,codes);
+      const specs=new Map(Object.entries(data.specs||{}));
+      for(const row of records)if(row.kind==='spec')specs.set(row.code,row);
+      const loadImage=async id=>{
+        const response=await stub.fetch(new Request('https://scanner.internal/image?id='+id));
+        return response.status===204&&id.startsWith('seed-')?asset(env,'scanner-fotos/'+id+'.jpg'):response;
+      };
+      const loadContextImage=id=>/^kit-[a-f0-9]{24}$/.test(id)?asset(env,'scanner-kit-fotos/'+id+'.jpg'):new Response(null,{status:404});
+      const context={env,identity,stub,data,byPart,references,parts:parts.map(part=>({...part,spec:specs.get(part.code)||{}})),loadImage,loadContextImage};
+      if(path==='avaliar'){
+        if(body.physicalConfirmed!==true||body.newPhotoConfirmed!==true)return json({error:'Confirme fisicamente a peça e use uma tomada nova.'},400);
+        const known=body.knownReferenceId?references.find(ref=>ref.id===body.knownReferenceId):null;
+        if(body.knownReferenceId&&!known)return json({error:'Referência de diagnóstico ausente.'},400);
+        const currentStarted=Date.now(),current=visualMatches(body.vector,references,body.embedding,body.objectEmbedding,{scope:body.scope||'full',showComparisons:true}),currentLatencyMs=Date.now()-currentStarted;
+        const retrieved=retrieveAiCandidates(body,references),hybrid=await scannerAi(body,context);
+        const diagnostic=known?await scannerAi(body,{...context,diagnosticReference:known}):null;
+        return json({current:{state:current.state,codes:current.matches.map(row=>row.code),latencyMs:currentLatencyMs},retrieved:retrieved.matches.map(row=>row.code),hybrid,diagnostic});
+      }
+      return json(await scannerAi(body,context));
+    }catch{return json({state:'unavailable',candidates:[],localSearchAvailable:true});}
+  }
   const edit=path==='referencias' || path==='ficha'||path==='cadastro'&&request.method==='POST';
   if(path==='cadastro'&&!['GET','POST'].includes(request.method)||path!=='cadastro'&&request.method!==(edit?'POST':'GET'))return json({error:'Método não permitido.'},405);
   if(['cadastro','gestao'].includes(path)&&identity.role!=='admin')return json({error:'Acesso restrito à administração do acervo.'},403);
@@ -108,7 +146,7 @@ export async function scannerApi(request,env,identity,headers,sameOrigin) {
         // Detail evidence requires an explicit versioned client capability.
         const views=url.searchParams.get('vistas')==='1';
         const visible=views?refs:refs.filter(ref=>!isDetailReference(ref));
-        return json({available:records!==null,neural:data.neural===true,version,referenceSchema:views?'views-v1':'full-v1',...enriched,references:visible.map(publicReference)});
+        return json({available:records!==null,aiAvailable:env.SCANNER_AI_ENABLED==='true'&&!!env.OPENAI_API_KEY,neural:data.neural===true,version,referenceSchema:views?'views-v1':'full-v1',...enriched,references:visible.map(publicReference)});
       }
       if(request.method==='GET'){
         const code=url.searchParams.get('codigo');

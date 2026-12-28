@@ -181,7 +181,7 @@ function summarizeMatches(rows){
   return {state:ambiguous?'ambiguous':'suggested',matches};
 }
 
-function closestForComparison(vector,references,rawQuery,objectQuery){
+function closestForComparison(vector,references,rawQuery,objectQuery,limit=3){
   const shapeReady=validDescriptor(vector),best=new Map();
   for(const ref of references){
     if(typeof ref.code!=='string')continue;
@@ -204,7 +204,13 @@ function closestForComparison(vector,references,rawQuery,objectQuery){
     if(!best.has(ref.code)||distance<best.get(ref.code).distance)
       best.set(ref.code,{code:ref.code,id:ref.id,angle:ref.angle||'unclassified',scope:'full',distance});
   }
-  return [...best.values()].sort((a,b)=>a.distance-b.distance||a.code.localeCompare(b.code)).slice(0,3);
+  return [...best.values()].sort((a,b)=>a.distance-b.distance||a.code.localeCompare(b.code)).slice(0,limit);
+}
+
+// Broader retrieval for visual review, with the same negative-evidence gates.
+// Does not turn a distant neighbor into a confirmed identification.
+export function visualComparisonPool(vector,references,embedding,objectEmbedding){
+  return closestForComparison(vector,(references||[]).filter(ref=>!isDetailReference(ref)),decodedEmbedding(embedding),decodedEmbedding(objectEmbedding),6);
 }
 
 export function visualMatches(vector,references,embedding=null,objectEmbedding=null,{scope='full',showComparisons=false,diagnostics}={}) {

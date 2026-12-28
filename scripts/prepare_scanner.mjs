@@ -65,7 +65,7 @@ export async function reviewedVectors(entries,kits,output,{exposure=1}={}) {
 }
 
 export async function prepareScanner(kits,destination) {
-  const [pilot,quotes,rocha,local,objects]=await Promise.all([optional('scanner-referencias.json',{}),optional('orcamentos-borrachas-rocha.json',[]),optional('scanner-rocha.json',{}),optional('scanner-local-views.json',{}),optional('scanner-object-index.json',{})]);
+  const [pilot,quotes,rocha,local,objects,pdf,kitContexts]=await Promise.all([optional('scanner-referencias.json',{}),optional('orcamentos-borrachas-rocha.json',[]),optional('scanner-rocha.json',{}),optional('scanner-local-views.json',{}),optional('scanner-object-index.json',{}),optional('scanner-pdf.json',{}),optional('scanner-kit-contexts.json',{})]);
   const photoDir=path.join(destination,'scanner-fotos'),uiDir=path.join(destination,'scanner-ui');
   await Promise.all([mkdir(photoDir,{recursive:true}),mkdir(uiDir,{recursive:true})]);
   const neural=await hasScannerModel();
@@ -74,10 +74,15 @@ export async function prepareScanner(kits,destination) {
     for(const f of modelFiles)await copyFile(path.join(modelDir,f),path.join(dir,f));
   }
   const references=await reviewedVectors(pilot.references||[],kits,photoDir);
+  const contextDir=path.join(destination,'scanner-kit-fotos');await mkdir(contextDir,{recursive:true});
+  for(const id of new Set(Object.values(kitContexts.contexts||{}).flatMap(rows=>rows.map(row=>row.id)))){
+    if(!/^kit-[a-f0-9]{24}$/.test(id))throw Error('Reprepare as fotos de contexto dos kits.');
+    await copyFile(path.join(root,'private/scanner-kit-fotos',id+'.jpg'),path.join(contextDir,id+'.jpg'));
+  }
   if (references.some(r=>!r.vector)) throw Error('Uma referência não tem uma peça isolada suficiente para indexação.');
   // Supplier photographs have a documented individual-code association and do
   // not have to be cropped from a kit. Their original provenance stays private.
-  for(const [manifest,folder] of [[rocha,'scanner-rocha-fotos'],[local,'scanner-local-fotos']]){
+  for(const [manifest,folder] of [[rocha,'scanner-rocha-fotos'],[local,'scanner-local-fotos'],[pdf,'scanner-pdf-fotos']]){
     for(const ref of activeScannerReferences(manifest)){
       if(!/^seed-[a-f0-9]{24}$/.test(ref.id)||(!ref.vector&&!ref.embedding))throw Error('Reimporte a referência individual conferida.');
       if(references.some(item=>item.id===ref.id))continue;
@@ -106,8 +111,9 @@ export async function prepareScanner(kits,destination) {
     referenceMetadataBytes:Buffer.byteLength(JSON.stringify(references),'utf8'),measuredAt:new Date().toISOString(),
     location:'assets',note:'Acervo importado em assets privados; não faz parte do banco SQLite de fotos cadastradas.'};
   await writeFile(path.join(destination,'scanner-index.json'),JSON.stringify({neural,quotes:descriptive,quarantine,storage,
+    kitContexts:kitContexts.contexts||{},pdfCoverage:pdf.report||null,
     catalogParts:rocha.catalogParts||[],catalogCoverage:rocha.report||null,
-    specs:{...(rocha.specs||{}),...(pilot.specs||{}),...(local.specs||{})},families:mergeScannerFamilies([...(pilot.families||[]),...(rocha.families||[]),...(local.families||[])]),references}));
+    specs:{...(rocha.specs||{}),...(pilot.specs||{}),...(local.specs||{})},families:mergeScannerFamilies([...(pilot.families||[]),...(rocha.families||[]),...(local.families||[]),...(pdf.families||[])]),references}));
   for (const file of ['scanner-client.mjs','scanner-live.mjs','scanner-object.mjs','scanner-vision.mjs','scanner-embedding.mjs','scanner-planning.mjs','scanner-runtime.mjs','scanner-hybrid.mjs','scanner-workbench.mjs','scanner-views.mjs','scanner-registration.mjs','scanner-registration.css','scanner-management.mjs','scanner-management.css','scanner.css','purchase-history-client.mjs'])
     await copyFile(path.join(root,'interno/src',file),path.join(uiDir,file));
 }

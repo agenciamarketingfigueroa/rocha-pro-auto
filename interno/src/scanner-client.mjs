@@ -16,6 +16,7 @@ const labels={inner:'Ø interno',outer:'Ø externo',length:'Comprimento / altura
 const viewLabels={front:'Vista frontal',side:'Vista lateral',oblique:'Vista a 45°',detail:'Detalhe',extra:'Vista adicional'};
 const missing='Não informado';
 let neural=false,modelPromise=null,modelRetryAt=0,candidateVersion=0,modelError='';
+let aiAvailable=false,aiQuery=null,aiVersion=0;
 const inferenceGate=createInferenceGate({timeout:45000});
 let parts=new Map(),references=[],indexed=new Map(),baseReady=false,loadId=0;
 let stream=null, captureId=0, queryId=0, shotReady=false, cropStart=null, cropping=false;
@@ -57,7 +58,7 @@ async function api(path,body) {
     let result;try{result=await response.json();}catch{throw Error('O servidor enviou uma resposta incompleta. Tente novamente.');}
     if(!response.ok){const error=Error(result.error||'Leitura indisponível. Tente novamente.');error.status=response.status;error.details=result;throw error;}
     return result;
-  },path==='gestao'||path==='cadastro'&&body?45000:22000,'A conexão demorou demais. Confira a internet e tente novamente.');
+  },path==='analisar'?55000:path==='gestao'||path==='cadastro'&&body?45000:22000,'A conexão demorou demais. Confira a internet e tente novamente.');
 }
 function description(part) {return part.spec.description||part.description||'Descrição pendente';}
 function tile(part,onClick,id=indexed.get(part.code)?.[0]?.id) {
@@ -90,7 +91,7 @@ async function loadCatalog(minimumVersion=0) {
     if (id!==loadId) return false;
     if(!Array.isArray(data.parts)||!Array.isArray(data.references))throw Error('O catálogo recebido está incompleto.');
     if(minimumVersion&&(!data.available||!Number.isSafeInteger(data.version)||data.version<minimumVersion))throw Error('A revisão salva ainda não apareceu no catálogo.');
-    baseReady=data.available;neural=data.neural; references=data.references;
+    baseReady=data.available;neural=data.neural; references=data.references;aiAvailable=data.aiAvailable===true;
     parts=new Map(data.parts.map(p=>[p.code,{...p,spec:p.spec||{}}])); indexed=new Map();
     $('scanner-materials').replaceChildren(...[...new Set([...parts.values()].map(partMaterial).filter(Boolean))].sort().map(material=>{const option=el('option');option.value=material;return option;}));
     for (const ref of references) {
@@ -134,6 +135,7 @@ function stopCamera() {
 }
 function resetCrop() {cropping=false;cropStart=null;$('crop-box').hidden=true;$('stage').classList.remove('cropping');$('crop').textContent='Recortar foto';}
 function clearResults() {
+  aiQuery=null;++aiVersion;if($('ai-review'))$('ai-review').hidden=true;if($('analyze-ai'))$('analyze-ai').disabled=false;status('ai-status','');
   $('scanner-print-label')?.remove();
   ++queryId;++candidateVersion;selected='';kitData=null;options=[];testCase=null;$('kit-panel').hidden=true;$('candidates').hidden=true;
   $('matches').replaceChildren();$('kits').replaceChildren();
@@ -456,6 +458,8 @@ async function analyze(canvas) {
     const shape=queryScope==='full'?vector($('shot')):null;
     const diagnostics={scope:queryScope,referenceCount:references.length,shape:!!shape,rgb:!!embedding,normalized:!!objectEmbedding};
     const result=visualMatches(shape,references,embedding,objectEmbedding,{scope:queryScope,showComparisons:true,diagnostics});
+    aiQuery={vector:shape,embedding,objectEmbedding,scope:queryScope};
+    if($('ai-review'))$('ai-review').hidden=!aiAvailable;
     console.debug('scanner.match', {...diagnostics,outcome:result.state,candidates:result.matches.length});
     applyResult(result);
     if(testCase)testCase.elapsedMs=Math.round(performance.now()-started);
@@ -482,7 +486,7 @@ function applyResult(result,{live=false}={}) {
   // Shared appearance is a reason to compare every registered variant, not to
   // silently discard a fourth or fifth exact code with a different diameter.
   const siblings=new Set(options.flatMap(m=>parts.get(m.code)?.variants||[]));
-  for(const code of [...shared,...siblings]) if (parts.has(code)&&!options.some(m=>m.code===code)) options.push({code,alternative:true});
+  if(result.state!=='ai')for(const code of [...shared,...siblings]) if (parts.has(code)&&!options.some(m=>m.code===code)) options.push({code,alternative:true});
   testCase=baseReady?{top:options.slice(0,3).map(m=>m.code),known:new Set(indexed.keys()),state:assessment,logged:false}:null;
   if(admin){$('record-test').disabled=!testCase;$('truth').value='';$('unknown-truth').checked=false;$('test-verified').checked=false;updateBench();}
   $('candidates').hidden=false;renderMatches();
@@ -531,6 +535,7 @@ function openPart(code) {
 function info(root,p,ref) {
   root.append(ref?photo(imageUrl(ref.id),'Referência de '+p.code):el('p','Foto individual pendente','hint'));
   if(ref&&viewLabels[ref.angle])root.append(el('p',viewLabels[ref.angle]+(ref.scope==='detail'?' · comparação de detalhe, sem contorno completo':''),'hint'));
+  if(ref?.provenance?.page)root.append(el('p','Origem: '+ref.provenance.catalog+' · página '+ref.provenance.page+' · associação documental, exige conferência física.','hint'));
   root.append(el('h3',p.code,'code'),el('p',description(p)));
   const dl=el('dl','','details');
   const detail=(k,v)=>{const row=el('div');row.append(el('dt',k),el('dd',v||missing));dl.append(row);};
@@ -547,7 +552,7 @@ function renderMatches() {
   const manual=assessment==='manual',comparison=assessment==='comparison',ambiguous=assessment==='ambiguous'||options.some(m=>m.alternative);
   const version=++candidateVersion;
   const measureNames={inner:'o diâmetro interno',outer:'o diâmetro externo',length:'a altura ou o comprimento'};
-  status('results-title',!options.length?'Não encontramos resultado.':manual?'Peça consultada':comparison?'Fotos parecidas para comparar':ambiguous||options.length>1?'Possíveis peças':'Sugestão visual');
+  status('results-title',!options.length?'Sem evidência visual suficiente':manual?'Peça consultada':comparison||assessment==='ai'?'Peças semelhantes':ambiguous||options.length>1?'Possíveis peças':'Sugestão visual');
   status('result-note',!options.length?'Tente recortar a peça, usar outra vista ou consultar o catálogo pelo código.':manual?'Confira a identificação física antes de confirmar.':comparison?'A semelhança é baixa. Confira a foto, a etiqueta e as medidas da peça antes de confirmar um código.':'Sugestões visuais precisam de conferência. Compare as fotos, os códigos e as diferenças.');
   $('caliper').hidden=!options.length;
   const resultOptions=document.querySelector('.result-options');if(resultOptions)resultOptions.hidden=!options.length&&!admin;
@@ -579,6 +584,13 @@ function renderMatches() {
     if(ref)preview.append(photo(imageUrl(ref.id),'Referência de '+part.code));
     else preview.append(el('span','Foto pendente','hint'));
     name.append(el('p',part.code,'code'),el('h3',description(part),'candidate-name'));preview.append(name);card.append(preview);
+    if(match.ai){
+      const confidence={low:'baixa',medium:'moderada',high:'alta'};
+      card.append(el('p','Semelhança visual '+confidence[match.ai.confidence]+' · exige conferência humana','hint'),el('p',match.ai.reason));
+      for(const difference of match.ai.differences)card.append(el('p','Divergência: '+difference,'hint'));
+      const measureLabels={...labels,fixingDistance:'Distância entre fixações'};
+      for(const key of match.ai.measurements)card.append(el('p','Para desempatar: medir '+measureLabels[key]+' em milímetros, fora da fotografia.','hint'));
+    }
     const differences=el('div','','candidate-differences');
     if(partMaterial(part))differences.append(el('span',partMaterial(part)));
     for(const key of dimensionKeys){const d=part.spec.dimensions?.[key];if(d)differences.append(el('span',labels[key]+' '+fmt(d.value)+' mm'+(d.tolerance!=null?' ± '+fmt(d.tolerance):'')));}
@@ -790,6 +802,25 @@ $('filter-material').onchange=renderMatches;
 $('lookup').onsubmit=e=>{
   e.preventDefault();const code=normal($('code').value);
   if(parts.has(code))openPart(code);else status('capture-status','Código ausente no catálogo. Confira os sufixos e zeros à esquerda.');
+};
+if($('analyze-ai'))$('analyze-ai').onclick=async()=>{
+  if(!aiQuery||!shotReady)return;
+  const version=++aiVersion,query={...aiQuery},shot=$('shot');
+  $('analyze-ai').disabled=true;status('ai-status','Comparando imagens com IA… A busca local continua disponível.');
+  try{
+    let canvas=frame(shot,shot.width,shot.height,undefined,640),encoded;
+    for(const quality of [.78,.60,.42]){encoded=cleanReferenceJpeg(canvas.toDataURL('image/jpeg',quality).split(',')[1]);if(encoded.length<=136536)break;}
+    if(encoded.length>136536)throw Error('Recorte a peça ou use uma foto menor.');
+    const result=await api('analisar',{...query,photo:encoded});if(version!==aiVersion)return;
+    if(result.state==='similar'){
+      const matches=result.candidates.filter(row=>parts.has(row.code)).map(row=>({code:row.code,ai:row}));
+      applyResult({state:'ai',matches});status('ai-status','Comparação concluída. Confirme fisicamente o código antes de ver os kits.');
+    }else{
+      const messages={insufficient_evidence:'A IA não encontrou evidência visual suficiente para identificar a peça.',budget_limit:'Limite mensal de IA atingido.',user_limit:'Limite de consultas de IA por usuário atingido.',busy:'Há uma análise em andamento. Aguarde antes de tentar novamente.',disabled:'A comparação por IA está desativada.'};
+      status('ai-status',(messages[result.state]||'A IA está indisponível neste momento.')+' As sugestões locais permanecem para conferência.');
+    }
+  }catch(error){if(version===aiVersion)status('ai-status',error.message+' A busca local continua disponível.');}
+  finally{if(version===aiVersion)$('analyze-ai').disabled=false;}
 };
 $('open-camera').onclick=openCamera;$('snap').onclick=capture;$('stop').onclick=()=>{stopCamera();$('main').dataset.view='idle';status('capture-status','');};
 if($('analyze-shot'))$('analyze-shot').onclick=()=>{if(shotReady)void analyze($('shot'));};

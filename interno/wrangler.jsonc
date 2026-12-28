@@ -1,9 +1,14 @@
 {
   "name": "rochapro-interno",
+  "account_id": "5b88069850032821b0f2270528b8d18a",
   "main": "../.tmp/worker.mjs",
   "build": { "command": "node scripts/build_scanner_worker.mjs" },
   "compatibility_date": "2026-11-18",
   "workers_dev": false,
+  "vars": {
+    "SCANNER_AI_ENABLED": "false",
+    "SCANNER_AI_TERRA_ENABLED": "false"
+  },
   "preview_urls": false,
   "durable_objects": {
     "bindings": [{ "name": "MELI_CONNECTION", "class_name": "MercadoLivreConnection" }, { "name": "SUPABASE_SESSIONS", "class_name": "SupabaseSession" }, { "name": "SCANNER_REFERENCES", "class_name": "ScannerReferences" }, { "name": "PURCHASE_HISTORY", "class_name": "PurchaseHistory" }]

@@ -51,6 +51,7 @@ export function scannerPage(head,nonce,role) {
       </section>
       <p id="capture-status" class="message" role="status"></p>
       <section id="candidates" class="results-panel" hidden aria-labelledby="results-title"><span class="result-eyebrow">RESULTADO</span><h2 id="results-title" tabindex="-1">Peça encontrada</h2><p id="result-note" class="hint"></p>
+        <div id="ai-review" hidden><button type="button" id="analyze-ai" class="button secondary">Comparar foto com IA</button><p class="hint">Envia esta foto reduzida e referências do acervo à OpenAI. A conferência humana continua obrigatória.</p><p id="ai-status" class="message" role="status"></p></div>
         <div id="matches" class="candidate-list"></div>
         <button id="result-again" class="button">${internalIcon('scan',20)} Escanear outra peça</button>
         <details class="result-options"><summary>Conferir leitura</summary><details id="caliper"><summary>Conferir medidas</summary><p class="hint">As medidas são opcionais. Use o paquímetro fora da foto e informe os valores em milímetros. As tolerâncias vêm da ficha.</p><div class="measures">${measureFields('filter')}</div><label for="filter-material">Material conhecido</label><input id="filter-material" list="scanner-materials" placeholder="Deixe em branco se não souber"></details>

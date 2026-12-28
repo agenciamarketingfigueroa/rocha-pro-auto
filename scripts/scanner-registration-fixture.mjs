@@ -7,6 +7,9 @@ const state=code=>{if(!stores.has(code))stores.set(code,{part:parts.get(code),pe
 function frame(source,w,h,rect=[0,0,w,h],max=1600){const [x,y,cw,ch]=rect,s=Math.min(1,max/Math.max(cw,ch)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(cw*s));c.height=Math.max(1,Math.round(ch*s));c.getContext('2d').drawImage(source,x,y,cw,ch,0,0,c.width,c.height);return c;}
 const embedding=btoa('x'.repeat(512));
 let cameraNumber=0;
+// Desktop WebKit can omit MediaDevices on loopback HTTP. The fixture's denied
+// camera/gallery tests still need a mock surface; this does not enable a device.
+if(!navigator.mediaDevices)Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{}});
 Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{
   if(window.registrationQADeny){const e=new Error();e.name='NotAllowedError';throw e;}
   const c=document.createElement('canvas');c.width=1200;c.height=900;const x=c.getContext('2d');x.fillStyle='#f8f8f8';x.fillRect(0,0,1200,900);x.fillStyle='#191919';x.fillRect(350,220,450,450);x.fillStyle='#f8f8f8';x.beginPath();x.arc(575,445,100,0,Math.PI*2);x.fill();x.fillStyle='rgb('+(70+(++cameraNumber)*20)+',10,10)';x.fillRect(360,230,50,50);const s=c.captureStream(5);window.registrationQATrack=s.getVideoTracks()[0];return s;

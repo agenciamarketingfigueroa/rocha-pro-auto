@@ -12,14 +12,14 @@ import {imageEmbedding} from '../interno/src/scanner-embedding.mjs';
 import {assertIndependentSources,withoutFamily,shownCodes,scoreViews,distribution} from './scanner_evaluation_core.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
-const assetRoot=path.join(root,'.tmp/interno-assets');
-const output=path.join(root,'private/scanner-diagnostics/full-catalog-validation.json');
+const assetRoot=process.env.ROCHA_SCANNER_ASSETS?path.resolve(process.env.ROCHA_SCANNER_ASSETS):path.join(root,'.tmp/interno-assets');
+const output=process.env.ROCHA_SCANNER_REPORT?path.resolve(process.env.ROCHA_SCANNER_REPORT):path.join(root,'private/scanner-diagnostics/full-catalog-validation.json');
 const read=file=>readFile(path.join(root,file));
 const json=async file=>JSON.parse(await read(file));
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.ROCHA_PLAYWRIGHT_PATH||path.join(root,'.tmp/sales-test-tools/node_modules/playwright'));
-const [index,source,local,html]=await Promise.all([json('.tmp/interno-assets/scanner-index.json'),json('private/scanner-rocha.json'),
+const [index,source,local,html]=await Promise.all([readFile(path.join(assetRoot,'scanner-index.json'),'utf8').then(JSON.parse),json('private/scanner-rocha.json'),
   json('private/scanner-local-views.json'),read('private/expedicao.html').then(bytes=>bytes.toString())]);
 const refs=index.references,{parts,byPart}=scannerCatalog(html,index),kits=readKits(html);
 const originRefs=[...source.references,...local.references];
@@ -62,7 +62,7 @@ for(const view of selected){
 
 const browser=await chromium.launch({headless:true,executablePath:process.env.ROCHA_CHROME_PATH||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'});
 const report={generatedAt:new Date().toISOString(),scope:'Local full-index diagnostics; no physical bench or iPhone validation.',
-  indexSha256:sha(await read('.tmp/interno-assets/scanner-index.json')),independence:{enrolledOriginals:enrolledHashes.size,uniqueReservedOriginals:selected.length,shaDuplicateGuard:true,
+  indexSha256:sha(await readFile(path.join(assetRoot,'scanner-index.json'))),independence:{enrolledOriginals:enrolledHashes.size,uniqueReservedOriginals:selected.length,shaDuplicateGuard:true,
     limitation:'SHA detects identical bytes, not near-duplicate photographs. Documentary kit labels need physical validation; 0912/0912A is family-level only.'}};
 report.reviewedSourceAssociationAudit=local.references.map(ref=>({id:ref.id,declaredCodes:[ref.code,...(ref.sharedCodes||[])].filter((code,i,all)=>all.indexOf(code)===i),
   originalSha256:ref.source?.sha256,documentaryAssociatedCodes:[...(labelsByHash.get(ref.source?.sha256)||[])],
