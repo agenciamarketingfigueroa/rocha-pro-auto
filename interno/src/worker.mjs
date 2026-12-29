@@ -8,8 +8,11 @@ import {scannerPage} from './scanner-page.mjs';
 export {ScannerReferences} from './scanner-store.mjs';
 import {salesData} from './sales-api.mjs';
 import {fleetResponse} from './fleet-api.mjs';
+import {salesManualSyncApi,salesManualSyncEnabled} from './sales-manual-sync.mjs';
 import {prospectingApi} from './prospecting-api.mjs';
 import {prospectingPage} from './prospecting-page.mjs';
+import {visitPlannerApi} from './visit-planner-api.mjs';
+import {visitPlannerPage} from './visit-planner-page.mjs';
 import {supabaseStockData} from './stock-data.mjs';
 import {dispatchInventory,dispatchPage} from './dispatch-tv.mjs';
 import {tvPage} from './sales-tv.mjs';
@@ -352,6 +355,8 @@ const internalWorker = {
     const identity = await readSession(request, env.SESSION_SECRET,env);
     const role = identity?.role || null;
     const prospecting = Boolean(identity?.sub && realLogin && env.AUTH_SESSION_STORE==='durable');
+    if (url.pathname==='/api/vendas/sincronizacao') return salesManualSyncApi(request,env,identity,headers,sameOrigin);
+    if (url.pathname==='/api/prospeccao/visitas') return visitPlannerApi(request,env,identity,headers,sameOrigin);
     if (url.pathname==='/api/prospeccao' || url.pathname.startsWith('/api/prospeccao/')) return prospectingApi(request,env,identity,headers,sameOrigin);
     if (url.pathname==='/api/compras/pedidos') return purchaseHistoryApi(request,env,identity,headers,sameOrigin);
     if (url.pathname.startsWith('/api/scanner/')) return scannerApi(request,env,identity,headers,sameOrigin);
@@ -417,6 +422,20 @@ const internalWorker = {
       responseHeaders['Content-Security-Policy']=responseHeaders['Content-Security-Policy'].replace("script-src ","script-src 'self' ");
       return new Response(request.method === 'HEAD' ? null : prospectingPage(appHead,nonce,role), {headers:responseHeaders});
     }
+    if (/^\/prospeccao\/visitas\/?$/.test(url.pathname)) {
+      if (!prospecting) return new Response('Entre com seu e-mail individual para planejar visitas.',{status:403,headers:headers('text/plain; charset=utf-8')});
+      const nonce=base64url(crypto.getRandomValues(new Uint8Array(16)));
+      const responseHeaders=headers('text/html; charset=utf-8',nonce);
+      responseHeaders['Content-Security-Policy']=responseHeaders['Content-Security-Policy'].replace("script-src ","script-src 'self' ");
+      responseHeaders['Permissions-Policy']='geolocation=(self), camera=(), microphone=()';
+      return new Response(request.method==='HEAD'?null:visitPlannerPage(appHead,nonce),{headers:responseHeaders});
+    }
+    const visitAsset=url.pathname.match(/^\/prospeccao\/visitas\/(visit-planner-(?:client|domain)\.mjs)$/);
+    if (visitAsset) {
+      if (!prospecting) return new Response('Acesso não permitido',{status:403,headers:headers('text/plain; charset=utf-8')});
+      const asset=await env.PRIVATE_ASSETS.fetch(new Request('https://assets.internal/prospecting-ui/'+visitAsset[1]));
+      return new Response(request.method==='HEAD'?null:asset.body,{status:asset.status,headers:headers('text/javascript; charset=utf-8')});
+    }
     const prospectingAsset=url.pathname.match(/^\/prospeccao\/(prospecting-(?:client|view)\.mjs)$/);
     if (prospectingAsset) {
       if (!prospecting) return new Response('Acesso não permitido',{status:403,headers:headers('text/plain; charset=utf-8')});
@@ -448,7 +467,7 @@ const internalWorker = {
     }
     if (['/painel-vendas', '/painel-vendas/'].includes(url.pathname)) {
       const nonce = base64url(crypto.getRandomValues(new Uint8Array(16)));
-      return new Response(request.method === 'HEAD' ? null : dashboardPage(appHead,nonce,{privateSales:env.SALES_SOURCE==='supabase',prospecting}), {headers:headers('text/html; charset=utf-8',nonce)});
+      return new Response(request.method === 'HEAD' ? null : dashboardPage(appHead,nonce,{privateSales:env.SALES_SOURCE==='supabase',prospecting,manualSync:role==='admin'&&salesManualSyncEnabled(env)}), {headers:headers('text/html; charset=utf-8',nonce)});
     }
     if (['/painel-vendas/tv','/painel-vendas/tv/'].includes(url.pathname)) {
       const nonce = base64url(crypto.getRandomValues(new Uint8Array(16)));

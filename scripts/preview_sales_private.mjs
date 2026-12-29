@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 import defaultWorker from '../interno/src/worker.mjs';
 import {dayInSaoPaulo,shiftDay} from '../interno/src/sales-core.mjs';
 
-export async function createSalesPreview(worker=defaultWorker) {
+export async function createSalesPreview(worker=defaultWorker,{manualSync=false}={}) {
   const id='00000000-0000-4000-8000-000000000001';
   const env={AUTH_PROVIDER:'supabase',SALES_SOURCE:'supabase',SUPABASE_URL:'https://synthetic.example.test',SUPABASE_API_KEY:'synthetic-preview-key',SUPABASE_READER_TOKEN:'synthetic-preview-reader',AUTH_USERS_JSON:JSON.stringify({[id]:'staff'}),SESSION_SECRET:'synthetic-private-sales-preview-secret-over-32-characters',LOGIN_LIMITER:{limit:async()=>({success:true})},PRIVATE_ASSETS:{fetch:async request=>{
     const path=new URL(request.url).pathname;
@@ -20,8 +20,21 @@ export async function createSalesPreview(worker=defaultWorker) {
   const rows=[{...row('DEMO-9007199254740993123',today,'100.10','10.01','5.02','85.07'),destination_state:'MG'},{...row('DEMO-PREVIOUS',shiftDay(today,-8),'200.20','20.02','10.04','170.14'),destination_state:'SP'},{...row('DEMO-RETURNED',today,'999.99','99.99','10.00','890.00','returned'),destination_state:'RJ'}];
   rows.push({...row('DEMO-HISTORICAL',shiftDay(today,-100),'50.05','5.01','1.01','44.03'),sku:'KITOLD',product:'Kit histórico campeão',quantity:10});
   const state={dispatch:{day:today,time:'15:15',observed_at:new Date().toISOString()},fail:false,stockFail:false,calls:[],rows,stock:[{listing_id:'MLB123456789',variation_id:null,sku:'KITDEMOA',product:'Kit fictício A',quantity:1,status:'active',components:[{code:'DEMO-P1',name:'Peça fictícia',quantity:2}]}]};
+  if(manualSync) {
+    const sessions=new Map();
+    Object.assign(env,{AUTH_SESSION_STORE:'durable',AUTH_USERS_JSON:JSON.stringify({[id]:'admin'}),SUPABASE_WORKER_KEY:'e'.repeat(64),
+      SALES_SYNC_WEB_APP_URL:'https://script.google.com/macros/s/synthetic-sales-preview/exec',SALES_SYNC_SHARED_SECRET:'b'.repeat(64),
+      SUPABASE_SESSIONS:{idFromName:sid=>sid,get:sid=>({async fetch(url,init){
+        const {sub}=JSON.parse(init.body);
+        const path=new URL(url).pathname;
+        if(path==='/init'){sessions.set(sid,sub);return Response.json({ok:true});}
+        if(sessions.get(sid)!==sub)return Response.json({ok:false},{status:401});
+        return path==='/token'?Response.json({access_token:'synthetic-access'}):Response.json({ok:true});
+      }})}});
+  }
   const originalFetch=globalThis.fetch;
   globalThis.fetch=async(url,init)=>{
+    if(manualSync&&String(url)===env.SALES_SYNC_WEB_APP_URL&&state.appScript)return state.appScript(JSON.parse(init.body));
     if(!String(url).startsWith(env.SUPABASE_URL+'/'))throw new Error('Preview has no external access');
     state.calls.push(new URL(url).pathname);
     if(String(url).endsWith('/rocha_fleet_snapshot')) {
@@ -30,11 +43,13 @@ export async function createSalesPreview(worker=defaultWorker) {
     }
     if(String(url).includes('/auth/v1/token')) {
       const credentials=JSON.parse(init.body);
-      return credentials.email==='preview@example.test'&&credentials.password==='preview-only'?Response.json({access_token:'synthetic-access',user:{id,email_confirmed_at:'2026-01-01'}}):Response.json({error:'invalid'},{status:400});
+      return credentials.email==='preview@example.test'&&credentials.password==='preview-only'?Response.json({access_token:'synthetic-access',refresh_token:'synthetic-refresh',expires_in:3600,user:{id,email_confirmed_at:'2026-01-01'}}):Response.json({error:'invalid'},{status:400});
     }
-    if(state.fail || state.stockFail&&String(url).includes('rocha_stock_snapshot'))return Response.json({error:'synthetic unavailable'},{status:503});
-    if(String(url).includes('rocha_stock_snapshot'))return Response.json({as_of:new Date().toISOString(),rows:state.stock});
-    return Response.json({as_of:new Date().toISOString(),dispatch:state.dispatch,rows:state.rows});
+    const stock=String(url).includes('stock_snapshot');
+    if(state.fail || state.stockFail&&stock)return Response.json({error:'synthetic unavailable'},{status:503});
+    if(stock)return Response.json({as_of:state.stockAsOf||new Date().toISOString(),rows:state.stock});
+    if(state.snapshot){const snapshot=state.snapshot();if(snapshot)return Response.json(snapshot);}
+    return Response.json({as_of:state.salesAsOf||new Date().toISOString(),dispatch:state.dispatch,rows:state.rows});
   };
   const server=http.createServer(async(req,res)=>{
     try {

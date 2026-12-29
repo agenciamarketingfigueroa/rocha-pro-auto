@@ -16,6 +16,7 @@ export function prospectingPage(head,nonce,role) {
     <div class="title-row crm-title">
       <h1>Prospecção de Clientes</h1>
       <div class="crm-header-actions">
+        <a class="button secondary" href="/prospeccao/visitas">Planejar visitas</a>
         <button type="button" class="button secondary" id="crm-refresh">Atualizar</button>
         ${role === 'admin' ? '<button type="button" class="button secondary" id="crm-import" disabled>Importar CSV</button>' : ''}
         <button type="button" class="button" id="crm-new" disabled>Novo lead</button>

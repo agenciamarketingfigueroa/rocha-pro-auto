@@ -260,7 +260,7 @@ function prospectingClient() {
       const recorded = view.displayDate(event.created_at);
       const times = occurred + (occurred !== recorded ? ` · Registro em ${recorded}` : '');
       const changes = Object.entries(event.changes || {}).filter(([key]) => fields[key]);
-      const title = titles[event.kind] || 'Alteração registrada';
+      const title = event.kind==='updated'&&event.channel==='visit'?'Visita registrada':titles[event.kind] || 'Alteração registrada';
       return `<li><strong>${title}${event.channel ? ' · ' + esc(channels[event.channel] || event.channel) : ''}</strong>
         <small>${esc(times)} · ${esc(event.actor_name || ownerName(event.actor_id) || 'Usuário')}</small>
         ${event.summary ? `<p>${esc(event.summary)}</p>` : ''}

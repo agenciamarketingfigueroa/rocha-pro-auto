@@ -130,6 +130,28 @@ function sendBatch_(config, tab, batch) {
   if (!Number.isSafeInteger(data.applied) || typeof data.replayed !== 'boolean') throw Error('RESPOSTA_SUPABASE');
 }
 
+function importTab_(props, config, tab, apply) {
+  const batch = prepareTab_(tab, readTab_(config.SPREADSHEET_ID, tab), new Date().toISOString());
+  if (!apply) {
+    console.log(tab + ' validado: ' + batch.rows.length + ' linhas.');
+    return;
+  }
+  const key = 'SYNC_' + tab;
+  const state = JSON.parse(props.getProperty(key) || '{}');
+  const content = JSON.stringify([config.SPREADSHEET_ID, config.SUPABASE_URL, tab === 'Estoque' ? batch.observed_at : '', batch.rows]);
+  const digest = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, content, Utilities.Charset.UTF_8));
+  if (state.done === digest && !state.pending && state.observedAt) return state.observedAt;
+  if (state.pending === digest) batch.observed_at = state.observedAt;
+  props.setProperty(key, JSON.stringify({done:state.done, pending:digest, observedAt:batch.observed_at}));
+  sendBatch_(config, tab, batch);
+  props.setProperty(key, JSON.stringify({done:digest, observedAt:batch.observed_at, importedAt:new Date().toISOString()}));
+  return batch.observed_at;
+}
+
+function syncError_(error) {
+  return String(error.message).match(/^(?:Linha \d+: )?([A-Z_0-9]+)$/)?.[1] || 'FALHA_NA_IMPORTACAO';
+}
+
 function runImport_(apply) {
   const deadline = Date.now()+240000;
   const lock = LockService.getScriptLock();
@@ -141,24 +163,9 @@ function runImport_(apply) {
     const errors = [];
     for (const tab of ['Pedidos','Estoque','Despacho']) {
       try {
-        const observedAt = new Date().toISOString();
-        const batch = prepareTab_(tab, readTab_(config.SPREADSHEET_ID, tab), observedAt);
-        if (!apply) {
-          console.log(tab + ' validado: ' + batch.rows.length + ' linhas.');
-          continue;
-        }
-        const key = 'SYNC_' + tab;
-        const state = JSON.parse(config[key] || '{}');
-        const content = JSON.stringify([config.SPREADSHEET_ID, config.SUPABASE_URL, tab === 'Estoque' ? batch.observed_at : '', batch.rows]);
-        const digest = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, content, Utilities.Charset.UTF_8));
-        if (state.done === digest && !state.pending) continue;
-        if (state.pending === digest) batch.observed_at = state.observedAt;
-        props.setProperty(key, JSON.stringify({done:state.done, pending:digest, observedAt:batch.observed_at}));
-        sendBatch_(config, tab, batch);
-        props.setProperty(key, JSON.stringify({done:digest, observedAt:batch.observed_at, importedAt:new Date().toISOString()}));
+        importTab_(props, config, tab, apply);
       } catch (error) {
-        const code = String(error.message).match(/^(?:Linha \d+: )?([A-Z_0-9]+)$/);
-        errors.push(tab + ' — ' + (code ? code[1] : 'FALHA_NA_IMPORTACAO'));
+        errors.push(tab + ' — ' + syncError_(error));
       }
     }
     try {

@@ -8,7 +8,8 @@ const modules=['client','embedding','hybrid','live','management','object','plann
 const files=[...modules.map(name=>'scanner-'+name+'.mjs'),'scanner.css','scanner-management.css','scanner-registration.css'];
 const browserFiles=[
   ...files.map(name=>['/scanner-ui/'+name,name]),
-  ...['prospecting-client.mjs','prospecting-view.mjs'].map(name=>['/prospecting-ui/'+name,name]),
+  ...['prospecting-client.mjs','prospecting-view.mjs','visit-planner-client.mjs','visit-planner-domain.mjs']
+    .map(name=>['/prospecting-ui/'+name,name]),
 ];
 const assets=Object.fromEntries(await Promise.all(browserFiles
   .map(async ([path,name])=>[path,await readFile(new URL(name,source),'utf8')])));

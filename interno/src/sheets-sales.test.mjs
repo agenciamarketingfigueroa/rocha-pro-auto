@@ -69,3 +69,12 @@ test('envio amanhã exige inclusão confirmada e permite importar os pedidos seg
   tomorrow[11]='Não';
   assert.throws(()=>normalizeSheetSales([tomorrow,later],date),/STATUS_REVIEW/);
 });
+
+test('etiqueta impressa confirma venda somente com Sim, mantendo todos os valores originais',()=>{
+  const printed=[...row];printed[4]='Etiqueta impressa';
+  const result=normalizeSheetSales([printed],date).rows[0];
+  assert.deepEqual([result.status,result.gross,result.fee,result.seller_shipping,result.net],['paid','1200.10','100.05','50.00','1050.05']);
+  printed[11]='Não';assert.throws(()=>normalizeSheetSales([printed],date),/STATUS_REVIEW/);
+  printed[4]='Etiqueta impressa cancelada';printed[11]='Sim';
+  assert.throws(()=>normalizeSheetSales([printed],date),/STATUS_REVIEW/);
+});

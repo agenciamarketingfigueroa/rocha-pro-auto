@@ -1,5 +1,5 @@
 // Embedded by internal-ui.mjs with the shared sales-core functions.
-export function salesDashboardClient(privateSales=false) {
+export function salesDashboardClient(privateSales=false,manualSync=false) {
   const $=id=>document.getElementById(id);
   const money=formatSalesMoney;
   const number=value=>value===null || value===undefined?'—':value.toLocaleString('pt-BR',{maximumFractionDigits:0});
@@ -11,6 +11,11 @@ export function salesDashboardClient(privateSales=false) {
   let busy=false;
   let requestId=0;
   let updateError='';
+  let lastQuery=null;
+  let confirmedSync=null;
+  let manualJob=null;
+  const stamp=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'medium',timeZone:'America/Sao_Paulo'});
+  const timeText=value=>value&&Number.isFinite(Date.parse(value))?stamp.format(new Date(value))+' · Brasília':'';
 
   function kpi(id,current,previous,moneyValue=false) {
     $(id+'-value').textContent=moneyValue?money(current):number(current);
@@ -138,7 +143,19 @@ export function salesDashboardClient(privateSales=false) {
     }
     renderGeography(ready,range.start,range.end);
     renderStock();
-    $('last-update').textContent=demo?'Demonstração com dados fictícios · nenhuma sincronização realizada':data.asOf?(privateSales?'Dados da planilha atualizados em ':'Dados consultados em ')+new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'medium',timeZone:'America/Sao_Paulo'}).format(new Date(data.asOf))+' · Brasília':'Nenhuma sincronização realizada';
+    const syncTime=timeText(Date.parse(data.asOf)>Date.parse(confirmedSync)?data.asOf:confirmedSync||data.asOf);
+    $('last-update').textContent=demo?'Demonstração com dados fictícios':syncTime?(privateSales?'Última sincronização bem-sucedida: ':'Dados consultados em ')+syncTime:'Nenhuma sincronização registrada';
+    if($('last-query')) $('last-query').textContent=demo?'':timeText(lastQuery)?'Última consulta: '+timeText(lastQuery):'Nenhuma consulta concluída';
+  }
+
+  async function snapshot(signal) {
+    const response=await fetch('/api/vendas',{cache:'no-store',signal,redirect:'manual'});
+    if(response.status===401 || response.status===403 || response.type==='opaqueredirect') {location.assign('/login');return null;}
+    if(!response.ok) throw new Error('unavailable');
+    const next=await response.json();
+    lastQuery=next.queriedAt || new Date().toISOString();
+    if(!['live','disconnected','error'].includes(next.mode) || next.mode==='live'&&(!Array.isArray(next.orders)||(next.stock!==null&&!Array.isArray(next.stock)))) throw new Error('invalid');
+    return next;
   }
 
   async function refresh() {
@@ -148,21 +165,80 @@ export function salesDashboardClient(privateSales=false) {
     const controller=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),90000);
     try {
-      const response=await fetch('/api/vendas',{cache:'no-store',signal:controller.signal,redirect:'manual'});
-      if(response.status===401 || response.status===403 || response.type==='opaqueredirect') {location.assign('/login');return;}
-      if(!response.ok) throw new Error('unavailable');
-      const next=await response.json();
-      if(!['live','disconnected','error'].includes(next.mode) || next.mode==='live'&&(!Array.isArray(next.orders)||(next.stock!==null&&!Array.isArray(next.stock)))) throw new Error('invalid');
+      const next=await snapshot(controller.signal);
+      if(!next) return;
+      if(next.mode==='live' && next.stock===null && liveData.stock) {
+        next.stock=liveData.stock;
+        next.stockAsOf=liveData.stockAsOf;
+      }
       liveData=next;
       if(id!==requestId || data.mode==='demo') return;
       if(next.mode!=='live' && data.mode==='live') {
         updateError=next.message;render();
-      } else {data=next;updateError='';render();}
+      } else {data=next;updateError=next.stockError||'';render();}
     } catch {
       if(id!==requestId || data.mode==='demo') return;
       if(data.mode==='live') {updateError='Não foi possível atualizar. Os últimos dados carregados continuam na tela.';render();}
       else {$('connection').className='connection error';$('connection-title').textContent='Não foi possível atualizar';$('connection-copy').textContent='Tente novamente em instantes.';}
     } finally {clearTimeout(timeout);busy=false;$('refresh').disabled=data.mode==='demo';}
+  }
+
+  function manualMessage(text) {
+    const target=$('manual-sync-status');
+    target.hidden=!text;
+    target.textContent=text;
+  }
+
+  async function synchronize() {
+    if(busy || data.mode==='demo') return;
+    const button=$('refresh');
+    const label=button.innerHTML;
+    busy=true;button.disabled=true;button.textContent='Sincronizando dados…';
+    manualMessage('Sincronizando dados…');
+    const id=manualJob ||= crypto.randomUUID();
+    const deadline=Date.now()+120000;
+    const sleep=milliseconds=>new Promise(resolve=>setTimeout(resolve,milliseconds));
+    let action='start';
+    try {
+      while(Date.now()<deadline) {
+        const start=action==='start';
+        const response=await fetch('/api/vendas/sincronizacao'+(start?'':'?id='+id),{
+          method:start?'POST':'GET',cache:'no-store',redirect:'manual',signal:AbortSignal.timeout(27000),
+          ...(start?{headers:{'Content-Type':'application/json'},body:JSON.stringify({id})}:{}),
+        });
+        if(response.status===401 || response.type==='opaqueredirect') {location.assign('/login');return;}
+        const job=await response.json();
+        if(!response.ok || job.state==='failed') {
+          if(job.state==='failed') manualJob=null;
+          throw new Error(job.message || 'O importador não confirmou a sincronização.');
+        }
+        if(job.state==='succeeded') {
+          manualMessage('Sincronização concluída. Conferindo os dados do painel…');
+          // Keep the old snapshot until both visible watermarks match the run.
+          for(let attempt=0;attempt<3;attempt++) {
+            const next=await snapshot(AbortSignal.timeout(15000));
+            if(!next) return;
+            if(next.mode==='live' && Array.isArray(next.stock) && Date.parse(next.asOf)>=Date.parse(job.salesAsOf) &&
+              Date.parse(next.stockAsOf)>=Date.parse(job.stockAsOf)) {
+              liveData=data=next;confirmedSync=job.completedAt;manualJob=null;updateError='';
+              render();manualMessage('Dados sincronizados e conferidos.');return;
+            }
+            if(attempt<2) await sleep(2000);
+          }
+          throw new Error('O painel ainda não confirmou a leitura da nova captura. Tente Atualizar novamente.');
+        }
+        if(!['running','unknown','busy','cooldown'].includes(job.state)) throw new Error('O importador retornou um estado inesperado.');
+        if(job.state==='busy')manualMessage('O importador está ocupado. Aguardando a execução atual…');
+        else if(job.state==='cooldown')manualMessage('Aguardando o intervalo mínimo entre sincronizações…');
+        else manualMessage('Sincronizando dados…');
+        action=job.state==='running'?'status':'start';
+        await sleep(job.state==='cooldown'?10000:4000);
+      }
+      throw new Error('A sincronização ainda não foi confirmada. Use Atualizar para retomar a conferência.');
+    } catch(error) {
+      manualMessage((error instanceof TypeError || /AbortError|TimeoutError/.test(error.name)?'A consulta ao importador foi interrompida. Use Atualizar para retomar.':error.message)+' Os últimos dados válidos permanecem na tela.');
+      render();
+    } finally {busy=false;button.innerHTML=label;button.disabled=data.mode==='demo';}
   }
 
   document.querySelectorAll('[data-days]').forEach(button=>button.addEventListener('click',()=>{
@@ -171,8 +247,8 @@ export function salesDashboardClient(privateSales=false) {
     render();
   }));
   for(const id of ['stock-search','stock-filter','stock-minimum']) $(id).addEventListener(id==='stock-filter'?'change':'input',renderStock);
-  $('demo').addEventListener('click',()=>{requestId++;data=data.mode==='demo'?liveData:demoSales(undefined,privateSales);$('refresh').disabled=data.mode==='demo';render();});
-  $('refresh').addEventListener('click',refresh);
+  $('demo').addEventListener('click',()=>{if(busy&&manualSync)return;requestId++;data=data.mode==='demo'?liveData:demoSales(undefined,privateSales);$('refresh').disabled=data.mode==='demo';render();});
+  $('refresh').addEventListener('click',manualSync?synchronize:refresh);
   $('export').addEventListener('click',()=>{
     if(!['live','demo'].includes(data.mode)) return;
     const lines=[['Origem',data.mode==='demo'?'DEMONSTRAÇÃO — DADOS FICTÍCIOS':'Mercado Livre'],['Recorte','Somente produtos RochaPro'],['Consulta',data.asOf],['Produto','SKU','Anúncio','Variação','Disponível','Vendidos 30 dias','Cobertura em dias','Situação'],...filteredStock().map(row=>[row.title,row.sku,row.id,row.variation,row.quantity,row.sold,row.coverage===null?'':row.coverage.toFixed(1),row.state])];

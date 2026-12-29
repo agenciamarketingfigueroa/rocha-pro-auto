@@ -14,11 +14,12 @@ const sheet = await moduleBody('sheets-sales.mjs');
 const stock = await moduleBody('stock-import.mjs');
 const fleet = await readFile(new URL('interno/apps-script/Fleet.gs', root), 'utf8');
 const runner = await readFile(new URL('interno/apps-script/Sync.gs', root), 'utf8');
+const manual = await readFile(new URL('interno/apps-script/ManualSync.gs', root), 'utf8');
 await writeFile(new URL('Code.gs', out), [
   'const normalizeSales_ = (() => {',
   'const normalizeBatch = (() => {', sales, 'return normalizeBatch; })();',
   sheet, 'return normalizeSheetSales; })();',
   'const normalizeStock_ = (() => {', stock, 'return normalizeStockBatch; })();',
-  fleet, runner
+  fleet, runner, manual
 ].join('\n'));
 await copyFile(new URL('interno/apps-script/appsscript.json', root), new URL('appsscript.json', out));

@@ -14,7 +14,7 @@ test('repete a mesma observação após timeout e mantém estoque ativo com pedi
     console:{warn(){},log(){}},
     syncFleet_(){},
     LockService:{getScriptLock:()=>({tryLock:()=>true,waitLock(){},releaseLock(){}})},
-    PropertiesService:{getScriptProperties:()=>({getProperties:()=>({...props}),setProperty:(k,v)=>{props[k]=v;}})},
+    PropertiesService:{getScriptProperties:()=>({getProperties:()=>({...props}),getProperty:k=>props[k],setProperty:(k,v)=>{props[k]=v;}})},
     Utilities:{DigestAlgorithm:{},Charset:{},computeDigest:(_,s)=>createHash('sha256').update(s).digest(),base64Encode:b=>b.toString('base64')},
     UrlFetchApp:{fetch(url,options){
       const response = body=>({getResponseCode:()=>200,getContentText:()=>JSON.stringify(body)});

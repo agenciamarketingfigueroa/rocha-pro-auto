@@ -66,11 +66,15 @@ const sends = [];
 let rejectUpdate = false;
 const sessions = new Map();
 const backend = 'https://crm-fixture.example.test';
+const routeLeads=Array.from({length:6},(_,index)=>({id:`68888888-3333-4000-8000-00000000000${index}`,company:`Visita exemplo ${index+1}`,
+  address:`Rua de teste, ${index+10}`,city:'Contagem',priority:'P1',stage:'visit',location:{lat:-19.91-index/100,lon:-44.1,source:'manual'}}));
+const routes=new Map();
 const env = {
   AUTH_PROVIDER:'supabase',AUTH_SESSION_STORE:'durable',SUPABASE_URL:backend,
   SUPABASE_API_KEY:'fixture-public',SUPABASE_WORKER_KEY:'a'.repeat(64),
   SESSION_SECRET:'fixture-only-prospecting-browser-session-secret',
   AUTH_USERS_JSON:JSON.stringify({[owner]:'admin',[otherOwner]:'staff'}),
+  VISIT_GEOAPIFY_KEY:'synthetic-routing-token',VISIT_BASE_COORDINATES:'-19.89,-44.1',
   LOGIN_LIMITER:{limit:async () => ({success:true})},
   PRIVATE_ASSETS:{fetch:async () => new Response(null,{status:404})},
   SUPABASE_SESSIONS:{
@@ -82,6 +86,7 @@ const env = {
           sessions.set(id,sub);
           return Response.json({ok:true});
         }
+        if(new URL(url).pathname==='/token'&&sessions.get(id)===sub)return Response.json({access_token:'synthetic-access'});
         return Response.json({ok:sessions.get(id) === sub});
       },
     }),
@@ -89,6 +94,36 @@ const env = {
 };
 const originalFetch = globalThis.fetch;
 globalThis.fetch = async (url,options) => {
+  if(url===backend+'/rest/v1/rpc/rocha_prospecting_visits') {
+    assert.equal(options.headers.Authorization,'Bearer synthetic-access');
+    const {p_action:action,p_payload:payload}=JSON.parse(options.body);
+    if(action==='list')return Response.json({leads:routeLeads,routes:[...routes.values()]});
+    if(action==='save'){
+      const route={id:payload.id,version:payload.version+1,plan:payload.plan,history:routes.get(payload.id)?.history||[]};
+      routes.set(route.id,route);return Response.json(route);
+    }
+    const route=routes.get(payload.id);
+    if(action==='detail')return Response.json(route);
+    if(action==='record'){
+      const {lead_id,outcome,notes}=payload;
+      assert.equal(lead_id,route.plan.stops[0].id);
+      const history=[...route.history,{lead_id,outcome,notes,occurred_at:'2026-12-28T22:45:30Z'}];
+      const updated={...route,version:route.version+1,history,plan:{...route.plan,stops:route.plan.stops.slice(1)}};
+      routes.set(route.id,updated);return Response.json(updated);
+    }
+    throw Error('Unexpected visits action');
+  }
+  if(url.startsWith('https://api.geoapify.com/')) {
+    const path=new URL(url);
+    if(path.pathname==='/v1/routematrix'){
+      const {sources,targets}=JSON.parse(options.body);
+      return Response.json({sources_to_targets:sources.map((_,i)=>targets.map((_,j)=>({time:i===j?0:120+Math.abs(i-j),distance:i===j?0:1400})))});
+    }
+    if(path.pathname==='/v1/routing')return Response.json({features:[{properties:{polyline5:'abcdEF',legs:
+      path.searchParams.get('waypoints').split('|').slice(1).map(()=>({time:120,distance:1400}))}}]});
+    if(path.pathname==='/v1/staticmap')return new Response(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a4q8AAAAASUVORK5CYII=','base64'),{headers:{'Content-Type':'image/png'}});
+    throw Error('Unexpected maps provider route');
+  }
   assert.equal(url,backend + '/auth/v1/token?grant_type=password');
   const {email,password} = JSON.parse(options.body);
   assert.equal(password,'synthetic-crm-password');
@@ -108,7 +143,7 @@ function json(response,body,status = 200) {
 const handleRequest = async (request,response) => {
   const url = new URL(request.url,origin);
   const role = url.searchParams.get('role') || (request.headers.referer?.endsWith('role=staff') ? 'staff' : 'admin');
-  if (['/','/login','/prospeccao'].includes(url.pathname) || url.pathname.startsWith('/prospeccao/')) {
+  if (['/','/login','/prospeccao','/api/prospeccao/visitas'].includes(url.pathname) || url.pathname.startsWith('/prospeccao/')) {
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
     const result = await worker.fetch(new Request(url,{
@@ -287,7 +322,50 @@ try {
     await page.close();
   }
   assert(sends.some(event => event.path.endsWith('/interacoes')));
-  console.log('Bundle Wrangler no navegador: módulos autenticados, Kanban, filtros, ficha, conflito, preservação de rede social, cadastro, interação, CSV e controles móveis.');
+  await desktop.goto(url+'/visitas');
+  await desktop.locator('#visit-editor').waitFor();
+  for(let index=1;index<=6;index++)await desktop.getByRole('checkbox',{name:new RegExp(`Visita exemplo ${index}`)}).check();
+  assert.match(await desktop.locator('#visit-count').innerText(),/6 de 8/);
+  await desktop.getByRole('button',{name:'Sugerir sequência'}).click();
+  await desktop.getByText('Sequência calculada. Confira e salve o roteiro.').waitFor();
+  assert.match(await desktop.locator('#visit-estimate').innerText(),/9,8 km/);
+  await desktop.getByRole('button',{name:'Descer parada 1'}).click();
+  assert.equal(await desktop.locator('#visit-estimate').innerText(),'');
+  await desktop.getByRole('button',{name:'Salvar roteiro'}).click();
+  await desktop.getByText('Roteiro salvo.').waitFor();
+  const waze=new URL(await desktop.getByRole('link',{name:'Navegar no Waze'}).getAttribute('href'));
+  assert.equal(waze.origin,'https://waze.com');assert.equal(waze.searchParams.get('navigate'),'yes');
+  await desktop.getByRole('button',{name:'Pular parada'}).click();
+  await desktop.getByText('Visita registrada. Próxima parada disponível.').waitFor();
+  assert.match(await desktop.locator('#visit-history').innerText(),/Parada pulada/);
+  const phone=await browser.newPage({...devices[useWebKit?'iPhone 13':'Pixel 7'],ignoreHTTPSErrors:useWebKit});
+  await phone.addInitScript(()=>Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(_success,error){error({code:1});}}}));
+  await login(phone,'admin');await phone.goto(url+'/visitas');
+  await phone.locator('#visit-editor').waitFor();
+  await phone.locator('#visit-routes').selectOption([...routes.keys()][0]);
+  await phone.getByText('Roteiro retomado.').waitFor();
+  assert.match(await phone.locator('#visit-count').innerText(),/5 de 8/);
+  assert.match(await phone.locator('#visit-history').innerText(),/Parada pulada/);
+  await phone.context().route('https://waze.com/ul?**',route=>{
+    assert.equal(new URL(route.request().url()).searchParams.get('navigate'),'yes');
+    return route.fulfill({contentType:'text/plain',body:'Fallback HTTPS do Waze'});
+  });
+  const webFallback=phone.waitForEvent('popup');
+  await phone.getByRole('link',{name:'Navegar no Waze'}).click();
+  const wazePage=await webFallback;
+  await wazePage.getByText('Fallback HTTPS do Waze').waitFor();await wazePage.close();
+  await phone.locator('form[data-result] select[name=outcome]').selectOption('contacted');
+  await phone.locator('form[data-result] textarea[name=notes]').fill('Visita de integração com dados fictícios.');
+  await phone.getByRole('button',{name:'Registrar visita'}).click();
+  await phone.getByText('Visita registrada. Próxima parada disponível.').waitFor();
+  assert.match(await phone.locator('#visit-history').innerText(),/Contato realizado/);
+  assert.match(await phone.locator('#visit-count').innerText(),/4 de 8/);
+  await phone.locator('#visit-form [name=origin]').selectOption('current');
+  await phone.getByRole('button',{name:'Usar minha localização'}).click();
+  await phone.getByText(/Sem acesso à localização/).waitFor();
+  await checkGeometry(phone);await phone.close();
+  assert.deepEqual(errors,[]);
+  console.log('Bundle Wrangler no navegador: CRM, roteiro de seis paradas, Waze HTTPS, geolocalização negada, retomada e registro em duas sessões.');
 } finally {
   globalThis.fetch = originalFetch;
   await browser?.close();

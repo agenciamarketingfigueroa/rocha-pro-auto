@@ -44,6 +44,58 @@ function client(db) {
   };
 }
 
+test('visit routes persist across sessions, retain completed stops and write one CRM event per result',async()=>{
+  const db=new PGlite();
+  try {
+    await prepare(db);
+    await db.exec(await readFile(new URL('./migrations/014_prospecting_visits.sql',import.meta.url),'utf8'));
+    const {as,rpc}=client(db);
+    const visits=async(action,payload={})=>(await db.query('select public.rocha_prospecting_visits($1,$2::jsonb) as result',[action,JSON.stringify(payload)])).rows[0].result;
+    await db.exec('set role anon');
+    await assert.rejects(()=>visits('list'),/permission denied/);
+    await db.exec('set role authenticated');await as(admin);
+    await assert.rejects(()=>db.query('select * from rocha_private.prospecting_visit_routes'),/permission denied/);
+    const leads=[];
+    for(let index=1;index<=6;index++)leads.push((await rpc('create',{fields:{company:'Empresa '+index,address:'Rua Um, '+index,city:'Contagem'}})).lead);
+    const routeId='55555555-1111-4111-8111-555555555555';
+    const recordId='55555555-2222-4222-8222-555555555555';
+    const plan={date:'2026-12-29',depart:'09:00',minutes:20,origin:{kind:'base'},end:{kind:'return'},priority:leads[0].id,
+      stops:leads.map(lead=>({id:lead.id,open:null,close:null}))};
+    const created=await visits('save',{id:routeId,version:0,plan});
+    assert.equal(created.version,1);
+    assert.deepEqual(await visits('save',{id:routeId,version:0,plan}),created);
+    await as(staff);assert.deepEqual(await visits('detail',{id:routeId}),{error:'not_found'});
+    await as(admin);assert.deepEqual(await visits('detail',{id:routeId}),created);
+    assert.equal((await visits('location',{id:leads[0].id,address_key:'Endereço antigo',lat:-19.9,lon:-44.1,source:'manual'})).error,'conflict');
+    const {location}=await visits('location',{id:leads[0].id,address_key:'Rua Um, 1, Contagem',lat:-19.9,lon:-44.1,source:'manual'});
+    assert.equal(location.source,'manual');
+    await rpc('update',{id:leads[0].id,version:1,fields:{address:'Rua Dois, 1'}});
+    assert.equal((await visits('list')).leads.find(lead=>lead.id===leads[0].id).location,null);
+
+    const noContact={id:routeId,version:1,lead_id:leads[0].id,request_id:recordId,outcome:'closed',notes:'Sem atendimento',
+      fields:{next_action:'Voltar',next_action_at:'2026-12-30T12:00:00.000Z'}};
+    const once=await visits('record',noContact);
+    assert.equal(once.version,2);assert.equal(once.plan.stops.length,5);assert.equal(once.plan.priority,null);
+    assert.equal(once.history[0].outcome,'closed');
+    assert.deepEqual(await visits('record',noContact),once);
+    const first=await rpc('detail',{id:leads[0].id});
+    assert.equal(first.lead.was_contacted,false);assert.equal(first.lead.first_contact_at,null);
+    assert.equal(first.lead.next_action,'Voltar');
+    assert.equal(first.history.filter(event=>event.summary==='Cliente fechado\nSem atendimento').length,1);
+    assert.deepEqual(await visits('save',{id:routeId,version:1,plan}),{error:'conflict'});
+    assert.deepEqual(await visits('save',{id:routeId,version:2,plan}),{error:'conflict'});
+    const reordered={...once.plan,stops:once.plan.stops.toReversed()};
+    const saved=await visits('save',{id:routeId,version:2,plan:reordered});
+    const skipped=await visits('record',{id:routeId,version:saved.version,lead_id:leads[5].id,request_id:crypto.randomUUID(),outcome:'skipped'});
+    assert.deepEqual(skipped.history.map(row=>row.outcome),['closed','skipped']);
+    const contacted=await visits('record',{id:routeId,version:skipped.version,lead_id:leads[4].id,request_id:crypto.randomUUID(),outcome:'contacted'});
+    assert.equal(contacted.plan.stops.length,3);
+    const detail=await rpc('detail',{id:leads[4].id});
+    assert.equal(detail.lead.was_contacted,true);assert.equal(detail.lead.last_contact_channel,'visit');
+    assert.equal(detail.history.filter(event=>event.kind==='interaction').length,1);
+  } finally {await db.close();}
+});
+
 test('CRM protects tables, reads, writes and import with the existing private auth capability', async () => {
   const db = new PGlite();
   try {
