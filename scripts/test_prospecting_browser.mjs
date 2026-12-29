@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {existsSync} from 'node:fs';
+import {mkdtemp,readFile,writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
+import {createServer as createSecureServer} from 'node:https';
 import {createRequire} from 'node:module';
-import {prospectingPage} from '../interno/src/prospecting-page.mjs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
 
 const require = createRequire(import.meta.url);
 const modulePath = process.env.ROCHA_PLAYWRIGHT_PATH ||
@@ -10,6 +15,34 @@ const modulePath = process.env.ROCHA_PLAYWRIGHT_PATH ||
 const {chromium,webkit,devices} = require(modulePath);
 const useWebKit = process.argv.includes('--webkit');
 const chrome = process.env.ROCHA_CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const wrangler = resolve(process.env.ROCHA_WRANGLER_PATH || '.tmp/cloudflare-tools/node_modules/wrangler/bin/wrangler.js');
+const bundlePath = process.env.ROCHA_BUNDLED_WORKER || await buildBundle();
+const {default:worker} = await import(pathToFileURL(resolve(bundlePath)).href);
+
+async function buildBundle() {
+  await import('./build_scanner_worker.mjs');
+  const directory = await mkdtemp(join(tmpdir(),'rochapro-prospecting-'));
+  const config = join(directory,'wrangler.json');
+  await writeFile(config,JSON.stringify({
+    name:'rochapro-prospecting-test',main:resolve('.tmp/worker.mjs'),compatibility_date:'2026-11-18',
+  }));
+  execFileSync(process.execPath,[wrangler,'deploy','--dry-run','--config',config,'--outdir',directory],{
+    cwd:directory,stdio:'pipe',
+    env:{...process.env,WRANGLER_SEND_METRICS:'false',WRANGLER_LOG_PATH:join(directory,'wrangler.log')},
+  });
+  return join(directory,'worker.js');
+}
+
+async function createWebKitFixture(handler) {
+  // WebKit needs HTTPS for the production __Host- session cookie.
+  const directory = await mkdtemp(join(tmpdir(),'rochapro-prospecting-tls-'));
+  const key = join(directory,'key.pem');
+  const cert = join(directory,'cert.pem');
+  execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1',
+    '-subj','/CN=localhost','-addext','subjectAltName=IP:127.0.0.1','-keyout',key,'-out',cert],{stdio:'pipe'});
+  return createSecureServer({key:await readFile(key),cert:await readFile(cert)},handler);
+}
+
 const owner = '019bf9ce-1111-7000-9000-415b11561e66';
 const otherOwner = '019bf9ce-2222-7000-9000-415b11561e66';
 const first = '019bf9ce-3333-7000-9000-415b11561e66';
@@ -31,18 +64,59 @@ const history = [];
 const importCalls = [];
 const sends = [];
 let rejectUpdate = false;
+const sessions = new Map();
+const backend = 'https://crm-fixture.example.test';
+const env = {
+  AUTH_PROVIDER:'supabase',AUTH_SESSION_STORE:'durable',SUPABASE_URL:backend,
+  SUPABASE_API_KEY:'fixture-public',SUPABASE_WORKER_KEY:'a'.repeat(64),
+  SESSION_SECRET:'fixture-only-prospecting-browser-session-secret',
+  AUTH_USERS_JSON:JSON.stringify({[owner]:'admin',[otherOwner]:'staff'}),
+  LOGIN_LIMITER:{limit:async () => ({success:true})},
+  PRIVATE_ASSETS:{fetch:async () => new Response(null,{status:404})},
+  SUPABASE_SESSIONS:{
+    idFromName:id => id,
+    get:id => ({
+      async fetch(url,options) {
+        const {sub} = JSON.parse(options.body);
+        if (new URL(url).pathname === '/init') {
+          sessions.set(id,sub);
+          return Response.json({ok:true});
+        }
+        return Response.json({ok:sessions.get(id) === sub});
+      },
+    }),
+  },
+};
+const originalFetch = globalThis.fetch;
+globalThis.fetch = async (url,options) => {
+  assert.equal(url,backend + '/auth/v1/token?grant_type=password');
+  const {email,password} = JSON.parse(options.body);
+  assert.equal(password,'synthetic-crm-password');
+  const id = {'admin@example.test':owner,'staff@example.test':otherOwner}[email];
+  assert.ok(id);
+  return Response.json({
+    access_token:'synthetic-access',refresh_token:'synthetic-refresh',expires_in:3600,
+    user:{id,email_confirmed_at:'2026-01-01'},
+  });
+};
+
 function json(response,body,status = 200) {
   response.writeHead(status,{'Content-Type':'application/json','Cache-Control':'private, no-store'});
   response.end(JSON.stringify(body));
 }
 
-const server = createServer(async (request,response) => {
-  const url = new URL(request.url,'http://localhost');
+const handleRequest = async (request,response) => {
+  const url = new URL(request.url,origin);
   const role = url.searchParams.get('role') || (request.headers.referer?.endsWith('role=staff') ? 'staff' : 'admin');
-  if (url.pathname === '/prospeccao') {
-    response.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':
-      "default-src 'none'; script-src 'nonce-crm-browser'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'"});
-    response.end(prospectingPage('','crm-browser',role));
+  if (['/','/login','/prospeccao'].includes(url.pathname) || url.pathname.startsWith('/prospeccao/')) {
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const result = await worker.fetch(new Request(url,{
+      method:request.method,headers:request.headers,
+      ...(!['GET','HEAD'].includes(request.method) ? {body:Buffer.concat(chunks)} : {}),
+    }),env);
+    response.writeHead(result.status,Object.fromEntries(result.headers));
+    response.end(Buffer.from(await result.arrayBuffer()));
     return;
   }
   if (url.pathname === '/brand/logo-horizontal-claro.svg') {
@@ -86,24 +160,43 @@ const server = createServer(async (request,response) => {
     Object.assign(lead,body,{version:lead.version+1});
   }
   return json(response,{lead});
-});
+};
 
 const waitReady = page => page.locator('#crm-new:not([disabled])').waitFor();
 const checkGeometry = async page => assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 const linkForLead = (page,name) => page.locator('#crm-results button[data-open]').filter({hasText:name});
+const server = useWebKit ? await createWebKitFixture(handleRequest) : createServer(handleRequest);
 await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
-const url = 'http://127.0.0.1:' + server.address().port + '/prospeccao';
+const origin = `${useWebKit ? 'https' : 'http'}://127.0.0.1:${server.address().port}`;
+const url = origin + '/prospeccao';
+async function login(page,role) {
+  await page.goto(origin + '/login');
+  await page.locator('#email').fill(role + '@example.test');
+  await page.locator('#password').fill('synthetic-crm-password');
+  await page.getByRole('button',{name:'Entrar',exact:true}).click();
+  await page.waitForURL(origin + '/');
+}
+
 let browser;
 try {
   browser = await (useWebKit ? webkit : chromium).launch({
     headless:true,...(!useWebKit && existsSync(chrome) ? {executablePath:chrome} : {}),
   });
-  const desktop = await browser.newPage({viewport:{width:1366,height:900},timezoneId:'America/Los_Angeles',acceptDownloads:true});
+  const desktop = await browser.newPage({viewport:{width:1366,height:900},timezoneId:'America/Los_Angeles',acceptDownloads:true,ignoreHTTPSErrors:useWebKit});
   const errors = [];
   desktop.on('pageerror',error => errors.push(error.message));
   await desktop.clock.setFixedTime(new Date('2026-12-28T22:45:30Z'));
+  const privateModule = url + '/prospecting-client.mjs';
+  const forbidden = await desktop.request.get(privateModule,{maxRedirects:0});
+  assert.equal(forbidden.status(),303);
+  assert.equal(forbidden.headers().location,'/login');
+  await login(desktop,'admin');
+  const loadedModule = desktop.waitForResponse(response => response.url() === privateModule && response.status() === 200);
   await desktop.goto(url);
   await waitReady(desktop);
+  const moduleResponse = await loadedModule;
+  assert.match(moduleResponse.headers()['content-type'],/^text\/javascript/);
+  assert.equal(moduleResponse.headers()['cache-control'],'private, no-store');
   await checkGeometry(desktop);
   assert.equal(await desktop.locator('.crm-lane').count(),9);
   assert.equal(await desktop.locator('[data-crm-metric=contacted]').innerText(),'3');
@@ -139,6 +232,9 @@ try {
   await modal.getByRole('button',{name:'Salvar alterações'}).click();
   await modal.getByText('Ficha atualizada.',{exact:true}).waitFor();
   assert.equal(leads[0].priority,'P2');
+  assert.equal(leads[0].social,'Instagram da oficina\nhttps://www.instagram.com/oficinasaojose/');
+  assert.equal(await modal.getByRole('link',{name:'Instagram'}).getAttribute('href'),'https://www.instagram.com/oficinasaojose/');
+  assert(sends.filter(({path}) => path.endsWith(first)).every(({body}) => !Object.hasOwn(body,'social')));
   await modal.getByRole('button',{name:'Registrar contato',exact:true}).click();
   assert.equal(await modal.locator('input[name=occurred_at]').inputValue(),'2026-12-28T19:45');
   await modal.getByLabel('Resultado do contato').fill('Pediu orçamento para a próxima semana.');
@@ -176,7 +272,8 @@ try {
   assert.deepEqual(errors,[]);
 
   for (const device of ['iPhone 13','iPad Mini']) {
-    const page = await browser.newPage({...devices[device],timezoneId:'America/Los_Angeles'});
+    const page = await browser.newPage({...devices[device],timezoneId:'America/Los_Angeles',ignoreHTTPSErrors:useWebKit});
+    await login(page,'staff');
     await page.goto(url + '?role=staff');
     await waitReady(page);
     await checkGeometry(page);
@@ -190,8 +287,9 @@ try {
     await page.close();
   }
   assert(sends.some(event => event.path.endsWith('/interacoes')));
-  console.log('Prospecção no navegador: Kanban, filtros, ficha, conflito, cadastro, interação, CSV e controles móveis.');
+  console.log('Bundle Wrangler no navegador: módulos autenticados, Kanban, filtros, ficha, conflito, preservação de rede social, cadastro, interação, CSV e controles móveis.');
 } finally {
+  globalThis.fetch = originalFetch;
   await browser?.close();
   await new Promise(resolve => server.close(resolve));
 }

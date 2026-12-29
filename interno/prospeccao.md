@@ -4,6 +4,14 @@ A Central de ferramentas dá acesso ao CRM em `/prospeccao`. Kanban e lista comp
 
 A agenda mostra compromissos do responsável que está conectado, agrupados em vencidos, hoje e próximos sete dias, no fuso `America/Sao_Paulo`. As datas da ficha usam esse fuso e o Supabase armazena os instantes com fuso. A taxa de conversão divide a quantidade de leads convertidos pelo total da base. O indicador de contatados inclui o histórico de contato, mesmo após a mudança de etapa. A exportação CSV usa os filtros e a ordenação em vigor.
 
+## Publicação de 29/12/2026
+
+A migração 013 foi aplicada no Supabase de produção e o Worker `e24a8194-7001-46e3-8a04-09d6840f15ed` recebeu 100% do tráfego. A comparação com a versão anterior confirmou os 21 bindings, as variáveis e a configuração dos assets. Em produção, foram conferidos o login, o bloqueio das rotas privadas, a consulta de kits, o controle de impressão, o pedido, as vendas, a expedição e a abertura do scanner.
+
+A carga inseriu 132 empresas únicas, distribuídas em 47 P1, 41 P2 e 44 P3. A auditoria do Supabase confirmou 132 eventos de importação, RLS ativo e correspondência dos 13 campos com o CSV preparado. A segunda prévia encontrou 132 registros existentes e zero elegíveis para inclusão.
+
+A primeira versão foi revertida após um erro na execução do JavaScript gerado pelo Wrangler. A versão ativa serve os módulos do CRM por rotas privadas do próprio Worker. O teste de navegador passou a carregar a página e os módulos a partir do pacote gerado pelo Wrangler. A versão de rollback registrada é `24655974-fe6e-4641-83c7-5f607ff99da0`.
+
 ## Acesso e persistência
 
 O CRM usa o login individual por e-mail, a sessão durável e a capacidade de leitura existente do Worker. Pessoas com papéis `admin` e `staff` e autorização ativa podem ler e editar a base compartilhada. A importação exige também o papel `admin` no Worker e a autorização administrativa específica no Supabase.
@@ -46,7 +54,7 @@ node scripts/test_prospecting_browser.mjs
 PLAYWRIGHT_BROWSERS_PATH="$PWD/.tmp/scanner-browsers" node scripts/test_prospecting_browser.mjs --webkit
 ```
 
-Passaram 246 testes de código e banco, além dos testes de interface no Chrome e no WebKit com perfis de iPhone e iPad. As suítes cobrem autorização, sessão, validação de CSV, gravação e histórico em duas sessões duráveis, concorrência e importação idempotente. Os testes SQL usam o PGlite local em `.tmp/sales-test-tools` e o teste da interface usa Playwright. O ensaio com a planilha real usou PostgreSQL local em memória. A cópia privada preparada permite repetir a prévia na configuração de produção após aprovação.
+Passaram 246 testes de código e banco, além dos testes no Chrome e no WebKit sobre o pacote publicado, com perfis simulados de iPhone e iPad. As suítes cobrem autorização, sessão, validação de CSV, gravação e histórico em duas sessões duráveis, concorrência e importação idempotente. Os testes SQL usam o PGlite local em `.tmp/sales-test-tools`. O teste de interface usa Playwright e a prévia WebKit usa um certificado local gerado pelo OpenSSL para testar o cookie seguro. O teste do navegador gera um pacote por padrão e também aceita `ROCHA_BUNDLED_WORKER` com o caminho para o bundle que se deseja conferir.
 
 Para reverter a interface ou a API, redirecione 100% do tráfego à versão do Worker registrada imediatamente antes da publicação e verifique o login e as ferramentas existentes. A versão anterior não tem rotas do CRM. Preserve as tabelas e o histórico para investigar e retomar a implantação. Se for necessário suspender a importação independentemente da versão, revogue a autorização do importador na tabela `rocha_private.prospecting_importers`.
 
@@ -55,6 +63,7 @@ Para reverter a interface ou a API, redirecione 100% do tráfego à versão do W
 - `src/worker.mjs` e `src/internal-ui.mjs` integram a rota, a sessão e a navegação.
 - `src/prospecting-page.mjs`, `src/prospecting-styles.mjs`, `src/prospecting-client.mjs` e `src/prospecting-view.mjs` implementam a interface e a exportação filtrada.
 - `src/prospecting-api.mjs` e `src/prospecting-domain.mjs` validam as operações e a importação.
+- `../scripts/build_scanner_worker.mjs` incorpora os módulos de navegador do CRM ao pacote do Worker.
 - `supabase/migrations/013_prospecting.sql` cria as tabelas privadas, o histórico e a RPC.
 - `src/prospecting-api.test.mjs`, `src/supabase-session.test.mjs`, `supabase/prospecting.test.mjs` e `../scripts/test_prospecting_browser.mjs` cobrem as rotas, o banco e a interface.
 - `../scripts/export_prospecting_xlsx.py` prepara o CSV privado. `README.md` aponta para este guia.

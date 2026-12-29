@@ -135,7 +135,8 @@ test('prospecting routes require an allowlisted durable email session', async t 
   assert.match(html,/Prospecção de Clientes/);
   assert.match(html,/href="\/prospeccao" aria-current="page"/);
   const nonce = page.headers.get('Content-Security-Policy').match(/'nonce-([^']+)'/)[1];
-  assert.ok(html.includes(`<script nonce="${nonce}">`));
+  assert.ok(html.includes(`<script type="module" nonce="${nonce}" src="/prospeccao/prospecting-client.mjs"></script>`));
+  assert.match(page.headers.get('Content-Security-Policy'),/script-src 'self' 'nonce-/);
   assert.doesNotMatch(html,/synthetic-access|synthetic-refresh|user@example\.test/);
   assert.equal(await (await get('/prospeccao',cookie,'HEAD')).text(),'');
 

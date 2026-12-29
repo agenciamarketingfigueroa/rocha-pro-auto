@@ -1,5 +1,10 @@
-export function prospectingClient(stages,channels,fields,viewTools) {
-  const view = viewTools(stages,channels,fields);
+import {
+  prospectingStages as stages, prospectingChannels as channels,
+  prospectingFields as fields, prospectingViewTools,
+} from './prospecting-view.mjs';
+
+function prospectingClient() {
+  const view = prospectingViewTools(stages,channels,fields);
   const esc = view.escape;
   const byId = id => document.getElementById('crm-' + id);
   const apiPath = '/api/prospeccao/';
@@ -279,7 +284,7 @@ export function prospectingClient(stages,channels,fields,viewTools) {
     const required = configuration.required ? ' required' : '';
     let field;
     if (configuration.options) field = `<select name="${key}"${required}>${options(configuration.options,value)}</select>`;
-    else if (configuration.area) field = `<textarea name="${key}" maxlength="${limits}"${required}>${esc(value)}</textarea>`;
+    else if (configuration.area || /[\r\n]/.test(value)) field = `<textarea name="${key}" maxlength="${limits}"${required}>${esc(value)}</textarea>`;
     else {
       const type = configuration.type || 'text';
       const formatted = type === 'datetime-local' ? view.localDate(value) : value;
@@ -307,7 +312,7 @@ export function prospectingClient(stages,channels,fields,viewTools) {
         ${editField('owner_id',lead,{options:[['','Sem responsável'],...currentOwners]})}
         ${editField('contact_name',lead)}
         ${editField('phone',lead,{type:'tel'})}
-        ${editField('social',lead)}
+        ${editField('social',lead,{area:true})}
         ${editField('city',lead)}
         ${editField('segment',lead)}
         ${editField('brands',lead)}
@@ -423,9 +428,10 @@ export function prospectingClient(stages,channels,fields,viewTools) {
   function mutationValues(form,lead) {
     const values = {};
     for (const [name,raw] of new FormData(form)) {
-      const trimmed = raw.trim();
+      const trimmed = raw.trim().replace(/\r\n?/g,'\n');
       let value = trimmed || null;
       let current = lead?.[name] ?? null;
+      if (typeof current === 'string') current = current.replace(/\r\n?/g,'\n');
       if (name.endsWith('_at')) {
         current = view.localDate(current) || null;
         if (value === current) continue;
@@ -607,3 +613,5 @@ export function prospectingClient(stages,channels,fields,viewTools) {
   });
   void refresh();
 }
+
+prospectingClient();

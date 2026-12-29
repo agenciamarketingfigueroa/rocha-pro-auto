@@ -1,7 +1,6 @@
 import {internalDocument,toolsNav} from './internal-ui.mjs';
 import {prospectingStyles} from './prospecting-styles.mjs';
-import {prospectingChannels,prospectingFields,prospectingStages,prospectingViewTools} from './prospecting-view.mjs';
-import {prospectingClient} from './prospecting-client.mjs';
+import {prospectingStages} from './prospecting-view.mjs';
 
 export function prospectingPage(head,nonce,role) {
   const metrics = {
@@ -74,6 +73,6 @@ export function prospectingPage(head,nonce,role) {
     </dialog>
     <footer class="footer"><span><strong>ROCHAPRO</strong><b>/</b> FERRAMENTAS INTERNAS</span><span>Acesso restrito à equipe</span></footer>
   </main>`;
-  const script = `<script nonce="${nonce}">(${prospectingClient})(${JSON.stringify(prospectingStages)},${JSON.stringify(prospectingChannels)},${JSON.stringify(prospectingFields)},${prospectingViewTools});</script>`;
+  const script = `<script type="module" nonce="${nonce}" src="/prospeccao/prospecting-client.mjs"></script>`;
   return internalDocument('Prospecção de Clientes',head + '<style>' + prospectingStyles + '</style>',body,script);
 }

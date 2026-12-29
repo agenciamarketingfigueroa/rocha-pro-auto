@@ -413,7 +413,15 @@ const internalWorker = {
     if (/^\/prospeccao\/?$/.test(url.pathname)) {
       if (!prospecting) return new Response('Entre com seu e-mail individual para acessar a prospecção.', {status:403,headers:headers('text/plain; charset=utf-8')});
       const nonce = base64url(crypto.getRandomValues(new Uint8Array(16)));
-      return new Response(request.method === 'HEAD' ? null : prospectingPage(appHead,nonce,role), {headers:headers('text/html; charset=utf-8',nonce)});
+      const responseHeaders=headers('text/html; charset=utf-8',nonce);
+      responseHeaders['Content-Security-Policy']=responseHeaders['Content-Security-Policy'].replace("script-src ","script-src 'self' ");
+      return new Response(request.method === 'HEAD' ? null : prospectingPage(appHead,nonce,role), {headers:responseHeaders});
+    }
+    const prospectingAsset=url.pathname.match(/^\/prospeccao\/(prospecting-(?:client|view)\.mjs)$/);
+    if (prospectingAsset) {
+      if (!prospecting) return new Response('Acesso não permitido',{status:403,headers:headers('text/plain; charset=utf-8')});
+      const asset=await env.PRIVATE_ASSETS.fetch(new Request('https://assets.internal/prospecting-ui/'+prospectingAsset[1]));
+      return new Response(request.method==='HEAD'?null:asset.body,{status:asset.status,headers:headers('text/javascript; charset=utf-8')});
     }
     if (/^\/scanner-de-pecas\/?$/.test(url.pathname)) {
       const nonce=base64url(crypto.getRandomValues(new Uint8Array(16)));
