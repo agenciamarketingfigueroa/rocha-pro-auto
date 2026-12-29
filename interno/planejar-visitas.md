@@ -17,7 +17,7 @@ O resultado da visita move o roteiro para a próxima parada e grava um evento na
 | Nominatim público | Geocodificação de uso leve, até uma requisição por segundo. A política restringe cargas em lote e desaconselha enviar material confidencial. Exige motor de rotas e mapa separados. [Política do serviço público](https://operations.osmfoundation.org/policies/nominatim/) |
 | Hospedagem própria | Mais controle de dados e cotas. Exige servidor, atualização da malha viária, geocodificação, mapas e monitoramento separados. [Instalação do motor OSRM](https://project-osrm.org/docs/v5.24.0/api/) |
 
-A implementação prepara o **Geoapify Free**. Seis visitas com retorno à origem usam 49 créditos de matriz e sete de roteamento em um percurso local típico, além do mapa e de até seis endereços ainda sem coordenadas. A geocodificação dos 132 clientes, se todos precisassem de uma única consulta bem-sucedida, custaria cerca de 132 créditos distribuídos conforme o planejamento. A cota, o custo final do mapa e o número de tentativas dependem do uso efetivo. A chave e os serviços seguem sem ativação nesta entrega.
+O projeto **RochaPro Visitas** usa o **Geoapify Free** com 3.000 créditos por dia e mensalidade de US$ 0. Seis visitas com retorno à origem usam 49 créditos de matriz e sete de roteamento em um percurso local típico, além do mapa e de até seis endereços ainda sem coordenadas. A geocodificação dos 132 clientes, se todos precisassem de uma única consulta bem-sucedida, custaria cerca de 132 créditos distribuídos conforme o planejamento. A cota, o custo final do mapa e o número de tentativas dependem do uso efetivo.
 
 Os 132 leads originais têm endereço preenchido na fonte, e os links de pesquisa do Google Maps não contêm pares de coordenadas explícitos. O sistema preserva esses links, aceita coordenadas explícitas de links confiáveis e geocodifica sob demanda os endereços selecionados. Uma posição de baixa confiança pede revisão. A localização confirmada guarda fonte, confiança e autor. Alterar o endereço invalida a posição anterior para cálculo. A matriz recebe coordenadas. O geocodificador recebe somente o endereço necessário. O mapa e as estimativas são calculados sob demanda, e o Supabase guarda a ordem, os horários, as localizações confirmadas e os registros da visita. A posição pessoal é solicitada por ação explícita e só é persistida ao salvar a rota.
 
@@ -31,3 +31,11 @@ Os 132 leads originais têm endereço preenchido na fonte, e os links de pesquis
 ## Validação local
 
 O bundle do Wrangler passou no Chrome e no WebKit com perfis simulados de Android e iPhone. O roteiro de seis paradas teve retorno à origem, ordem editada, uma parada pulada, retomada em outra sessão e novo contato registrado. Os testes validaram o link HTTPS do Waze e seu caminho no navegador, além da negativa de localização. O teste de banco confirmou o isolamento dos roteiros e o histórico sem duplicatas. A integração usa respostas simuladas do provedor para testar baixa confiança e falhas sem inventar estimativas.
+
+## Produção em 29/12/2026
+
+A migração 014 foi aplicada no Supabase de produção. A verificação confirmou RLS nas três tabelas novas, acesso autenticado pelo RPC e preservação dos 132 leads e 132 eventos existentes. O Worker `ee289a4e-cf6f-4a0c-960f-052a9090b5bc` publica o planejador. A versão de rollback é `e24a8194-7001-46e3-8a04-09d6840f15ed`.
+
+O Geoapify real aceitou a geocodificação de um endereço público e devolveu matriz, rota de 7,748 km e mapa para seis pontos públicos de teste com retorno à origem. A tela em produção carregou a base da Prospecção e permitiu selecionar seis clientes em um rascunho. O rascunho foi descartado. O Supabase confirmou zero roteiros gravados pelo teste. O deep link do Waze foi validado em navegador. A abertura no aplicativo físico depende de conferência em cada aparelho.
+
+A origem inicial está em **Endereço manual** até a equipe confirmar o endereço ou as coordenadas da sede. A opção de localização atual está disponível mediante permissão do aparelho.
