@@ -98,6 +98,59 @@ test('remembered durable login lasts 30 days, refreshes after eight hours and re
   assert.equal((await worker.fetch(new Request(origin+'/',{headers:{Cookie:freshCookie}}),env)).status,303);
 });
 
+test('prospecting routes require an allowlisted durable email session', async t => {
+  const {env} = fixture();
+  const api = '/api/prospeccao/leads';
+  let rpcCalls = 0;
+  t.mock.method(globalThis,'fetch',async (url,options) => {
+    if (url.includes('/auth/v1/token?')) return Response.json({
+      access_token:'synthetic-access',refresh_token:'synthetic-refresh',expires_in:3600,
+      user:{id:sub,email_confirmed_at:'2026-01-01'},
+    });
+    assert.ok(url.endsWith('/rocha_prospecting'));
+    assert.equal(options.headers.Authorization,'Bearer synthetic-access');
+    assert.equal(options.headers['x-rocha-capability'],env.SUPABASE_WORKER_KEY);
+    assert.deepEqual(JSON.parse(options.body),{p_action:'list',p_payload:{}});
+    rpcCalls++;
+    return Response.json({leads:[],owners:[{id:sub,name:'user@example.test'}]});
+  });
+
+  const get = (path,cookie,method = 'GET') => worker.fetch(new Request(origin+path,{
+    method,headers:cookie ? {Cookie:cookie} : {},
+  }),env);
+  assert.equal((await get('/prospeccao')).headers.get('Location'),'/login');
+  assert.equal((await get(api)).status,401);
+  assert.equal(rpcCalls,0);
+
+  const login = await worker.fetch(new Request(origin+'/login',{
+    method:'POST',headers:{Origin:origin},body:new URLSearchParams({email:'user@example.test',password:'synthetic-password'}),
+  }),env);
+  assert.equal(login.status,303);
+  const cookie = login.headers.get('Set-Cookie').split(';')[0];
+  assert.match(await (await get('/',cookie)).text(),/href="\/prospeccao"/);
+  const page = await get('/prospeccao/',cookie);
+  assert.equal(page.status,200);
+  assert.equal(page.headers.get('Cache-Control'),'private, no-store');
+  const html = await page.text();
+  assert.match(html,/Prospecção de Clientes/);
+  assert.match(html,/href="\/prospeccao" aria-current="page"/);
+  const nonce = page.headers.get('Content-Security-Policy').match(/'nonce-([^']+)'/)[1];
+  assert.ok(html.includes(`<script nonce="${nonce}">`));
+  assert.doesNotMatch(html,/synthetic-access|synthetic-refresh|user@example\.test/);
+  assert.equal(await (await get('/prospeccao',cookie,'HEAD')).text(),'');
+
+  const list = await get(api,cookie);
+  assert.equal(list.status,200);
+  assert.equal(list.headers.get('Cache-Control'),'private, no-store');
+  assert.deepEqual((await list.json()).viewer,{id:sub,role:'admin'});
+  env.AUTH_USERS_JSON = JSON.stringify({[sub]:'staff'});
+  assert.doesNotMatch(await (await get('/prospeccao',cookie)).text(),/id="crm-import"/);
+  env.AUTH_USERS_JSON = '{}';
+  assert.equal((await get(api,cookie)).status,401);
+  assert.equal((await get('/prospeccao',cookie)).headers.get('Location'),'/login');
+  assert.equal(rpcCalls,1);
+});
+
 test('durable session storage refuses expiration beyond the remember limit',async t=>{
   const now=Date.now();
   t.mock.method(Date,'now',()=>now);
